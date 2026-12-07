@@ -40,9 +40,9 @@ export class FloatLabelDemoComponent implements OnInit {
         this.cities = [
             {name: 'New York', code: 'NY'},
             {name: 'Rome', code: 'RM'},
-            {name: 'London', code: 'LDN'},
-            {name: 'Istanbul', code: 'IST'},
-            {name: 'Paris', code: 'PRS'}
+            {name: 'London', code: 'LO'},
+            {name: 'Istanbul', code: 'IS'},
+            {name: 'Paris', code: 'PA'}
         ];
     }
 

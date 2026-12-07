@@ -7,7 +7,7 @@
 .field { display: flex; flex-direction: column; gap: .5rem; }
 .field input, .notes-field textarea { width: 100%; }
 .field-hint { color: var(--text-color-secondary); line-height: 1.4; }
-.treatment-section { max-width: 1000px; margin-top: 1.6rem; }
+.treatment-section { width: 100%; min-width: 0; margin-top: 1.6rem; }
 .treatment-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .85rem; }
 .treatment-section-heading h3 { margin: 0; font-size: 1.05rem; }
 .treatment-section-heading p { margin: .3rem 0 0; color: var(--text-color-secondary); font-size: .82rem; }
@@ -15,7 +15,7 @@
 .treatment-entry-card { overflow: hidden; border: 1px solid var(--surface-border); border-radius: 11px; background: var(--surface-card); }
 .treatment-entry-card > header { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; padding: .35rem .8rem .35rem 1rem; margin: 0; border-bottom: 1px solid var(--surface-border); background: #fafbfc; }
 .treatment-entry-card > header strong { font-size: .95rem; }
-.treatment-entry-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1rem; }
+.treatment-entry-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding: 1rem; }
 .treatment-description { position: relative; grid-column: 1 / -1; }
 .treatment-description textarea { box-sizing: border-box; width: 100%; resize: vertical; }
 .description-count { position: absolute; top: 0; right: 0; color: var(--text-color-secondary); font-size: .7rem; }
@@ -27,6 +27,6 @@
 .actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 2rem; }
 .invoice-progress { margin: 1rem 0 0; color: var(--text-color-secondary); }
 .invoice-retry { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding: 1rem; border-radius: 9px; color: var(--orange-800); background: var(--orange-50); }
-@media (max-width: 900px) { .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .field-grid, .treatment-entry-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 750px) { .treatment-entry-fields { grid-template-columns: 1fr; } .treatment-description { grid-column: auto; } .treatment-section-heading { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 560px) { .field-grid { grid-template-columns: 1fr; } }

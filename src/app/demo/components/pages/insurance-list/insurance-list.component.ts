@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
@@ -8,20 +9,21 @@ import { AuthService } from 'src/app/demo/service/auth.service';
   templateUrl: './insurance-list.component.html',
   styleUrls: ['./insurance-list.component.scss']
 })
-export class InsuranceListComponent implements OnInit {
+export class InsuranceListComponent implements OnInit, OnDestroy {
 
   insuranceList: any[] = [];
   filteredInsuranceList: any[] = [];
   loading = false;
   page = 1;
+  totalRecords = 0;
+  private searchTerm = '';
   readonly pageSize = 10;
 
   get visibleInsuranceList(): any[] {
-    const start = (this.page - 1) * this.pageSize;
-    return this.filteredInsuranceList.slice(start, start + this.pageSize);
+    return this.filteredInsuranceList;
   }
 
-  changePage(page: number): void { this.page = page; }
+  changePage(page: number): void { this.loadInsurances(page); }
 
   constructor(
     private router: Router,
@@ -30,21 +32,28 @@ export class InsuranceListComponent implements OnInit {
     private api: AuthService
   ) {}
 
+  private listRequest?: Subscription;
+
+  ngOnDestroy(): void {
+    this.listRequest?.unsubscribe();
+  }
+
   ngOnInit(): void {
     this.loadInsurances();
   }
 
-  loadInsurances(): void {
+  loadInsurances(page = this.page): void {
+    this.listRequest?.unsubscribe();
     this.loading = true;
-
-    this.api.getInsuranceList().subscribe({
-      next: (res: any) => {
-        const records = Array.isArray(res?.data) ? res.data
-          : Array.isArray(res?.data?.insurances) ? res.data.insurances
-          : Array.isArray(res) ? res
-          : [];
-        this.insuranceList = records.map((i: any) => this.toInsuranceListItem(i));
-        this.filteredInsuranceList = [...this.insuranceList];
+    const params = { page, limit: this.pageSize, search: this.searchTerm };
+    this.listRequest = this.api.getInsuranceList(params).subscribe({
+      next: res => {
+        const lastPage = Math.max(1, res.totalPages);
+        if (page > lastPage) { this.loadInsurances(lastPage); return; }
+        const data = res.data?.insurances ?? res.data ?? [];
+        this.insuranceList = this.filteredInsuranceList = data.map((item: any) => this.toInsuranceListItem(item));
+        this.totalRecords = res.count;
+        this.page = page;
         this.loading = false;
       },
       error: () => {
@@ -54,20 +63,9 @@ export class InsuranceListComponent implements OnInit {
     });
   }
 
-  onSearch(e: any): void {
-    this.page = 1;
-    const value = e.target.value.toLowerCase();
-
-    if (!value) {
-      this.filteredInsuranceList = [...this.insuranceList];
-      return;
-    }
-
-    this.filteredInsuranceList = this.insuranceList.filter(i =>
-      i.insurerName?.toLowerCase().includes(value) ||
-      i.policyNumber?.toLowerCase().includes(value) ||
-      i.company?.toLowerCase().includes(value)
-    );
+  onSearch(event: Event): void {
+    this.searchTerm = (event.target as HTMLInputElement).value.trim();
+    this.loadInsurances(1);
   }
 
   private toInsuranceListItem(insurance: any): any {

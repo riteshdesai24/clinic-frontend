@@ -56,15 +56,13 @@ body .il-icon {
 }
 
 body .pf-btn-primary,
-body .il-add-btn,
-body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-warning):not(.p-button-danger):not(.primary-action):not(.action-btn) {
+body .il-add-btn {
     background: #0d78ad !important;
     border-color: #0d78ad !important;
 }
 
 body .pf-btn-primary:hover,
-body .il-add-btn:hover,
-body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-warning):not(.p-button-danger):not(.primary-action):not(.action-btn):hover {
+body .il-add-btn:hover {
     background: #096893 !important;
     border-color: #096893 !important;
 }
@@ -73,7 +71,6 @@ body .pl-card .action-edit,
 body .pl-card .action-view,
 body .il-card .action-edit,
 body .il-card .action-view,
-body .condition-list-card .action-edit,
 body .treatment-list-card .action-edit {
     background: #d9eff8 !important;
     color: #096893 !important;
@@ -83,7 +80,6 @@ body .pl-card .action-btn.action-view,
 body .pl-card .action-btn.action-edit,
 body .il-card .action-btn.action-view,
 body .il-card .action-btn.action-edit,
-body .condition-list-card .action-btn.action-edit,
 body .treatment-list-card .action-btn.action-edit {
     border: 1px solid var(--primary-100) !important;
     background: var(--primary-50) !important;
@@ -98,14 +94,12 @@ body .status-active {
 body .p-button-danger,
 body .pl-card .action-delete,
 body .il-card .action-delete,
-body .condition-list-card .action-delete,
 body .treatment-list-card .action-delete {
     color: #dc2626;
 }
 
 body .pl-card .action-btn.action-delete,
 body .il-card .action-btn.action-delete,
-body .condition-list-card .action-btn.action-delete,
 body .treatment-list-card .action-btn.action-delete {
     border: 1px solid #fecaca !important;
     background: #fff5f5 !important;
@@ -116,7 +110,6 @@ body .treatment-list-card .action-btn.action-delete {
 body .pl-card,
 body .il-card,
 body .pf-card,
-body .condition-list-card,
 body .treatment-list-card,
 body .attendance-card,
 body .profile-card,
@@ -131,7 +124,6 @@ body .invoice-card {
 body .pl-card,
 body .il-card,
 body .pf-card,
-body .condition-list-card,
 body .treatment-list-card {
     padding: 1.5rem !important;
 }
@@ -195,7 +187,6 @@ body .invoice-heading .invoice-mark i {
 
 body .pl-card .action-btn,
 body .il-card .action-btn,
-body .condition-list-card .action-btn,
 body .treatment-list-card .action-btn {
     display: inline-flex !important;
     align-items: center;
@@ -208,7 +199,6 @@ body .treatment-list-card .action-btn {
 
 body .pl-card .action-btn .p-button-icon,
 body .il-card .action-btn .p-button-icon,
-body .condition-list-card .action-btn .p-button-icon,
 body .treatment-list-card .action-btn .p-button-icon {
     display: inline-block;
     margin: 0 !important;
@@ -218,8 +208,7 @@ body .treatment-list-card .action-btn .p-button-icon {
 }
 
 body .pl-card .pl-add-btn,
-body .il-card .il-add-btn,
-body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-warning):not(.p-button-danger):not(.primary-action):not(.action-btn) {
+body .il-card .il-add-btn {
     min-height: 2.5rem;
     border-radius: 8px !important;
     background: var(--primary-600) !important;
@@ -274,7 +263,6 @@ body .gender-other {
     body .pl-card,
     body .il-card,
     body .pf-card,
-    body .condition-list-card,
     body .treatment-list-card,
     body .attendance-card,
     body .profile-card {
@@ -303,7 +291,6 @@ body .gender-other {
 
     body .pl-header,
     body .il-header,
-    body .condition-list-card .header,
     body .treatment-list-card .header {
         align-items: flex-start !important;
         flex-wrap: wrap !important;
@@ -639,19 +626,19 @@ body .layout-main > * {
     max-width: none !important;
 }
 
-body :is(.pl-card, .il-card, .pf-card, .condition-list-card, .treatment-list-card, .attendance-card, .profile-card, .record-card, .invoice-card, .p-card) {
+body :is(.pl-card, .il-card, .pf-card, .treatment-list-card, .attendance-card, .profile-card, .record-card, .invoice-card, .p-card) {
     border: 1px solid #e5e7eb !important;
     border-radius: 8px !important;
     background: #fff !important;
     box-shadow: 0 1px 2px rgb(0 0 0 / 4%) !important;
 }
 
-body :is(.pl-card, .il-card, .pf-card, .condition-list-card, .treatment-list-card, .attendance-card, .profile-card, .record-card, .invoice-card) {
+body :is(.pl-card, .il-card, .pf-card, .treatment-list-card, .attendance-card, .profile-card, .record-card, .invoice-card) {
     padding: 1.25rem !important;
 }
 
 body :is(.pl-header, .il-header, .pf-header) h1,
-body :is(.pl-card, .il-card, .pf-card, .condition-list-card, .treatment-list-card) h2,
+body :is(.pl-card, .il-card, .pf-card, .treatment-list-card) h2,
 body :is(.profile-card, .record-card, .attendance-card) h1,
 body :is(.profile-card, .record-card, .attendance-card) h2 {
     color: #171717 !important;
@@ -684,7 +671,6 @@ body .il-add-btn {
     box-shadow: none !important;
 }
 
-body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-warning):not(.p-button-danger):not(.action-btn),
 body .pf-btn-primary,
 body .pl-add-btn,
 body .il-add-btn {
@@ -693,7 +679,6 @@ body .il-add-btn {
     color: #fff !important;
 }
 
-body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-warning):not(.p-button-danger):not(.action-btn):hover,
 body .pf-btn-primary:hover,
 body .pl-add-btn:hover,
 body .il-add-btn:hover {
@@ -701,13 +686,6 @@ body .il-add-btn:hover {
     border-color: #333 !important;
 }
 
-body .p-button.p-button-outlined,
-body .p-button.p-button-secondary,
-body .p-button.p-button-text {
-    background: #fff !important;
-    border-color: #e5e7eb !important;
-    color: #262626 !important;
-}
 
 body .p-datatable .p-datatable-thead > tr > th {
     background: #fff !important;
@@ -758,8 +736,7 @@ body .p-datatable .p-datatable-thead > tr > th {
 
 body .pl-card .pl-add-btn,
 body .il-card .il-add-btn,
-body .pf-card .pf-btn-primary,
-body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-warning):not(.p-button-danger):not(.primary-action):not(.action-btn) {
+body .pf-card .pf-btn-primary {
     background: #171717 !important;
     border-color: #171717 !important;
     color: #fff !important;
@@ -767,8 +744,7 @@ body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-war
 
 body .pl-card .pl-add-btn:hover,
 body .il-card .il-add-btn:hover,
-body .pf-card .pf-btn-primary:hover,
-body .p-button:not(.p-button-secondary):not(.p-button-success):not(.p-button-warning):not(.p-button-danger):not(.primary-action):not(.action-btn):hover {
+body .pf-card .pf-btn-primary:hover {
     background: #333 !important;
     border-color: #333 !important;
 }
@@ -790,4 +766,53 @@ body .pf-card .pf-field .p-inputtext,
 body .pf-card .pf-field .p-dropdown,
 body .pf-card .pf-field textarea {
     background: #fff !important;
+}
+
+/* Buttons use the neutral palette unless they commit an action or represent a selected state. */
+body :is(.p-button.primary-action, .p-button[type="submit"], .p-confirm-dialog-accept):not(:where(.p-button-danger, .p-button-success, .p-button-warning, .action-btn)) {
+    background: #171717 !important;
+    border-color: #171717 !important;
+    color: #fff !important;
+}
+
+body :is(.p-button.primary-action, .p-button[type="submit"], .p-confirm-dialog-accept):not(:where(.p-button-danger, .p-button-success, .p-button-warning, .action-btn)):enabled:hover {
+    background: #333 !important;
+    border-color: #333 !important;
+}
+
+body :is(button, .p-button, .logo-upload-button, .photo-upload-button, .sa-import-button):not(:where(
+    [type="submit"], .primary-action, .action-btn, .pf-btn-primary, .pl-add-btn, .il-add-btn,
+    .pl-primary, .appointment-primary, .appointment-submit-button, .calendar-new-button, .create-invoice-button,
+    .p-button-danger, .p-button-success, .p-button-warning, .p-confirm-dialog-accept,
+    .active, .selected, .p-highlight, [aria-selected="true"], [aria-pressed="true"]
+)) {
+    background-color: #f1f3f5 !important;
+    border-color: #e0e3e7 !important;
+    color: #343a40 !important;
+
+    &:not(:disabled, .disabled):hover {
+        background-color: #e4e7eb !important;
+        border-color: #d6dbe1 !important;
+    }
+}
+
+.rupee-input {
+  position: relative;
+  display: block;
+  width: 100%;
+
+  > span {
+    position: absolute;
+    inset-inline-start: .75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-color-secondary);
+    pointer-events: none;
+  }
+
+  > input {
+    width: 100%;
+    padding-inline-start: 2rem;
+    text-align: end;
+  }
 }

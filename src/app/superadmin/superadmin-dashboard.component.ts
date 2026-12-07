@@ -28,7 +28,7 @@ export class SuperAdminDashboardComponent implements OnInit {
   loading = false;
   importing = false;
   importProgress = '';
-  membershipOptions: string[] = [];
+  membershipOptions: { label: string; code: string; value: string }[] = [];
   membershipOptionsLoading = false;
   countryOptions: any[] = [];
   filteredCountryOptions: any[] = [];
@@ -73,7 +73,10 @@ export class SuperAdminDashboardComponent implements OnInit {
   private loadMembershipOptions(): void {
     this.membershipOptionsLoading = true;
     this.api.list('memberships').subscribe({
-      next: response => { this.membershipOptions = this.unwrapList(response).map(record => String(record?.name || '')).filter(Boolean); },
+      next: response => { this.membershipOptions = this.unwrapList(response)
+        .map(record => String(record?.name || ''))
+        .filter(Boolean)
+        .map(name => ({ label: name, code: 'MB', value: name })); },
       error: () => { this.membershipOptions = []; this.membershipOptionsLoading = false; },
       complete: () => { this.membershipOptionsLoading = false; }
     });

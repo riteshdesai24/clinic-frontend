@@ -1,3 +1,5 @@
+import { readAllListPages } from 'src/app/shared/read-all-list-pages';
+import { Subscription } from 'rxjs';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MessageService } from 'primeng/api';
@@ -7,7 +9,6 @@ import { AuthService } from 'src/app/demo/service/auth.service';
 interface InvoicePaymentDraft {
   amount: number;
   method: string;
-  reference: string;
 }
 
 @Component({
@@ -17,17 +18,34 @@ interface InvoicePaymentDraft {
 })
 export class InvoiceListComponent implements OnInit, OnDestroy {
   invoices: any[] = [];
+  totalRecords = 0;
+  private listRequest?: Subscription;
   filteredInvoices: any[] = [];
   invoicePage = 1;
   readonly invoicePageSize = 10;
-  selectedStatus = 'ALL';
-  readonly invoiceStatuses = ['ISSUED', 'PARTIALLY_PAID', 'PAID', 'VOID'];
+  selectedStatus: 'ALL' | 'UNPAID' | 'PAID' | 'PARTIALLY_PAID' = 'ALL';
+  readonly invoiceTabs = [
+    { label: 'All Invoices', code: 'ALL' },
+    { label: 'Unpaid', code: 'UNPAID' },
+    { label: 'Paid', code: 'PAID' },
+    { label: 'Partially Paid', code: 'PARTIALLY_PAID' }
+  ] as const;
+  searchQuery = '';
+  showFilters = false;
+  sortOrder: 'NEWEST' | 'OLDEST' = 'NEWEST';
   loading = false;
   savingPayment = false;
   error = '';
   selectedInvoiceId = '';
-  paymentMethods = ['CASH', 'CARD', 'UPI', 'BANK_TRANSFER', 'ONLINE', 'OTHER'];
-  paymentDraft: InvoicePaymentDraft = { amount: 0, method: 'CASH', reference: '' };
+  readonly paymentMethods = [
+    { label: 'Cash', code: 'CA' },
+    { label: 'Card', code: 'CD' },
+    { label: 'UPI', code: 'UI' },
+    { label: 'Bank Transfer', code: 'BT' },
+    { label: 'Online', code: 'ON' },
+    { label: 'Other', code: 'OT' }
+  ];
+  paymentDraft: InvoicePaymentDraft = { amount: 0, method: 'CA' };
   pdfLoadingId = '';
   pdfError = '';
   pdfUrl = '';
@@ -36,7 +54,7 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
   previewInvoice: any = null;
   isAdmin = false;
   isDoctor = false;
-  doctorOptions: { label: string; value: string }[] = [];
+  doctorOptions: { label: string; code: string; value: string }[] = [];
   selectedDoctorId = '';
   private currentUser: any = {};
   private currentDoctorIds = new Set<string>();
@@ -49,7 +67,7 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
       this.currentUser = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
       const role = String(this.currentUser.role || '').toUpperCase();
       this.isAdmin = role === 'ADMIN';
-      this.isDoctor = role === 'DOCTOR';
+      this.isDoctor = role === 'DOCTOR' || role === 'DR';
       [this.currentUser.doctorId, this.currentUser.staffId, this.currentUser._id, this.currentUser.id, this.currentUser.userId]
         .forEach(id => { const value = this.idOf(id); if (value) this.currentDoctorIds.add(value); });
     } catch {
@@ -70,7 +88,6 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
           if (id) this.patientById.set(id, patient);
         });
         this.invoices = this.invoices.map(invoice => this.toListItem(invoice));
-        this.applyDoctorFilter();
       }
     });
   }
@@ -81,6 +98,7 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
         const records = Array.isArray(res?.data) ? res.data : res?.data?.doctors || res?.doctors || [];
         this.doctorOptions = records.map((doctor: any) => ({
           label: doctor.staffname || doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') || 'Doctor',
+          code: 'DR',
           value: this.idOf(doctor)
         })).filter((doctor: any) => doctor.value);
         if (this.isDoctor) {
@@ -93,7 +111,6 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
           const ownId = this.idOf(own);
           if (ownId) this.currentDoctorIds.add(ownId);
         }
-        this.applyDoctorFilter();
       },
       error: () => { /* The authenticated invoice response remains available. */ }
     });
@@ -104,16 +121,96 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
     this.applyDoctorFilter();
   }
 
-  onStatusFilterChange(event: Event): void {
-    this.selectedStatus = (event.target as HTMLSelectElement).value;
+  selectStatus(status: typeof this.selectedStatus): void {
+    this.selectedStatus = status;
+    this.applyDoctorFilter();
+  }
+
+  onInvoiceSearch(event: Event): void {
+    this.searchQuery = (event.target as HTMLInputElement).value.trim().toLowerCase();
+    this.applyDoctorFilter();
+  }
+
+  onSortChange(event: Event): void {
+    this.sortOrder = (event.target as HTMLSelectElement).value as typeof this.sortOrder;
+    this.applyDoctorFilter();
+  }
+
+  patientReference(invoice: any): string {
+    const patient = this.asRecord(invoice.patientId) || this.asRecord(invoice.patient) || {};
+    return invoice.patientDisplayId || patient.patientNumber || patient.patientCode || patient.mrn || invoice.patientNumber || invoice.patientCode || invoice.patientDisplayPhone || 'Patient record';
+  }
+
+  invoiceDate(invoice: any): any {
+    return invoice.issuedAt || invoice.createdAt || invoice.date || null;
+  }
+
+  invoiceDueDate(invoice: any): any {
+    return invoice.dueDate || invoice.paymentDueDate || invoice.dueAt || null;
+  }
+
+  invoiceStatusLabel(invoice: any): string {
+    const status = String(invoice.status || '').toUpperCase();
+    if (status === 'VOID') return 'Void';
+    if (status === 'PAID' || (Number(invoice.totalAmount || 0) > 0 && this.balance(invoice) <= 0)) return 'Paid';
+    return Number(invoice.amountPaid || 0) > 0 || status === 'PARTIALLY_PAID' ? 'Partially Paid' : 'Unpaid';
+  }
+
+  invoiceStatusClass(invoice: any): string {
+    return this.invoiceStatusLabel(invoice).toLowerCase().replace(/\s+/g, '-');
+  }
+
+  insuranceClaimStatus(invoice: any): string {
+    const status = invoice.insuranceClaimStatus || invoice.claimStatus || invoice.insuranceClaim?.status;
+    return typeof status === 'string' && status ? status : 'Not Submitted';
+  }
+
+  insuranceClaimClass(invoice: any): string {
+    return String(this.insuranceClaimStatus(invoice)).toLowerCase().replace(/\s+/g, '-');
+  }
+
+  async exportInvoices(): Promise<void> {
+    try {
+      const filters = this.listParams(1, 100);
+      const records = await readAllListPages<any>(page => this.api.getInvoices({ ...filters, page }));
+      const columns = ['Invoice', 'Patient', 'Doctor', 'Issued', 'Status', 'Total', 'Paid', 'Balance'];
+      const rows = records.map(record => this.toListItem(record)).map(invoice => [
+        invoice.invoiceNumber || invoice._id,
+        invoice.patientDisplayName,
+        invoice.doctorDisplayName,
+        this.invoiceDate(invoice) || '',
+        this.invoiceStatusLabel(invoice),
+        invoice.totalAmount,
+        invoice.amountPaid,
+        this.balance(invoice)
+      ]);
+      const csv = [columns, ...rows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      link.download = 'invoices.csv';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch {
+      this.messages.add({ severity: 'error', summary: 'Export failed', detail: 'Could not download invoices.' });
+    }
+  }
+
+  openInsuranceClaims(): void {
+    this.router.navigate(['/pages/insurance-list']);
+  }
+
+  resetInvoiceFilters(): void {
+    this.selectedStatus = 'ALL';
+    this.selectedDoctorId = '';
     this.applyDoctorFilter();
   }
 
   onInvoicePageChange(page: number): void {
-    this.invoicePage = page;
+    this.loadInvoices(page);
   }
 
   ngOnDestroy(): void {
+    this.listRequest?.unsubscribe();
     this.releasePdfUrl();
   }
 
@@ -175,39 +272,35 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
     this.safePdfUrl = null;
   }
 
-  loadInvoices(): void {
+  loadInvoices(page = this.invoicePage): void {
+    this.listRequest?.unsubscribe();
     this.loading = true;
     this.error = '';
-    const params: Record<string, string | number> = { page: 1, limit: 100 };
-    if (this.isAdmin && this.selectedDoctorId) params['doctorId'] = this.selectedDoctorId;
-    this.api.getInvoices(params).subscribe({
-      next: (response: any) => {
-        const records = Array.isArray(response?.data) ? response.data : response?.data?.invoices || [];
-        this.api.getAppointmentList().subscribe({
-          next: (appointmentResponse: any) => {
-            const appointments = Array.isArray(appointmentResponse?.data)
-              ? appointmentResponse.data
-              : appointmentResponse?.data?.appointments || [];
-            const byId = new Map<string, any>(appointments.map((appointment: any) => [this.idOf(appointment), appointment]));
-            this.invoices = records.map((invoice: any) => {
-              const appointmentId = this.idOf(invoice.appointmentId || invoice.appointment);
-              return this.toListItem(invoice, byId.get(appointmentId));
-            });
-            this.applyDoctorFilter();
-            this.loading = false;
-          },
-          error: () => {
-            this.invoices = records.map((invoice: any) => this.toListItem(invoice));
-            this.applyDoctorFilter();
-            this.loading = false;
-          }
-        });
+    const params = this.listParams(page, this.invoicePageSize);
+    this.listRequest = this.api.getInvoices(params).subscribe({
+      next: response => {
+        const lastPage = Math.max(1, response.totalPages);
+        if (page > lastPage) { this.loadInvoices(lastPage); return; }
+        const records = Array.isArray(response.data) ? response.data : response.data?.invoices || [];
+        this.invoices = this.filteredInvoices = records.map((invoice: any) => this.toListItem(invoice));
+        this.totalRecords = response.count;
+        this.invoicePage = page;
+        this.loading = false;
       },
-      error: (error: any) => {
+      error: error => {
         this.error = error?.error?.message || 'Could not load invoices.';
         this.loading = false;
       }
     });
+  }
+
+  private listParams(page: number, limit: number): Record<string, string | number> {
+    const params: Record<string, string | number> = {
+      page, limit, sort: this.sortOrder, search: this.searchQuery
+    };
+    if (this.selectedStatus !== 'ALL') params['paymentState'] = this.selectedStatus;
+    if (this.isAdmin && this.selectedDoctorId) params['doctorId'] = this.selectedDoctorId;
+    return params;
   }
 
   private toListItem(invoice: any, appointmentFallback?: any): any {
@@ -223,27 +316,17 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
         savedPatient.name || savedPatient.patientName || [savedPatient.firstName, savedPatient.middleName, savedPatient.lastName].filter(Boolean).join(' ') ||
         patient.patientName || invoice.patientName || appointment.patientName || 'Patient',
       patientDisplayPhone: patient.phone || savedPatient.phone || invoice.patientPhone || appointment.patientPhone || '',
+      patientDisplayPhoto: patient.profilePhoto || patient.photo || patient.avatar || savedPatient.profilePhoto || savedPatient.photo || savedPatient.avatar || '',
+      patientDisplayId: patient.patientNumber || patient.patientCode || patient.mrn || savedPatient.patientNumber || savedPatient.patientCode || savedPatient.mrn || invoice.patientNumber || invoice.patientCode || '',
       doctorDisplayName: doctor.staffname || doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') ||
         invoice.doctorName || appointment.doctorName || 'Doctor',
       doctorIdValue: this.idOf(invoice.doctorId || invoice.doctor || appointment.doctorId || appointment.doctor)
     };
   }
 
-  private applyDoctorFilter(): void {
-    this.invoicePage = 1;
-    this.filteredInvoices = this.invoices.filter(invoice => {
-      const matchesDoctor = this.isAdmin
-        ? !this.selectedDoctorId || invoice.doctorIdValue === this.selectedDoctorId
-        : !this.isDoctor || this.belongsToCurrentDoctor(invoice);
-      const matchesStatus = this.selectedStatus === 'ALL' || String(invoice.status || '').toUpperCase() === this.selectedStatus;
-      return matchesDoctor && matchesStatus;
-    });
-  }
+  private applyDoctorFilter(): void { this.loadInvoices(1); }
 
-  get visibleInvoices(): any[] {
-    const start = (this.invoicePage - 1) * this.invoicePageSize;
-    return this.filteredInvoices.slice(start, start + this.invoicePageSize);
-  }
+  get visibleInvoices(): any[] { return this.filteredInvoices; }
 
   private belongsToCurrentDoctor(invoice: any): boolean {
     const doctor = this.asRecord(invoice.doctorId) || this.asRecord(invoice.doctor) || {};
@@ -272,9 +355,8 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
   startPayment(invoice: any): void {
     this.selectedInvoiceId = invoice._id;
     this.paymentDraft = {
-      amount: Math.max(0, Number(invoice.totalAmount || 0) - Number(invoice.amountPaid || 0)),
-      method: 'CASH',
-      reference: ''
+      amount: this.balance(invoice),
+      method: 'CA'
     };
   }
 
@@ -284,12 +366,11 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
 
   savePayment(): void {
     const amount = Number(this.paymentDraft.amount);
-    if (!this.selectedInvoiceId || !Number.isFinite(amount) || amount <= 0) return;
+    if (this.savingPayment || !this.selectedInvoiceId || !Number.isFinite(amount) || amount <= 0) return;
     this.savingPayment = true;
     this.api.recordInvoicePayment(this.selectedInvoiceId, {
       amount,
-      method: this.paymentDraft.method,
-      reference: this.paymentDraft.reference.trim() || undefined
+      method: this.paymentDraft.method
     }).subscribe({
       next: () => {
         this.savingPayment = false;

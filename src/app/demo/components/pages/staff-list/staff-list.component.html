@@ -123,7 +123,7 @@
         </ng-template>
 
       </p-table>
-      <app-list-pagination [totalRecords]="!isSearchActive && filteredStaffList.length < count && !loading ? count : filteredStaffList.length" [currentPage]="page" [rows]="listPageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
+      <app-list-pagination [totalRecords]="count" [currentPage]="page" [rows]="listPageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
     </div>
   </div>
 

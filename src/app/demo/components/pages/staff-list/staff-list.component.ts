@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewEncapsulation } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
@@ -9,34 +10,23 @@ import { AuthService } from 'src/app/demo/service/auth.service';
   styleUrls: ['./staff-list.component.scss'],
   encapsulation: ViewEncapsulation.None 
 })
-export class StaffListComponent implements OnInit {
+export class StaffListComponent implements OnInit, OnDestroy {
 
   staffList: any[] = [];
   filteredStaffList: any[] = [];
 
   loading = false;
-  isSearchActive = false;
 
   // Pagination
   count = 0;
-  hasNextPage = false;
-  nextCursor: string | null = null;
-  pageSize = 20;
   page = 1;
   readonly listPageSize = 10;
 
-  get visibleStaffList(): any[] {
-    const start = (this.page - 1) * this.listPageSize;
-    return this.filteredStaffList.slice(start, start + this.listPageSize);
-  }
+  private searchTerm = '';
 
-  changePage(page: number): void {
-    this.page = page;
-    const requiredRecords = page * this.listPageSize;
-    if (requiredRecords > this.filteredStaffList.length && this.hasNextPage && this.nextCursor && !this.loading) {
-      this.loadStaffList(this.nextCursor, true);
-    }
-  }
+  get visibleStaffList(): any[] { return this.filteredStaffList; }
+
+  changePage(page: number): void { this.loadStaffList(page); }
 
   constructor(
     private router: Router,
@@ -45,6 +35,12 @@ export class StaffListComponent implements OnInit {
     private authService: AuthService
   ) {}
 
+  private listRequest?: Subscription;
+
+  ngOnDestroy(): void {
+    this.listRequest?.unsubscribe();
+  }
+
   ngOnInit(): void {
     this.loadStaffList();
   }
@@ -52,64 +48,29 @@ export class StaffListComponent implements OnInit {
   // ======================
   // LOAD STAFF
   // ======================
-  loadStaffList(cursor?: string | null, append = false): void {
+  loadStaffList(page = this.page): void {
+    this.listRequest?.unsubscribe();
     this.loading = true;
-
-    // ✅ No clinicId — server reads it from JWT token
-    this.authService.getStaffList(cursor ?? undefined, this.pageSize).subscribe({
-
-      next: res => {
-        const data = res.data || [];
-
-        this.staffList = append
-          ? this.staffList.concat(data)
-          : data;
-
-        this.filteredStaffList = this.staffList;
-
-        this.count        = res.count || this.staffList.length;
-        this.hasNextPage  = !!res.hasNextPage;
-        this.nextCursor   = res.nextCursor || null;
-
+    this.listRequest = this.authService.getTeamPage('staff', page, this.listPageSize, this.searchTerm).subscribe({
+      next: response => {
+        const lastPage = Math.max(1, response.totalPages);
+        if (page > lastPage) { this.loadStaffList(lastPage); return; }
+        this.page = page;
+        this.staffList = response.data;
+        this.filteredStaffList = response.data;
+        this.count = response.count;
         this.loading = false;
       },
-
       error: () => {
         this.loading = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load staff list'
-        });
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load staff list' });
       }
     });
   }
 
-  loadMore(): void {
-    if (this.hasNextPage && this.nextCursor) {
-      this.loadStaffList(this.nextCursor, true);
-    }
-  }
-
-  // ======================
-  // SEARCH
-  // ======================
-  onStaffSearch(event: any): void {
-    this.isSearchActive = !!(event.target as HTMLInputElement).value.trim();
-    this.page = 1;
-    const value = (event.target as HTMLInputElement).value.toLowerCase();
-
-    if (!value) {
-      this.filteredStaffList = this.staffList;
-      return;
-    }
-
-    this.filteredStaffList = this.staffList.filter(s =>
-      s.staffname?.toLowerCase().includes(value) ||
-      s.email?.toLowerCase().includes(value) ||
-      s.phone?.includes(value) ||
-      s.role?.toLowerCase().includes(value)
-    );
+  onStaffSearch(event: Event): void {
+    this.searchTerm = (event.target as HTMLInputElement).value.trim();
+    this.loadStaffList(1);
   }
 
   // ======================

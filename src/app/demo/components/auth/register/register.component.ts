@@ -27,6 +27,8 @@ export class RegisterComponent implements OnInit {
 
     ngOnInit() {
         this.registerForm = this.fb.group({
+            firstName: ['', [Validators.required]],
+            lastName: ['', [Validators.required]],
             email: ['', [Validators.required, Validators.email]],
             phone: ['', [Validators.required]],
             password: ['', [Validators.required, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/)]],
@@ -55,9 +57,8 @@ export class RegisterComponent implements OnInit {
         this.error = null;
         this.success = null;
 
-        const { email, phone, password, clinicName } = this.registerForm.value;
-
-        this.authService.register(email, phone, password, clinicName).subscribe({
+        const { firstName, lastName, email, phone, clinicName, password, confirmPassword } = this.registerForm.getRawValue();
+        this.authService.registerAdmin({ firstName, lastName, email, phone, clinicName, password, confirmPassword }).subscribe({
             next: (res) => {
                 ['token', 'user', 'clinic'].forEach((key) => {
                     localStorage.removeItem(key);

@@ -23,7 +23,13 @@ interface MembershipPlan {
   styleUrls: ['./membership.component.scss']
 })
 export class MembershipComponent implements OnInit {
-  plans: MembershipPlan[] = [];
+  private plans: MembershipPlan[] = [];
+  planColumns = [
+    { months: 3, label: '3 Months', plan: null as MembershipPlan | null },
+    { months: 6, label: '6 Months', plan: null as MembershipPlan | null },
+    { months: 12, label: '1 Year', plan: null as MembershipPlan | null }
+  ];
+  comparisonFeatures: string[] = [];
   loadingPlans = false;
   plansError = '';
   busyPlan = '';
@@ -57,6 +63,12 @@ export class MembershipComponent implements OnInit {
           durationMonths: Number(record?.durationMonths || 1),
           staffAllowed: record?.staffAllowed === true
         })).filter((plan: MembershipPlan) => !!plan.name && Number.isFinite(plan.price) && plan.price >= 0);
+        const features = new Set<string>();
+        for (const column of this.planColumns) {
+          column.plan = this.plans.find(plan => plan.durationMonths === column.months) ?? null;
+          for (const feature of column.plan?.features ?? []) features.add(feature);
+        }
+        this.comparisonFeatures = [...features].filter(feature => feature.toLowerCase() !== 'staff accounts');
         this.readCurrentMembership();
         this.loadingPlans = false;
       },
@@ -67,8 +79,8 @@ export class MembershipComponent implements OnInit {
     });
   }
 
-  durationLabel(plan: MembershipPlan): string {
-    return `${plan.durationMonths} ${plan.durationMonths === 1 ? 'month' : 'months'}`;
+  private durationLabel(plan: MembershipPlan): string {
+    return plan.durationMonths === 12 ? '1 year' : `${plan.durationMonths} ${plan.durationMonths === 1 ? 'month' : 'months'}`;
   }
 
   private readCurrentMembership(): void {

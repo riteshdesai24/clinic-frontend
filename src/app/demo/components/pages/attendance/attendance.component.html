@@ -53,7 +53,7 @@
           </ng-template>
           <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="role === 'ADMIN' ? 6 : 5">No attendance records yet.</td></tr></ng-template>
         </p-table>
-        <app-list-pagination [totalRecords]="records.length" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
+        <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
       </ng-container>
     </section>
   </div>

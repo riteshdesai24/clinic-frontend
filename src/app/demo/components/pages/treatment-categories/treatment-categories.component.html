@@ -1,0 +1,75 @@
+<header class="pl-page-heading">
+  <div><h1 id="treatment-categories-title">Treatment Categories</h1><p>Manage category codes and appointment defaults.</p></div>
+  <button pButton type="button" label="Add Category" icon="pi pi-plus" class="pl-primary primary-action" (click)="open()"></button>
+</header>
+<section class="pl-card" aria-labelledby="treatment-categories-title">
+  <header class="pl-card-heading">
+    <div><h2>Category List</h2><p>{{ totalRecords }} {{ totalRecords === 1 ? 'category' : 'categories' }} found</p></div>
+    <div class="pl-toolbar">
+      <app-treatment-excel-upload #categoryExcel [categories]="true" (imported)="loadCategories(1)"></app-treatment-excel-upload>
+    </div>
+  </header>
+  <ng-container [ngTemplateOutlet]="categoryExcel.feedback"></ng-container>
+  <p *ngIf="listError" class="p-error" role="alert">{{ listError }}</p>
+  <p-table [value]="categories" [loading]="loading" [paginator]="false" responsiveLayout="scroll" styleClass="pl-table">
+    <ng-template pTemplate="header">
+      <tr><th scope="col">Category</th><th scope="col">Code</th><th scope="col">Default appointment duration</th><th scope="col" class="category-actions">Actions</th></tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-category>
+      <tr>
+        <td><span class="category-swatch" [style.background-color]="category.color"></span><strong>{{ category.name }}</strong></td>
+        <td>{{ category.codeType === 'HS' ? 'HSN' : 'SAC' }}{{ category.code ? ' · ' + category.code : '' }}</td>
+        <td>{{ category.setAppointmentDuration ? category.durationMinutes + ' min' : 'Disabled' }}</td>
+        <td><div class="action-row">
+          <button pButton type="button" icon="pi pi-pencil" class="action-btn action-edit"
+            [attr.aria-label]="'Edit ' + category.name" (click)="open(category)"></button>
+        </div></td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr *ngIf="!listError"><td colspan="4" class="category-empty">No treatment categories yet.</td></tr>
+    </ng-template>
+  </p-table>
+  <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize"
+    [showPagination]="!loading && !listError" (pageChange)="loadCategories($event)"></app-list-pagination>
+</section>
+
+<p-dialog [(visible)]="visible" [header]="editingId ? 'Edit Treatment Category' : 'Add Treatment Category'"
+  [modal]="true" [draggable]="false" [resizable]="false" [closable]="!saving" [closeOnEscape]="!saving"
+  [style]="{ width: '42rem', maxWidth: 'calc(100vw - 2rem)' }" appendTo="body">
+  <form [formGroup]="form" (ngSubmit)="save()" class="category-form">
+    <label><span>Category name <span aria-hidden="true">*</span></span>
+      <input pInputText formControlName="name" required>
+      <small *ngIf="form.controls.name.touched && form.controls.name.invalid" class="p-error">Enter a category name.</small>
+    </label>
+    <label><span>Code type <span aria-hidden="true">*</span></span>
+      <select class="p-inputtext" formControlName="codeType">
+        <option value="HS">HSN</option><option value="SA">SAC</option>
+      </select>
+    </label>
+    <label>{{ form.controls.codeType.value === 'HS' ? 'HSN code' : 'SAC code' }}
+      <input pInputText formControlName="code">
+    </label>
+    <label>Category color
+      <span class="color-field"><input type="color" formControlName="color"><span>{{ form.controls.color.value | uppercase }}</span></span>
+    </label>
+    <fieldset class="duration-settings">
+      <legend>Default appointment duration</legend>
+      <div class="category-radio">
+        <label><input type="radio" formControlName="setAppointmentDuration" [value]="true"> Enable</label>
+        <label><input type="radio" formControlName="setAppointmentDuration" [value]="false"> Disable</label>
+      </div>
+      <label *ngIf="form.controls.setAppointmentDuration.value"><span>Duration in minutes <span aria-hidden="true">*</span></span>
+        <input pInputText type="number" min="1" step="1" formControlName="durationMinutes" aria-required="true">
+        <small *ngIf="form.controls.durationMinutes.touched && (form.controls.durationMinutes.invalid || form.controls.durationMinutes.value === null)" class="p-error">
+          Enter a positive whole number.
+        </small>
+      </label>
+    </fieldset>
+    <p *ngIf="error" class="p-error wide" role="alert">{{ error }}</p>
+    <footer class="wide">
+      <button pButton type="button" class="p-button-outlined" label="Cancel" [disabled]="saving" (click)="visible = false"></button>
+      <button pButton type="submit" label="Save Category" [loading]="saving" [disabled]="saving"></button>
+    </footer>
+  </form>
+</p-dialog>

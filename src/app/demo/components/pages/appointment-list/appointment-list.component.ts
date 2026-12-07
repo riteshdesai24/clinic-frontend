@@ -1,4 +1,6 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { readAllListPages } from 'src/app/shared/read-all-list-pages';
+import { Subscription } from 'rxjs';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { OverlayPanel } from 'primeng/overlaypanel';
@@ -9,7 +11,7 @@ import { AuthService } from 'src/app/demo/service/auth.service';
   templateUrl: './appointment-list.component.html',
   styleUrls: ['./appointment-list.component.scss']
 })
-export class AppointmentListComponent implements OnInit {
+export class AppointmentListComponent implements OnInit, OnDestroy {
 
   @ViewChild('filterPanel') filterPanel!: OverlayPanel;
 
@@ -18,13 +20,14 @@ export class AppointmentListComponent implements OnInit {
   visibleAppointmentList: any[] = [];
   readonly pageSize = 10;
   page = 1;
+  totalRecords = 0;
   selectedStatus = 'ALL';
   selectedFilterStatuses: string[] = [];
-  readonly appointmentStatuses = ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
+  readonly appointmentStatuses = ['CF', 'PE', 'WL'];
   loading = false;
   isAdmin = false;
   isDoctor = false;
-  doctorOptions: { label: string; value: string }[] = [];
+  doctorOptions: { label: string; code: string; value: string }[] = [];
   selectedDoctorId = '';
   searchQuery = '';
   private currentUser: any = {};
@@ -46,13 +49,19 @@ export class AppointmentListComponent implements OnInit {
     private api: AuthService
   ) {}
 
+  private listRequest?: Subscription;
+
+  ngOnDestroy(): void {
+    this.listRequest?.unsubscribe();
+  }
+
   ngOnInit(): void {
     try {
       const user = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
       this.currentUser = user;
       const role = String(user.role || '').toUpperCase();
       this.isAdmin = role === 'ADMIN';
-      this.isDoctor = role === 'DOCTOR';
+      this.isDoctor = role === 'DOCTOR' || role === 'DR';
       [user.doctorId, user.staffId, user._id, user.id, user.userId].forEach(id => {
         const value = this.idOf(id);
         if (value) this.currentDoctorIds.add(value);
@@ -75,7 +84,6 @@ export class AppointmentListComponent implements OnInit {
           if (id) this.patientById.set(id, patient);
         });
         this.appointmentList = this.appointmentList.map(item => this.toListItem(item));
-        this.applyFilters();
       }
     });
   }
@@ -86,6 +94,7 @@ export class AppointmentListComponent implements OnInit {
         const records = Array.isArray(res?.data) ? res.data : res?.data?.doctors || res?.doctors || [];
         this.doctorOptions = records.map((doctor: any) => ({
           label: doctor.staffname || doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') || 'Doctor',
+          code: 'DR',
           value: this.idOf(doctor)
         })).filter((doctor: any) => doctor.value);
         if (this.isDoctor) {
@@ -98,20 +107,24 @@ export class AppointmentListComponent implements OnInit {
           const ownId = this.idOf(own);
           if (ownId) this.currentDoctorIds.add(ownId);
         }
-        this.applyFilters();
       },
       error: () => { /* Appointments remain scoped by the authenticated API response. */ }
     });
   }
 
-  loadAppointments(): void {
+  loadAppointments(page = this.page): void {
+    this.listRequest?.unsubscribe();
     this.loading = true;
-
-    this.api.getAppointmentList().subscribe({
-      next: (res: any) => {
-        const records = Array.isArray(res?.data) ? res.data : res?.data?.appointments || [];
-        this.appointmentList = records.map((appointment: any) => this.toListItem(appointment));
-        this.applyFilters();
+    const params = this.listParams(page, this.pageSize);
+    this.listRequest = this.api.getAppointmentList(params).subscribe({
+      next: res => {
+        const lastPage = Math.max(1, res.totalPages);
+        if (page > lastPage) { this.loadAppointments(lastPage); return; }
+        const records = Array.isArray(res.data) ? res.data : res.data?.appointments || [];
+        const rows = records.map((appointment: any) => this.toListItem(appointment));
+        this.appointmentList = this.filteredAppointmentList = this.visibleAppointmentList = rows;
+        this.totalRecords = res.count;
+        this.page = page;
         this.loading = false;
       },
       error: () => {
@@ -119,6 +132,20 @@ export class AppointmentListComponent implements OnInit {
         this.msg.add({ severity: 'error', summary: 'Error', detail: 'Failed to load appointments' });
       }
     });
+  }
+
+  private listParams(page: number, limit: number): Record<string, string | number> {
+    const params: Record<string, string | number> = { page, limit };
+    if (this.searchQuery) params['search'] = this.searchQuery;
+    if (this.selectedDoctorId && !this.isDoctor) params['doctorId'] = this.selectedDoctorId;
+    if (this.selectedFilterStatuses.length) params['filterStatuses'] = this.selectedFilterStatuses.join(',');
+    if (this.selectedStatus === 'UPCOMING') params['tab'] = 'UPCOMING';
+    if (['COMPLETED', 'CANCELLED'].includes(this.selectedStatus)) params['status'] = this.selectedStatus;
+    if (this.selectedStatus === 'TODAY') {
+      const today = new Date();
+      params['date'] = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+    }
+    return params;
   }
 
   private toListItem(appointment: any): any {
@@ -198,51 +225,48 @@ export class AppointmentListComponent implements OnInit {
   }
 
   statusLabel(status: string): string {
-    const labels: Record<string, string> = { SCHEDULED: 'Confirmed', CONFIRMED: 'Confirmed', IN_PROGRESS: 'In Progress', PENDING: 'Pending', CANCELLED: 'Cancelled', COMPLETED: 'Completed' };
+    const labels: Record<string, string> = {
+      CF: 'Scheduled', CONFIRMED: 'Scheduled', SCHEDULED: 'Scheduled',
+      PE: 'Tentative (Pending Confirmation)', PENDING: 'Tentative (Pending Confirmation)',
+      WL: 'Waitlist', WAITLIST: 'Waitlist', CO: 'Completed', COMPLETED: 'Completed',
+      IN_PROGRESS: 'In Progress', CANCELLED: 'Cancelled'
+    };
     return labels[String(status || '').toUpperCase()] || status || 'Unknown';
+  }
+
+  statusClass(item: any): string {
+    const code = this.appointmentFilterCode(item);
+    return code === 'CF' ? 'confirmed' : code === 'PE' ? 'pending' : code === 'WL' ? 'waitlist' : String(item.status || '').toLowerCase();
   }
 
   openCalendar(): void { this.router.navigate(['/pages/appointment-calendar']); }
 
-  exportAppointments(): void {
-    const columns = ['Patient', 'Doctor', 'Date', 'Time', 'Status', 'Type', 'Duration'];
-    const rows = this.filteredAppointmentList.map(item => [item.patientName, item.doctor, item.appointmentDate || '', this.formatTime12(item.appointmentTime), this.statusLabel(item.status), item.type || item.appointmentType || '', item.duration || '']);
-    const csv = [columns, ...rows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    link.download = 'appointments.csv';
-    link.click();
-    URL.revokeObjectURL(link.href);
+  async exportAppointments(): Promise<void> {
+    try {
+      const filters = this.listParams(1, 100);
+      const records = await readAllListPages<any>(page => this.api.getAppointmentList({ ...filters, page }));
+      const columns = ['Patient', 'Doctor', 'Date', 'Time', 'Status', 'Type', 'Duration'];
+      const rows = records.map(record => this.toListItem(record)).map(item => [item.patientName, item.doctor, item.appointmentDate || '', this.formatTime12(item.appointmentTime), this.statusLabel(item.waitlist ? 'WL' : item.status), item.type || item.appointmentType || '', item.duration || '']);
+      const csv = [columns, ...rows].map(row => row.map(value => `"${String(value ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      link.download = 'appointments.csv';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch {
+      this.msg.add({ severity: 'error', summary: 'Export failed', detail: 'Could not download appointments.' });
+    }
   }
 
-  changePage(page: number): void {
-    this.page = page;
-    this.updateVisibleAppointments();
-  }
+  changePage(page: number): void { this.loadAppointments(page); }
 
-  private applyFilters(): void {
-    this.filteredAppointmentList = this.appointmentList.filter(item => {
-      const rawStatus = String(item.status || '').toUpperCase();
-      const matchesTab = this.selectedStatus === 'ALL' ||
-        (this.selectedStatus === 'UPCOMING' && ['PENDING', 'SCHEDULED', 'CONFIRMED'].includes(rawStatus) && new Date(item.appointmentDate).setHours(0, 0, 0, 0) >= new Date().setHours(0, 0, 0, 0)) ||
-        (this.selectedStatus === 'TODAY' && new Date(item.appointmentDate).toDateString() === new Date().toDateString()) ||
-        (this.selectedStatus === 'COMPLETED' && rawStatus === 'COMPLETED') ||
-        (this.selectedStatus === 'CANCELLED' && rawStatus === 'CANCELLED');
-      const matchesStatus = !this.selectedFilterStatuses.length || this.selectedFilterStatuses.includes(rawStatus);
-      const matchesDoctor = this.isDoctor
-        ? this.belongsToCurrentDoctor(item)
-        : !this.selectedDoctorId || item.doctorIdValue === this.selectedDoctorId;
-      const matchesSearch = !this.searchQuery || [item.patientName, item.doctor, item.status]
-        .some(value => String(value || '').toLowerCase().includes(this.searchQuery));
-      return matchesTab && matchesStatus && matchesDoctor && matchesSearch;
-    });
-    this.page = 1;
-    this.updateVisibleAppointments();
-  }
+  private applyFilters(): void { this.loadAppointments(1); }
 
-  private updateVisibleAppointments(): void {
-    const start = (this.page - 1) * this.pageSize;
-    this.visibleAppointmentList = this.filteredAppointmentList.slice(start, start + this.pageSize);
+  private appointmentFilterCode(item: any): string {
+    const status = String(item?.status || '').toUpperCase();
+    if (item?.waitlist || status === 'WL' || status === 'WAITLIST') return 'WL';
+    if (status === 'CF' || status === 'CONFIRMED' || status === 'SCHEDULED') return 'CF';
+    return status === 'PE' || status === 'PENDING' ? 'PE' : status;
   }
 
   private belongsToCurrentDoctor(item: any): boolean {

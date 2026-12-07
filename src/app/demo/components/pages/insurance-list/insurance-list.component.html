@@ -126,7 +126,7 @@
           </tr>
         </ng-template>
       </p-table>
-      <app-list-pagination [totalRecords]="filteredInsuranceList.length" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
+      <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
     </div>
   </div>
 </div>

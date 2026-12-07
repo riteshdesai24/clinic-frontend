@@ -58,6 +58,11 @@
 
 // ── Search ────────────────────────────────────────────────────────────────────
 .pl-search-wrap {
+  --excel-icon-size: 40px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
   margin-bottom: 1.25rem;
 }
 

@@ -22,20 +22,26 @@ export class InsuranceComponent implements OnInit {
   isView = false;
 
   policyTypes = [
-    { label: 'Health', value: 'HEALTH' },
-    { label: 'Dental', value: 'DENTAL' },
-    { label: 'Life', value: 'LIFE' },
-    { label: 'Motor', value: 'MOTOR' },
-    { label: 'Travel', value: 'TRAVEL' }
+    { label: 'Health', code: 'HE' },
+    { label: 'Dental', code: 'DE' },
+    { label: 'Life', code: 'LI' },
+    { label: 'Motor', code: 'MO' },
+    { label: 'Travel', code: 'TR' }
   ];
 
-  planTypes = ['HMO', 'PPO', 'EPO', 'POS', 'OTHER'];
+  planTypes = [
+    { label: 'HMO', code: 'HM' },
+    { label: 'PPO', code: 'PP' },
+    { label: 'EPO', code: 'EP' },
+    { label: 'POS', code: 'PS' },
+    { label: 'Other', code: 'OT' }
+  ];
 
   statuses = [
-    { label: 'Active', value: 'ACTIVE' },
-    { label: 'Pending', value: 'PENDING' },
-    { label: 'Inactive', value: 'INACTIVE' },
-    { label: 'Expired', value: 'EXPIRED' }
+    { label: 'Active', code: 'AC' },
+    { label: 'Pending', code: 'PE' },
+    { label: 'Inactive', code: 'IN' },
+    { label: 'Expired', code: 'EX' }
   ];
 
   constructor(
@@ -67,7 +73,7 @@ export class InsuranceComponent implements OnInit {
       insuranceIdNumber: [''],
       companyName: [''],
       policyNumber: [''],
-      coverageType: ['HEALTH'],
+      coverageType: ['HE'],
       coverageAmount: ['', Validators.min(0)],
       planType: [''],
       premiumAmount: ['', Validators.min(0)],
@@ -77,7 +83,7 @@ export class InsuranceComponent implements OnInit {
       address: [''],
       contactNumber: [''],
       email: ['', Validators.email],
-      status: ['ACTIVE'],
+      status: ['AC'],
       notes: ['']
     });
 
@@ -155,9 +161,9 @@ export class InsuranceComponent implements OnInit {
             insuranceIdNumber: i.insuranceIdNumber,
             companyName: i.companyName || i.company,
             policyNumber: i.policyNumber,
-            coverageType: i.coverageType || i.policyType,
+            coverageType: this.normalizeInsuranceCode(i.coverageType || i.policyType),
             coverageAmount: i.coverageAmount,
-            planType: i.planType,
+            planType: this.normalizeInsuranceCode(i.planType),
             premiumAmount: i.premiumAmount,
             startDate: i.startDate ? new Date(i.startDate) : null,
             endDate: i.endDate ? new Date(i.endDate) : null,
@@ -165,7 +171,7 @@ export class InsuranceComponent implements OnInit {
             address: i.address,
             contactNumber: i.contactPhone || i.contactNumber,
             email: i.contactEmail || i.email,
-            status: i.status,
+            status: this.normalizeInsuranceCode(i.status),
             notes: i.notes
           });
         }
@@ -197,6 +203,15 @@ export class InsuranceComponent implements OnInit {
       status: form.status,
       notes: form.notes
     };
+  }
+
+  private normalizeInsuranceCode(value: string): string {
+    const legacyCodes: Record<string, string> = {
+      HEALTH: 'HE', DENTAL: 'DE', LIFE: 'LI', MOTOR: 'MO', TRAVEL: 'TR',
+      HMO: 'HM', PPO: 'PP', EPO: 'EP', POS: 'PS', OTHER: 'OT',
+      ACTIVE: 'AC', PENDING: 'PE', INACTIVE: 'IN', EXPIRED: 'EX'
+    };
+    return legacyCodes[value] || value || '';
   }
 
   afterSave(): void {

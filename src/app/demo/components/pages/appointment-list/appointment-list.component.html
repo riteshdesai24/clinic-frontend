@@ -23,7 +23,7 @@
     <p-overlayPanel #filterPanel styleClass="appointment-filter-panel" [showCloseIcon]="false">
       <div class="filter-panel-content">
         <div class="filter-panel-heading"><h3>Filters</h3><button type="button" class="filter-reset" (click)="resetFilters()">Reset</button></div>
-        <section class="filter-section"><h4>Status</h4><label class="filter-check" *ngFor="let status of appointmentStatuses"><input type="checkbox" [checked]="selectedFilterStatuses.includes(status)" (change)="toggleFilterStatus(status, $any($event.target).checked)"><span class="status-badge" [ngClass]="'status-' + status.toLowerCase()">{{ statusLabel(status) }}</span></label></section>
+        <section class="filter-section"><h4>Status</h4><label class="filter-check" *ngFor="let status of appointmentStatuses"><input type="checkbox" [checked]="selectedFilterStatuses.includes(status)" (change)="toggleFilterStatus(status, $any($event.target).checked)"><span class="status-badge" [ngClass]="statusClass({ status: status, waitlist: status === 'WL' })">{{ statusLabel(status) }}</span></label></section>
         <section class="filter-section doctor-filter-list" *ngIf="!isDoctor"><h4>Doctors</h4><label class="filter-check" *ngFor="let doctor of doctorOptions"><input type="checkbox" [checked]="selectedDoctorId === doctor.value" (change)="toggleFilterDoctor(doctor.value, $any($event.target).checked)"> {{ doctor.label }}</label><span class="filter-empty" *ngIf="!doctorOptions.length">No doctors available</span></section>
       </div>
     </p-overlayPanel>
@@ -34,13 +34,13 @@
         <td><div class="patient-cell"><img *ngIf="item.patientPhoto" class="patient-photo" [src]="item.patientPhoto" alt=""><span *ngIf="!item.patientPhoto" class="patient-avatar">{{ item.patientName?.charAt(0) }}</span><strong>{{ item.patientName }}</strong></div></td>
         <td>{{ item.doctor }}</td>
         <td><div class="date-time-cell"><strong>{{ item.appointmentDate | date:'yyyy-MM-dd' }}</strong><span>{{ formatTime12(item.appointmentTime) }}</span></div></td>
-        <td><span class="status-badge" [ngClass]="'status-' + item.status?.toLowerCase()">{{ statusLabel(item.status) }}</span></td>
+        <td><span class="status-badge" [ngClass]="'status-' + statusClass(item)">{{ statusLabel(item.waitlist ? 'WL' : item.status) }}</span></td>
         <td>{{ item.type || item.appointmentType || '—' }}</td><td>{{ item.duration ? item.duration + ' min' : '—' }}</td>
         <td><div class="action-row"><button pButton icon="pi pi-eye" class="action-btn" pTooltip="View" (click)="viewAppointment(item)"></button><button pButton *ngIf="!isDoctor && !item.treatmentId && item.status !== 'CANCELLED'" icon="pi pi-file-edit" class="action-btn" pTooltip="Record treatment" (click)="addTreatment(item)"></button><button pButton *ngIf="!isDoctor && item.treatmentId" icon="pi pi-file-pdf" class="action-btn" pTooltip="Issue or open invoice" (click)="issueInvoice(item)"></button><button pButton *ngIf="!isDoctor && item.status !== 'CANCELLED' && !item.treatmentId" icon="pi pi-pencil" class="action-btn" pTooltip="Edit" (click)="editAppointment(item)"></button><button pButton *ngIf="isAdmin && item.status !== 'CANCELLED' && item.status !== 'COMPLETED' && !item.treatmentId" icon="pi pi-ban" class="action-btn action-delete" pTooltip="Cancel appointment" (click)="deleteAppointment(item)"></button></div></td>
       </tr></ng-template>
       <ng-template pTemplate="emptymessage"><tr><td colspan="7"><div class="empty-state"><i class="pi pi-calendar"></i><p>No appointments found</p><span>Add a new appointment or adjust your filters.</span></div></td></tr></ng-template>
     </p-table>
-    <app-list-pagination [totalRecords]="filteredAppointmentList.length" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
+    <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
   </section>
 </div></div>
 
@@ -49,6 +49,6 @@
   <ng-template pTemplate="footer"><button pButton type="button" label="Keep appointment" class="p-button-text" (click)="closeCancellation()" [disabled]="cancelling"></button><button pButton type="button" label="Confirm cancellation" icon="pi pi-ban" class="p-button-danger" (click)="confirmCancellation()" [loading]="cancelling" [disabled]="!cancellationReason.trim() || cancelling"></button></ng-template>
 </p-dialog>
 <p-dialog header="Invoice adjustments" [(visible)]="showInvoiceDialog" [modal]="true" [closable]="!issuingInvoice" [style]="{ width: 'min(32rem, 92vw)' }" (onHide)="closeInvoiceDialog()">
-  <p class="invoice-dialog-copy">Set the discount for {{ appointmentToInvoice?.patientName || 'this appointment' }}.</p><div class="invoice-dialog-fields"><label for="appointment-invoice-discount">Discount amount</label><div class="invoice-input-suffix"><span>₹</span><input pInputText id="appointment-invoice-discount" type="number" min="0" step="0.01" [value]="invoiceDiscountAmount" (input)="invoiceDiscountAmount = +$any($event.target).value"></div></div>
-  <ng-template pTemplate="footer"><button pButton type="button" label="Cancel" class="p-button-text" (click)="closeInvoiceDialog()" [disabled]="issuingInvoice"></button><button pButton type="button" label="Issue invoice" icon="pi pi-file-pdf" (click)="confirmIssueInvoice()" [loading]="issuingInvoice" [disabled]="invoiceDiscountAmount < 0 || issuingInvoice"></button></ng-template>
+  <p class="invoice-dialog-copy">Set the discount for {{ appointmentToInvoice?.patientName || 'this appointment' }}.</p><div class="invoice-dialog-fields"><label for="appointment-invoice-discount">Discount amount</label><div class="rupee-input"><span aria-hidden="true">₹</span><input pInputText id="appointment-invoice-discount" type="number" min="0" step="0.01" [value]="invoiceDiscountAmount" (input)="invoiceDiscountAmount = +$any($event.target).value"></div></div>
+  <ng-template pTemplate="footer"><button pButton type="button" label="Cancel" class="p-button-text" (click)="closeInvoiceDialog()" [disabled]="issuingInvoice"></button><button class="primary-action" pButton type="button" label="Issue invoice" icon="pi pi-file-pdf" (click)="confirmIssueInvoice()" [loading]="issuingInvoice" [disabled]="invoiceDiscountAmount < 0 || issuingInvoice"></button></ng-template>
 </p-dialog>

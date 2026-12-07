@@ -17,6 +17,24 @@
 
         <div class="form-grid">
 
+          <div class="field">
+            <label for="firstName">First name</label>
+            <input id="firstName" pInputText formControlName="firstName"
+              placeholder="First name" autocomplete="given-name" class="full-input" />
+            <div class="error-text" *ngIf="f['firstName'].touched && f['firstName'].invalid">
+              <span *ngIf="f['firstName'].errors?.required">First name is required.</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="lastName">Last name</label>
+            <input id="lastName" pInputText formControlName="lastName"
+              placeholder="Last name" autocomplete="family-name" class="full-input" />
+            <div class="error-text" *ngIf="f['lastName'].touched && f['lastName'].invalid">
+              <span *ngIf="f['lastName'].errors?.required">Last name is required.</span>
+            </div>
+          </div>
+
           <div class="field field-full">
             <label for="clinicName">Clinic Name</label>
             <input id="clinicName" pInputText formControlName="clinicName"
@@ -28,9 +46,9 @@
           </div>
 
           <div class="field field-full">
-            <label for="email">Email</label>
-            <input id="email" pInputText formControlName="email"
-              placeholder="Email address" class="full-input" />
+            <label for="email">Email address</label>
+            <input id="email" type="email" pInputText formControlName="email"
+              placeholder="Email address" autocomplete="email" class="full-input" />
             <div class="error-text" *ngIf="f['email'].touched && f['email'].invalid">
               <span *ngIf="f['email'].errors?.required">Email is required.</span>
               <span *ngIf="f['email'].errors?.email">Enter a valid email address.</span>
@@ -38,9 +56,9 @@
           </div>
 
           <div class="field field-full">
-            <label for="phone">Phone</label>
-            <input id="phone" pInputText formControlName="phone"
-              placeholder="Phone number" class="full-input" />
+            <label for="phone">Phone number</label>
+            <input id="phone" type="tel" pInputText formControlName="phone"
+              placeholder="Phone number" autocomplete="tel" class="full-input" />
             <div class="error-text" *ngIf="f['phone'].touched && f['phone'].invalid">
               <span *ngIf="f['phone'].errors?.required">Phone number is required.</span>
             </div>
@@ -71,7 +89,7 @@
 
         </div>
 
-        <div style="height: 1rem;"></div>
+        <div class="register-spacer"></div>
 
         <div *ngIf="error" class="error-text mb-2">{{ error }}</div>
         <div *ngIf="success" class="success-text mb-2">{{ success }}</div>

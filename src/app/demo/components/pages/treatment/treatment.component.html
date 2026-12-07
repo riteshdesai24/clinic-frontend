@@ -3,14 +3,77 @@
   <form [formGroup]="form" (ngSubmit)="save()">
     <p class="section-label">Clinic</p>
     <div class="field-grid g1 mb-section"><div class="pf-field"><label>Clinic Name</label><span class="p-input-icon-left w-full"><i class="pi pi-building"></i><input pInputText class="w-full" [value]="clinicData.clinicName" disabled /></span></div></div>
-    <p class="section-label">Treatment Info</p>
-    <div class="field-grid g3 mb-section">
-      <div class="pf-field"><label>Treatment Name <span class="req">*</span></label><span class="p-input-icon-left w-full"><i class="pi pi-heart"></i><input pInputText formControlName="name" placeholder="Treatment name" class="w-full" /></span><small class="p-error" *ngIf="f['name'].touched && f['name'].errors?.['required']">Treatment name is required.</small></div>
-      <div class="pf-field"><label>Duration (minutes)</label><span class="p-input-icon-left w-full"><i class="pi pi-clock"></i><input pInputText type="number" formControlName="duration" placeholder="Duration" class="w-full" /></span></div>
-      <div class="pf-field"><label>Price</label><span class="p-input-icon-left w-full"><i class="pi pi-dollar"></i><input pInputText type="number" formControlName="price" placeholder="Price" class="w-full" /></span></div>
-      <div class="pf-field"><label>Status</label><p-dropdown [options]="statuses" optionLabel="label" optionValue="value" formControlName="status" styleClass="w-full"></p-dropdown></div>
+    <h2 class="section-label">Treatment Details</h2>
+    <div class="field-grid treatment-details mb-section">
+      <div class="pf-field">
+        <label for="treatment-name">Treatment Name <span class="req">*</span></label>
+        <input pInputText id="treatment-name" formControlName="name" placeholder="Treatment name" />
+        <small class="p-error" *ngIf="f['name'].touched && f['name'].invalid">Treatment name is required.</small>
+      </div>
+      <div class="pf-field">
+        <label for="treatment-category">Treatment Category <span class="req">*</span></label>
+        <p-dropdown inputId="treatment-category" [options]="categories" optionLabel="name" optionValue="_id"
+          formControlName="treatmentCategoryId" placeholder="Select a category" [filter]="true"
+          (onChange)="selectCategory($event.value)"></p-dropdown>
+        <small class="p-error" *ngIf="categoryError" role="alert">{{ categoryError }}</small>
+        <small *ngIf="!categoryError && !categories.length"><a routerLink="/pages/treatment-categories">Manage treatment categories</a></small>
+        <small class="p-error" *ngIf="f['treatmentCategoryId'].touched && f['treatmentCategoryId'].invalid">Select a treatment category.</small>
+      </div>
+      <div class="pf-field">
+        <label for="treatment-code-type">Code Type <span class="req">*</span></label>
+        <p-dropdown inputId="treatment-code-type" [options]="codeTypes" optionLabel="label" optionValue="code"
+          formControlName="codeType"></p-dropdown>
+      </div>
+      <div class="treatment-charge">
+        <div class="pf-field">
+          <label for="treatment-price">Default Charges</label>
+          <span class="rupee-input"><span aria-hidden="true">₹</span><input pInputText id="treatment-price" type="number" min="0" step="0.01" formControlName="price" /></span>
+          <small class="p-error" *ngIf="f['price'].touched && f['price'].invalid">Enter a non-negative charge.</small>
+        </div>
+        <label class="treatment-unit"><input type="checkbox" formControlName="perUnit" /> Per Unit</label>
+      </div>
+      <div class="pf-field">
+        <label for="treatment-code">{{ f['codeType'].value === 'SA' ? 'SAC Code' : 'HSN Code' }}</label>
+        <input pInputText id="treatment-code" formControlName="code" />
+      </div>
+      <div class="pf-field">
+        <label for="treatment-tax">Tax Rate (%)</label>
+        <input pInputText id="treatment-tax" type="number" min="0" max="100" step="0.01" formControlName="taxRate" />
+        <small class="p-error" *ngIf="f['taxRate'].touched && f['taxRate'].invalid">Enter a tax rate between 0 and 100.</small>
+      </div>
+      <div class="pf-field treatment-wide">
+        <label for="treatment-total">Total Charges{{ f['perUnit'].value ? ' per unit' : '' }}</label>
+        <span class="rupee-input"><span aria-hidden="true">₹</span><input pInputText id="treatment-total" readonly
+          [value]="totalCharges === null ? '' : (totalCharges | number:'1.2-2':'en-IN')" /></span>
+      </div>
+      <div class="pf-field treatment-wide">
+        <label for="treatment-sittings">Usual Number of Sittings</label>
+        <input pInputText id="treatment-sittings" type="number" min="1" step="1" formControlName="usualSittings" />
+        <small class="p-error" *ngIf="f['usualSittings'].touched && f['usualSittings'].invalid">Enter a positive whole number.</small>
+      </div>
+      <div class="pf-field">
+        <label for="treatment-internal-code">Treatment Code</label>
+        <input pInputText id="treatment-internal-code" formControlName="treatmentCode" />
+      </div>
+      <fieldset class="treatment-wide treatment-options">
+        <legend>Treatment settings</legend>
+        <label><input type="checkbox" formControlName="smsEnabled" /> SMS</label>
+        <label><input type="checkbox" formControlName="whatsappEnabled" /> WhatsApp</label>
+        <label><input type="checkbox" formControlName="labTaskApplicable" /> Lab task applicable</label>
+      </fieldset>
+      <div class="pf-field">
+        <label for="treatment-duration">Duration (minutes)</label>
+        <input pInputText id="treatment-duration" type="number" min="0" formControlName="duration" />
+      </div>
+      <div class="pf-field">
+        <label for="treatment-status">Status</label>
+        <p-dropdown inputId="treatment-status" [options]="statuses" optionLabel="label" optionValue="code" formControlName="status"></p-dropdown>
+      </div>
+      <div class="pf-field treatment-wide">
+        <label for="treatment-description">Description</label>
+        <textarea pInputTextarea id="treatment-description" rows="4" formControlName="description"></textarea>
+      </div>
     </div>
-    <div class="field-grid g1 mb-section"><div class="pf-field"><label>Description</label><textarea pInputTextarea rows="4" formControlName="description" class="w-full"></textarea></div></div>
     <small class="p-error" *ngIf="error">{{ error }}</small>
     <div class="pf-divider"></div><div class="pf-btn-row"><button pButton type="button" icon="pi pi-times" label="Cancel" class="p-button-sm p-button-secondary" [disabled]="loading" (click)="cancel()"></button><button pButton type="submit" icon="pi pi-check" [label]="isEdit ? 'Update Treatment' : 'Create Treatment'" class="p-button-sm pf-btn-primary" [loading]="loading" [disabled]="form.invalid || loading"></button></div>
   </form>

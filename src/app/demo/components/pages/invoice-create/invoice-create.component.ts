@@ -22,7 +22,7 @@ export class InvoiceCreateComponent implements OnInit {
   filteredTreatments: any[] = [];
   selectedPatient: any = null;
   selectedAppointment: any = null;
-  invoiceType = 'STANDARD';
+  invoiceType = 'ST';
   invoiceDate = new Date().toISOString().slice(0, 10);
   lines: InvoiceLine[] = [{ treatment: null, price: 0 }];
   saving = false;

@@ -1,4 +1,6 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, map, of, pairwise, startWith, switchMap } from 'rxjs';
+import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import {
     AbstractControl,
     FormBuilder,
@@ -9,7 +11,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { AuthService } from 'src/app/demo/service/auth.service';
+import { AuthService, TreatmentCategory } from 'src/app/demo/service/auth.service';
 
 @Component({
     selector: 'app-appointment',
@@ -32,15 +34,17 @@ export class AppointmentComponent implements OnInit {
     isView = false;
     isDoctor = false;
     minAppointmentDate = this.todayAtMidnight();
+    private originalAppointmentDate: number | null = null;
     private returnUrl = '/pages/appointment-list';
 
-    private readonly futureOrTodayValidator: ValidatorFn = (
+    private readonly appointmentDateValidator: ValidatorFn = (
         control: AbstractControl,
     ): ValidationErrors | null => {
         const date = this.toCalendarDate(control.value);
-        if (!date) return null;
-        return this.dateAtMidnight(date).getTime() <
-            this.minAppointmentDate.getTime()
+        if (!control.value) return null;
+        if (!date) return { invalidDate: true };
+        const day = this.dateAtMidnight(date).getTime();
+        return day < this.minAppointmentDate.getTime() && day !== this.originalAppointmentDate
             ? { pastDate: true }
             : null;
     };
@@ -52,29 +56,116 @@ export class AppointmentComponent implements OnInit {
         if (!value) return null;
         const time = value instanceof Date ? value : this.parseTime(String(value));
         if (!time || Number.isNaN(time.getTime())) return { invalidTime: true };
-        const minutes = time.getHours() * 60 + time.getMinutes();
-        return minutes < 9 * 60 || minutes > 20 * 60 + 30
-            ? { outsideClinicHours: true }
-            : null;
+        return this.isWithinClinicHours(time) ? null : { outsideClinicHours: true };
     };
 
-    doctors: any[] = [];
-    filteredDoctors: any[] = [];
+    timePickerOpen = false;
+    keyboardTimeEntry = false;
+    clockMode: 'hour' | 'minute' = 'hour';
+    draftTime: Date | null = null;
+    readonly clockMarks = Array.from({ length: 12 }, (_, index) => {
+        const angle = index * Math.PI / 6;
+        return { index, left: 50 + 38 * Math.sin(angle), top: 50 - 38 * Math.cos(angle) };
+    });
+
+    openTimePicker(): void {
+        const selected = this.appointmentForm.get('time')?.value;
+        this.draftTime = selected instanceof Date ? new Date(selected.getTime()) : this.currentTime();
+        this.clockMode = 'hour';
+        this.keyboardTimeEntry = false;
+        this.timePickerOpen = true;
+    }
+
+    get draftHour(): number {
+        return (this.draftTime?.getHours() ?? 0) % 12 || 12;
+    }
+
+    get draftMinute(): number {
+        return this.draftTime?.getMinutes() ?? 0;
+    }
+
+    get draftPeriod(): 'AM' | 'PM' {
+        return (this.draftTime?.getHours() ?? 0) < 12 ? 'AM' : 'PM';
+    }
+
+    get clockAngle(): number {
+        return this.clockMode === 'hour' ? this.draftHour * 30 : this.draftMinute * 6;
+    }
+
+    get keyboardTime(): string {
+        return this.formatTime(this.draftTime);
+    }
+
+    get draftTimeAllowed(): boolean {
+        return !!this.draftTime && this.isWithinClinicHours(this.draftTime);
+    }
+
+    timeLabel(value: Date | null): string {
+        if (!(value instanceof Date) || Number.isNaN(value.getTime())) return 'Select time';
+        const hours = value.getHours();
+        return (hours % 12 || 12) + ':' + this.twoDigits(value.getMinutes()) + (hours < 12 ? ' AM' : ' PM');
+    }
+
+    twoDigits(value: number): string {
+        return String(value).padStart(2, '0');
+    }
+
+    chooseClockMark(index: number): void {
+        const date = this.draftTime ?? this.currentTime();
+        if (this.clockMode === 'hour') {
+            date.setHours(index + (this.draftPeriod === 'PM' ? 12 : 0));
+            this.clockMode = 'minute';
+        } else {
+            date.setMinutes(index * 5);
+        }
+        this.draftTime = date;
+    }
+
+    choosePeriod(period: 'AM' | 'PM'): void {
+        const date = this.draftTime ?? this.currentTime();
+        date.setHours(date.getHours() % 12 + (period === 'PM' ? 12 : 0));
+        this.draftTime = date;
+    }
+
+    enterTime(value: string): void {
+        this.draftTime = this.parseTime(value);
+    }
+
+    confirmTime(): void {
+        if (!this.draftTimeAllowed) return;
+        const time = this.appointmentForm.get('time');
+        time?.setValue(this.draftTime);
+        time?.markAsDirty();
+        time?.markAsTouched();
+        this.timePickerOpen = false;
+    }
+
+    private isWithinClinicHours(date: Date): boolean {
+        const minutes = date.getHours() * 60 + date.getMinutes();
+        return minutes >= 9 * 60 && minutes <= 20 * 60 + 30;
+    }
+
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly doctorQueries = new Subject<string>();
+    filteredDoctors: { label: string; value: string }[] = [];
+    doctorSearchMessage = 'No doctors found.';
     patients: any[] = [];
     filteredPatients: any[] = [];
     statuses = [
-        { label: 'Confirmed', value: 'CONFIRMED' },
-        { label: 'Pending', value: 'PENDING' },
+        { label: 'Confirmed', code: 'CF' },
+        { label: 'Pending', code: 'PE' },
     ];
     appointmentTypes = [
-        { label: 'Consultation', value: 'CONSULTATION' },
-        { label: 'Check-up', value: 'CHECK_UP' },
-        { label: 'Follow-up', value: 'FOLLOW_UP' },
-        { label: 'Procedure', value: 'PROCEDURE' },
-        { label: 'Vaccination', value: 'VACCINATION' },
-        { label: 'Other', value: 'OTHER' },
+        { label: 'Consultation', code: 'CO' },
+        { label: 'Check-up', code: 'CH' },
+        { label: 'Follow-up', code: 'FU' },
+        { label: 'Procedure', code: 'PR' },
+        { label: 'Vaccination', code: 'VA' },
+        { label: 'Other', code: 'OT' },
     ];
-    appointmentDurations = [15, 20, 30, 45, 60, 90].map(minutes => ({ label: `${minutes} minutes`, value: minutes }));
+    treatmentCategories: TreatmentCategory[] = [];
+    treatmentCategoriesError = '';
+    appointmentDurations = [15, 20, 30, 45, 60, 90].map(minutes => ({ label: `${minutes} minutes`, code: minutes }));
 
     constructor(
         private fb: FormBuilder,
@@ -91,7 +182,8 @@ export class AppointmentComponent implements OnInit {
                     sessionStorage.getItem('user') ||
                     '{}',
             );
-            this.isDoctor = String(user.role || '').toUpperCase() === 'DOCTOR';
+            const role = String(user.role || '').toUpperCase();
+            this.isDoctor = role === 'DOCTOR' || role === 'DR';
         } catch {
             this.isDoctor = false;
         }
@@ -112,17 +204,9 @@ export class AppointmentComponent implements OnInit {
         }
 
         const requestedDate = this.toCalendarDate(this.defaultDate);
-        const afterClosing = this.isPastClinicClosingTime();
-        const requestedDateIsToday = !!requestedDate &&
-            this.dateAtMidnight(requestedDate).getTime() === this.todayAtMidnight().getTime();
-        const shouldMoveDefaultDateToTomorrow = !this.appointmentId && afterClosing &&
-            (!requestedDate || requestedDateIsToday);
-        const initialDate = shouldMoveDefaultDateToTomorrow
-            ? this.tomorrowAtMidnight()
-            : requestedDate || '';
-
-        const dateValidators = [Validators.required];
-        if (!this.appointmentId) dateValidators.push(this.futureOrTodayValidator);
+        const initialDate = requestedDate && requestedDate >= this.minAppointmentDate
+            ? requestedDate
+            : this.isPastClinicClosingTime() ? this.tomorrowAtMidnight() : null;
 
         this.appointmentForm = this.fb.group({
             patientName: [
@@ -130,22 +214,50 @@ export class AppointmentComponent implements OnInit {
                 Validators.required,
             ],
             patientId: [this.patientId || ''],
-            doctorId: [null, Validators.required],
-            appointmentType: ['CONSULTATION'],
+            doctorId: [null, [Validators.required, (control: AbstractControl) =>
+                control.value && !control.value.value ? { doctorSelection: true } : null]],
+            appointmentType: ['CO'],
+            treatmentCategoryId: [null],
             durationMinutes: [30],
             reason: [''],
-            date: [
-                initialDate && !isNaN(initialDate.getTime()) ? initialDate : '',
-                dateValidators,
-            ],
+            date: [initialDate, [Validators.required, this.appointmentDateValidator]],
             time: [this.currentTime(), [Validators.required, this.clinicHoursValidator]],
             notes: [''],
-            status: ['PENDING', Validators.required],
+            status: ['PE', Validators.required],
         });
 
-        // Doctors and patients must resolve before we try to patch an existing
-        // appointment's doctorId/patientName, since p-autoComplete needs the
-        // full { label, value } object, not just a raw id or string.
+        this.api.getTreatmentCategories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: ({ data }) => this.treatmentCategories = data,
+            error: () => this.treatmentCategoriesError = 'Could not load treatment categories.',
+        });
+
+        const dateControl = this.appointmentForm.controls['date'];
+        dateControl.valueChanges.pipe(
+            startWith(dateControl.value),
+            map((value) => {
+                const date = this.toCalendarDate(value);
+                return date ? this.dateAtMidnight(date).getTime() : null;
+            }),
+            pairwise(),
+            takeUntilDestroyed(this.destroyRef),
+        ).subscribe(([previousDay, selectedDay]) => {
+            if (previousDay !== selectedDay) this.appointmentForm.controls['time'].reset();
+        });
+
+        this.doctorQueries.pipe(
+            switchMap((query) => {
+                this.doctorSearchMessage = 'No doctors found.';
+                return this.api.getDoctorAutocomplete(query).pipe(
+                    map((response) => response.data ?? []),
+                    catchError(() => {
+                        this.doctorSearchMessage = 'Could not load doctors. Try searching again.';
+                        return of([]);
+                    }),
+                );
+            }),
+            takeUntilDestroyed(this.destroyRef),
+        ).subscribe((doctors) => this.filteredDoctors = doctors);
+
         this.loadPatients(() => {
             if (this.patientId && this.patientName) {
                 const preselected = {
@@ -155,24 +267,34 @@ export class AppointmentComponent implements OnInit {
                 this.appointmentForm.patchValue({ patientName: preselected });
             }
 
-            this.loadDoctors(() => {
-                if (this.appointmentId) {
-                    this.isEdit = !this.isView;
-                    this.loadAppointment();
-                }
-            });
+            if (this.appointmentId) {
+                this.isEdit = !this.isView;
+                this.loadAppointment();
+            }
         });
+    }
+
+    applyCategoryDuration(categoryId: string | null): void {
+        const category = this.treatmentCategories.find(item => item._id === categoryId);
+        if (category?.setAppointmentDuration && category.durationMinutes) {
+            this.includeDurationOption(category.durationMinutes);
+            this.appointmentForm.controls['durationMinutes'].setValue(category.durationMinutes);
+        }
+    }
+
+    private includeDurationOption(minutes: number): void {
+        if (!this.appointmentDurations.some(option => option.code === minutes)) {
+            this.appointmentDurations = [...this.appointmentDurations, { label: `${minutes} minutes`, code: minutes }]
+                .sort((left, right) => left.code - right.code);
+        }
     }
 
     get f() {
         return this.appointmentForm.controls;
     }
 
-    searchDoctors(event: any): void {
-        const query = (event.query || '').toLowerCase();
-        this.filteredDoctors = this.doctors.filter((d) =>
-            d.label.toLowerCase().includes(query),
-        );
+    searchDoctors(event: { query: string }): void {
+        this.doctorQueries.next(event.query.trim());
     }
 
     searchPatients(event: any): void {
@@ -243,11 +365,6 @@ export class AppointmentComponent implements OnInit {
         return Number.isNaN(parsed.getTime()) ? null : parsed;
     }
 
-    private isBeforeToday(value: any): boolean {
-        const date = this.toCalendarDate(value);
-        return !!date && this.dateAtMidnight(date).getTime() < this.todayAtMidnight().getTime();
-    }
-
     private parseTime(t: string): Date | null {
         if (!t) return null;
         const [hh, mm] = t.split(':').map(Number);
@@ -257,12 +374,18 @@ export class AppointmentComponent implements OnInit {
         return d;
     }
 
-    onSubmit(): void {
-        if (this.isDoctor) return;
-        this.minAppointmentDate = this.todayAtMidnight();
+    refreshAppointmentDateLimit(): void {
+        const today = this.todayAtMidnight();
+        if (today.getTime() === this.minAppointmentDate.getTime()) return;
+        this.minAppointmentDate = today;
         this.appointmentForm
             .get('date')
             ?.updateValueAndValidity({ emitEvent: false });
+    }
+
+    onSubmit(): void {
+        if (this.isDoctor) return;
+        this.refreshAppointmentDateLimit();
         if (this.appointmentForm.invalid) {
             this.appointmentForm.markAllAsTouched();
             return;
@@ -276,12 +399,6 @@ export class AppointmentComponent implements OnInit {
 
     createAppointment(): void {
         if (this.isDoctor) return;
-        const dateControl = this.appointmentForm.get('date');
-        if (this.isBeforeToday(dateControl?.value)) {
-            dateControl?.setErrors({ ...dateControl.errors, pastDate: true });
-            dateControl?.markAsTouched();
-            return;
-        }
         this.loading = true;
 
         const raw = this.appointmentForm.getRawValue();
@@ -291,9 +408,10 @@ export class AppointmentComponent implements OnInit {
                 this.patientId || raw.patientName?.value || raw.patientId,
             date: raw.date,
             time: this.formatTime(raw.time),
-            status: raw.status === 'WAITLIST' ? 'PENDING' : raw.status,
-            waitlist: raw.status === 'WAITLIST',
+            status: raw.status === 'WL' ? 'PE' : raw.status,
+            waitlist: raw.status === 'WL',
             type: raw.appointmentType,
+            treatmentCategoryId: raw.treatmentCategoryId,
             durationMinutes: raw.durationMinutes,
             reason: raw.reason,
             notes: raw.notes,
@@ -327,9 +445,10 @@ export class AppointmentComponent implements OnInit {
             patientId: raw.patientName?.value || raw.patientId,
             date: raw.date,
             time: this.formatTime(raw.time),
-            status: raw.status === 'WAITLIST' ? 'PENDING' : raw.status,
-            waitlist: raw.status === 'WAITLIST',
+            status: raw.status === 'WL' ? 'PE' : raw.status,
+            waitlist: raw.status === 'WL',
             type: raw.appointmentType,
+            treatmentCategoryId: raw.treatmentCategoryId,
             durationMinutes: raw.durationMinutes,
             reason: raw.reason,
             notes: raw.notes,
@@ -361,9 +480,9 @@ export class AppointmentComponent implements OnInit {
                 const appt = res.data?.appointment || res.data;
                 if (appt) {
                     this.statuses = [
-                        { label: 'Confirmed', value: 'CONFIRMED' },
-                        { label: 'Completed', value: 'COMPLETED' },
-                        { label: 'Pending', value: 'PENDING' },
+                        { label: 'Confirmed', code: 'CF' },
+                        { label: 'Completed', code: 'CO' },
+                        { label: 'Pending', code: 'PE' },
                     ];
                     const doctorIdValue =
                         appt.doctorId?._id ||
@@ -386,6 +505,11 @@ export class AppointmentComponent implements OnInit {
                             .join(' ') ||
                         appt.patientName;
 
+                    const savedDate = this.toCalendarDate(appt.date);
+                    this.originalAppointmentDate = savedDate ? this.dateAtMidnight(savedDate).getTime() : null;
+
+                    const durationMinutes = Number(appt.durationMinutes || appt.duration || 30);
+                    this.includeDurationOption(durationMinutes);
                     this.appointmentForm.patchValue({
                         patientName:
                             this.patients.find(
@@ -395,19 +519,23 @@ export class AppointmentComponent implements OnInit {
                                 ? { label: patientName, value: patientIdValue }
                                 : null),
                         patientId: patientIdValue,
-                        doctorId:
-                            this.doctors.find(
-                                (d) => d.value === doctorIdValue,
-                            ) || null,
-                        date: appt.date ? new Date(appt.date) : null,
+                        doctorId: doctorIdValue ? {
+                            label: appt.doctorId?.staffname || appt.doctorName || 'Doctor',
+                            value: doctorIdValue,
+                        } : null,
+                        date: savedDate,
                         time: this.parseTime(
                             appt.time || appt.appointmentTime || '',
                         ),
                         notes: appt.notes || appt.reason || '',
-                        appointmentType: appt.type || appt.appointmentType || 'CONSULTATION',
-                        durationMinutes: appt.durationMinutes || appt.duration || 30,
+                        appointmentType: ({
+                            CONSULTATION: 'CO', CHECK_UP: 'CH', FOLLOW_UP: 'FU',
+                            PROCEDURE: 'PR', VACCINATION: 'VA', OTHER: 'OT'
+                        } as Record<string, string>)[appt.type || appt.appointmentType] || appt.type || appt.appointmentType || 'CO',
+                        treatmentCategoryId: appt.treatmentCategoryId?._id || appt.treatmentCategoryId || null,
+                        durationMinutes,
                         reason: appt.reason || '',
-                        status: appt.waitlist ? 'WAITLIST' : (appt.status || ''),
+                        status: appt.waitlist ? 'WL' : ({ CONFIRMED: 'CF', PENDING: 'PE', COMPLETED: 'CO' } as Record<string, string>)[appt.status] || appt.status || '',
                     });
                 }
                 if (this.isView) this.appointmentForm.disable();
@@ -424,26 +552,6 @@ export class AppointmentComponent implements OnInit {
             return;
         }
         this.returnToSource();
-    }
-
-    loadDoctors(onLoaded?: () => void): void {
-        this.api.getDoctorList().subscribe({
-            next: (res: any) => {
-                const doctors = res.data || res || [];
-                this.doctors = doctors.map((doc: any) => ({
-                    label:
-                        `${doc.firstName || doc.name || ''} ${doc.lastName || ''}`.trim() ||
-                        doc.staffname ||
-                        'Doctor',
-                    value: doc._id,
-                }));
-                this.filteredDoctors = [...this.doctors];
-                onLoaded?.();
-            },
-            error: () => {
-                onLoaded?.();
-            },
-        });
     }
 
     loadPatients(onLoaded?: () => void): void {

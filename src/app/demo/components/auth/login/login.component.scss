@@ -1,6 +1,7 @@
 /* Page background */
 .auth-bg {
   min-height: 100vh;
+  min-height: 100svh;
   background: var(--surface-ground);
   display: flex;
   align-items: center;
@@ -275,4 +276,96 @@ label {
   .auth-container { flex-direction: column; }
   .auth-left, .auth-right { width: 100%; }
   .auth-right { display: none; }
+}
+
+@media (max-height: 800px) {
+  .auth-bg {
+    padding: .5rem 1rem;
+  }
+
+  .auth-container {
+    height: calc(100svh - 1rem);
+    min-height: 0;
+  }
+
+  .auth-left {
+    padding: 1.25rem 2rem;
+  }
+
+  .brand {
+    margin-bottom: 1rem;
+  }
+
+  .form-sub {
+    margin-bottom: 1rem;
+  }
+
+  .field {
+    margin-bottom: .65rem;
+  }
+
+  .full-input,
+  :host ::ng-deep .p-password input {
+    height: 38px !important;
+  }
+
+  .forgot-row {
+    margin-bottom: .65rem;
+  }
+
+  .full-btn {
+    height: 40px;
+    margin-bottom: .65rem;
+  }
+
+  .divider {
+    margin-bottom: .65rem;
+  }
+
+  .auth-right {
+    padding: 1.5rem;
+  }
+
+  .feature-card {
+    padding: 1.25rem;
+  }
+
+  .feature-heading {
+    margin-bottom: .75rem;
+    font-size: 1.2rem;
+  }
+
+  .feature-list {
+    margin-bottom: .75rem;
+  }
+
+  .feature-list li {
+    margin-bottom: .45rem;
+  }
+}
+
+@media (max-height: 680px) {
+  .auth-bg {
+    padding: .25rem .75rem;
+  }
+
+  .auth-container {
+    height: calc(100svh - .5rem);
+  }
+
+  .auth-left {
+    padding: .75rem 1.5rem;
+  }
+
+  .brand {
+    margin-bottom: .65rem;
+  }
+
+  .form-title {
+    font-size: 1.3rem;
+  }
+
+  .form-sub {
+    margin-bottom: .7rem;
+  }
 }

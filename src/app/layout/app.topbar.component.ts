@@ -13,7 +13,7 @@ import { Router } from '@angular/router';
             left: 0;
             right: 0;
             z-index: 1000;
-            padding: 0 !important;
+            padding: 0 1rem !important;
             margin: 0 !important;
         }
         :host ::ng-deep .layout-topbar-logo img.clinic-nav-logo {

@@ -25,8 +25,6 @@ export class StaffComponent implements OnInit, OnDestroy {
   clinicId = '';
   adminEmail = 'riteshdesai24@gmail.com';
 
-  roles = ['STAFF', 'DOCTOR'];
-
   isUser: string | null = null;
   isEdit = false;
   isview = false;
@@ -34,7 +32,13 @@ export class StaffComponent implements OnInit, OnDestroy {
   userId: string | null = null;
   selectedDocuments: { file: File; fileName: string; documentType?: string }[] = [];
   staffDocumentType = '';
-  readonly staffDocumentTypes = ['Aadhar Card', 'PanCard', 'Driving License', 'Passport', 'Other'];
+  readonly staffDocumentTypes = [
+    { label: 'Aadhar Card', code: 'AA' },
+    { label: 'Pan Card', code: 'PN' },
+    { label: 'Driving License', code: 'DL' },
+    { label: 'Passport', code: 'PP' },
+    { label: 'Other', code: 'OT' }
+  ];
   documentsUploading = false;
   documentUploadProgress = 0;
   documentsDragOver = false;
@@ -53,8 +57,37 @@ export class StaffComponent implements OnInit, OnDestroy {
   documentsListError = '';
   activeDoctorTab: 'details' | 'documents' = 'details';
   activeFormTab: 'personal' | 'professional' | 'employment' | 'access' = 'personal';
-  genderOptions = ['Female', 'Male', 'Non-binary', 'Prefer not to say'];
-  countryOptions = ['India', 'United States', 'United Kingdom', 'Canada', 'Australia', 'Other'];
+  readonly genderOptions = [
+    { label: 'Female', code: 'FE' },
+    { label: 'Male', code: 'MA' },
+    { label: 'Non-binary', code: 'NB' },
+    { label: 'Prefer not to say', code: 'NS' }
+  ];
+  readonly countryOptions = [
+    { label: 'India', code: 'IN' },
+    { label: 'United States', code: 'US' },
+    { label: 'United Kingdom', code: 'GB' },
+    { label: 'Canada', code: 'CA' },
+    { label: 'Australia', code: 'AU' },
+    { label: 'Other', code: 'OT' }
+  ];
+  readonly employmentTypeOptions = [
+    { label: 'Full Time', code: 'FT' },
+    { label: 'Part Time', code: 'PT' },
+    { label: 'Contract', code: 'CT' },
+    { label: 'Temporary', code: 'TM' }
+  ];
+  readonly employmentStatusOptions = [
+    { label: 'Active', code: 'AC' },
+    { label: 'On Leave', code: 'OL' },
+    { label: 'Inactive', code: 'IN' }
+  ];
+  readonly accountStatusOptions = [
+    { label: 'Active', code: 'AC' },
+    { label: 'Pending', code: 'PE' },
+    { label: 'Inactive', code: 'IN' }
+  ];
+  readonly profileRoleOptions = ['Owner', 'Owner and Doctor', 'Doctor', 'Staff'];
   clinic: any = {};
 
   constructor(
@@ -66,6 +99,18 @@ export class StaffComponent implements OnInit, OnDestroy {
     private messageService: MessageService,
     private sanitizer: DomSanitizer
   ) {}
+
+  documentTypeLabel(code: string | undefined): string {
+    return this.staffDocumentTypes.find(type => type.code === code)?.label || code || 'Document';
+  }
+
+  private optionCode(value: string | undefined, options: { label: string; code: string }[]): string {
+    if (!value) return '';
+    const legacyCodes: Record<string, string> = {
+      FEMALE: 'FE', MALE: 'MA', NON_BINARY: 'NB', PREFER_NOT_TO_SAY: 'NS', UK: 'GB'
+    };
+    return options.find(option => option.code === value || option.label.toLowerCase() === value.toLowerCase())?.code || legacyCodes[value] || value;
+  }
 
   ngOnDestroy(): void { this.revokePreviewUrl(); }
 
@@ -101,9 +146,8 @@ export class StaffComponent implements OnInit, OnDestroy {
       emergencyContactPhone: [''],
       emergencyRelationship: [''],
       // password:       [''],
-      role:           ['STAFF', Validators.required],
       specialization: [''],
-      registrationNumber: [''],
+      registrationNumber: ['', this.isUser === 'Doctor' ? [Validators.required, Validators.pattern(/\S/)] : []],
       secondarySpecialization: [''],
       licenseExpiryDate: [''],
       qualifications: [''],
@@ -115,33 +159,21 @@ export class StaffComponent implements OnInit, OnDestroy {
       position: [''],
       consultationFee: [''],
       professionalBio: [''],
-      employmentType: ['FULL_TIME'],
+      employmentType: ['FT'],
       joiningDate: [''],
       employeeId: [''],
-      employmentStatus: ['ACTIVE'],
+      employmentStatus: ['AC'],
       username: [''],
-      accessLevel: ['STANDARD'],
-      accountStatus: ['ACTIVE'],
+      accessMatrix: [null],
+      profileRole: [this.isUser === 'Doctor' ? 'Doctor' : 'Staff', Validators.required],
+      accountStatus: ['AC'],
       sendInvite: [true]
     });
 
     if (this.isUser === 'Doctor') {
-      this.staffForm.patchValue({ role: 'DOCTOR' });
-      this.staffForm.get('role')?.disable();
       this.staffForm.get('specialization')?.setValidators([Validators.required]);
       this.staffForm.get('specialization')?.updateValueAndValidity();
     }
-
-    this.staffForm.get('role')?.valueChanges.subscribe(role => {
-      const spec = this.staffForm.get('specialization');
-      if (role === 'DOCTOR') {
-        spec?.setValidators([Validators.required]);
-      } else {
-        spec?.clearValidators();
-        spec?.setValue('');
-      }
-      spec?.updateValueAndValidity();
-    });
 
     this.togglePasswordValidation();
 
@@ -178,11 +210,20 @@ export class StaffComponent implements OnInit, OnDestroy {
       this.staffForm.markAllAsTouched();
       const personalInvalid = ['firstName', 'lastName', 'email', 'phone'].some(name => this.staffForm.get(name)?.invalid);
       this.activeFormTab = personalInvalid ? 'personal'
-        : this.isUser === 'Doctor' && this.staffForm.get('specialization')?.invalid ? 'professional'
+        : this.isUser === 'Doctor' && ['specialization', 'registrationNumber'].some(name => this.staffForm.get(name)?.invalid) ? 'professional'
         : 'access';
       return;
     }
     this.isEdit ? this.updateUser() : this.createUser();
+  }
+
+  get canManageAccess(): boolean {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
+      return ['ADMIN', 'ADMIN_DOCTOR'].includes(String(user?.role).toUpperCase());
+    } catch {
+      return false;
+    }
   }
 
   createUser(): void {
@@ -194,16 +235,9 @@ export class StaffComponent implements OnInit, OnDestroy {
       staffname: fullName || formData.staffname,
       email:     formData.email,
       phone:     formData.phone,
-      role:      formData.role
     };
 
-    // Only include specialization if DOCTOR
-    if (formData.role === 'DOCTOR' && formData.specialization) {
-      data.specialization = formData.specialization;
-    }
-    if (formData.role === 'DOCTOR' && formData.registrationNumber) {
-      data.registrationNumber = formData.registrationNumber;
-    }
+    if (!this.staffForm.get('accessMatrix')?.dirty) delete data.accessMatrix;
 
     // Server auto-generates password — do not send from frontend
     const api$ = this.isUser === 'Doctor'
@@ -241,6 +275,7 @@ export class StaffComponent implements OnInit, OnDestroy {
     const data = this.staffForm.getRawValue();
     data.staffname = [data.firstName, data.lastName].filter(Boolean).join(' ').trim() || data.staffname;
     if (!data.password) delete data.password;
+    if (!this.staffForm.get('accessMatrix')?.dirty) delete data.accessMatrix;
 
     const api$ = this.isUser === 'Doctor'
       ? this.authService.updateDoctor(this.userId, data)
@@ -293,14 +328,16 @@ export class StaffComponent implements OnInit, OnDestroy {
       next: res => {
         const s = this.unwrapRecord(res);
         this.staffForm.patchValue({
+          accessMatrix: s.accessMatrix ?? null,
+          profileRole: s.profileRole || 'Staff',
           staffname: s.staffname ?? s.name ?? s.fullName ?? '',
           firstName: s.firstName ?? String(s.staffname ?? s.name ?? s.fullName ?? '').trim().split(/\s+/)[0] ?? '',
           lastName: s.lastName ?? String(s.staffname ?? s.name ?? s.fullName ?? '').trim().split(/\s+/).slice(1).join(' ') ?? '',
           dateOfBirth: s.dateOfBirth ?? s.dob ?? '',
-          gender: s.gender ?? '',
+          gender: this.optionCode(s.gender, this.genderOptions),
           email:     s.email ?? '',
           phone:     s.phone ?? s.mobile ?? '',
-          address: s.address ?? '', city: s.city ?? '', state: s.state ?? '', postalCode: s.postalCode ?? s.pincode ?? '', country: s.country ?? '',
+          address: s.address ?? '', city: s.city ?? '', state: s.state ?? '', postalCode: s.postalCode ?? s.pincode ?? '', country: this.optionCode(s.country, this.countryOptions),
           emergencyContactName: s.emergencyContactName ?? '', emergencyContactPhone: s.emergencyContactPhone ?? '', emergencyRelationship: s.emergencyRelationship ?? ''
         });
         this.loadStaffDocuments(id);
@@ -317,11 +354,13 @@ export class StaffComponent implements OnInit, OnDestroy {
       next: res => {
         const d = this.unwrapRecord(res);
         this.staffForm.patchValue({
+          accessMatrix: d.accessMatrix ?? null,
+          profileRole: d.profileRole || 'Doctor',
           staffname:      d.staffname ?? d.name ?? d.fullName ?? '',
           firstName: d.firstName ?? String(d.staffname ?? d.name ?? d.fullName ?? '').trim().split(/\s+/)[0] ?? '',
           lastName: d.lastName ?? String(d.staffname ?? d.name ?? d.fullName ?? '').trim().split(/\s+/).slice(1).join(' ') ?? '',
           dateOfBirth: d.dateOfBirth ?? d.dob ?? '',
-          gender: d.gender ?? '',
+          gender: this.optionCode(d.gender, this.genderOptions),
           email:          d.email ?? '',
           phone:          d.phone ?? d.mobile ?? '',
           specialization: d.specialization ?? d.speciality ?? '',
@@ -330,7 +369,7 @@ export class StaffComponent implements OnInit, OnDestroy {
           licenseExpiryDate: d.licenseExpiryDate ?? '',
           qualifications: d.qualifications ?? '', yearsExperience: d.yearsExperience ?? '', education: d.education ?? '', certifications: d.certifications ?? '',
           profession: d.profession ?? '', department: d.department ?? '', position: d.position ?? '', consultationFee: d.consultationFee ?? '', professionalBio: d.professionalBio ?? '',
-          address: d.address ?? '', city: d.city ?? '', state: d.state ?? '', postalCode: d.postalCode ?? d.pincode ?? '', country: d.country ?? '',
+          address: d.address ?? '', city: d.city ?? '', state: d.state ?? '', postalCode: d.postalCode ?? d.pincode ?? '', country: this.optionCode(d.country, this.countryOptions),
           emergencyContactName: d.emergencyContactName ?? '', emergencyContactPhone: d.emergencyContactPhone ?? '', emergencyRelationship: d.emergencyRelationship ?? ''
         });
         this.loadDoctorDocuments(id);

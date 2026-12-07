@@ -1,11 +1,12 @@
 import { Component, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { CalendarOptions, DatesSetArg, EventClickArg } from '@fullcalendar/core';
 import { FullCalendarComponent } from '@fullcalendar/angular';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import { catchError, forkJoin, of } from 'rxjs';
+import { Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
@@ -21,9 +22,12 @@ export class AppointmentCalendarComponent {
     calendarLoadError: string | null = null;
     activeStatusFilter = 'ALL';
     activeDoctorId = '';
+    doctorFilter: { label: string; value: string } | string | null = null;
     activeView: 'timeGridDay' | 'timeGridWeek' | 'dayGridMonth' = 'timeGridDay';
     calendarTitle = '';
     doctorOptions: { label: string; value: string }[] = [];
+    doctorSearchMessage = 'No doctors found.';
+    private readonly doctorQueries = new Subject<string>();
     private calendarEvents: any[] = [];
     private calendarRequestId = 0;
 
@@ -39,7 +43,11 @@ export class AppointmentCalendarComponent {
         eventDisplay: 'block',
         allDaySlot: false,
         slotMinTime: '08:00:00',
-        slotMaxTime: '20:00:00',
+        slotMaxTime: '22:00:00',
+        eventMinHeight: 64,
+        views: {
+            timeGridDay: { eventMinHeight: 76 },
+        },
         slotDuration: '01:00:00',
         scrollTime: '08:00:00',
         height: 'auto',
@@ -67,15 +75,19 @@ export class AppointmentCalendarComponent {
         private api: AuthService,
         private router: Router,
     ) {
-        this.api.getDoctorList().subscribe({
-            next: (response: any) => {
-                const doctors = this.asRecords(response?.data);
-                this.doctorOptions = doctors.map((doctor: any) => ({
-                    label: doctor.staffname || doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') || 'Doctor',
-                    value: this.idOf(doctor),
-                })).filter((doctor: any) => doctor.value);
-            },
-        });
+        this.doctorQueries.pipe(
+            switchMap((query) => {
+                this.doctorSearchMessage = 'No doctors found.';
+                return this.api.getDoctorAutocomplete(query).pipe(
+                    map((response) => this.asRecords(response?.data)),
+                    catchError(() => {
+                        this.doctorSearchMessage = 'Could not load doctors. Try again.';
+                        return of([]);
+                    }),
+                );
+            }),
+            takeUntilDestroyed(),
+        ).subscribe((options) => this.doctorOptions = options);
     }
 
     setCalendarView(view: 'timeGridDay' | 'timeGridWeek' | 'dayGridMonth'): void {
@@ -90,6 +102,10 @@ export class AppointmentCalendarComponent {
     }
 
     goToToday(): void { this.calendarComponent?.getApi().today(); }
+
+    searchDoctors(query: string): void {
+        this.doctorQueries.next(query.trim());
+    }
 
     setDoctorFilter(doctorId: string): void {
         this.activeDoctorId = doctorId;
@@ -216,7 +232,7 @@ export class AppointmentCalendarComponent {
                         return {
                             id: appointment._id,
                             title: `${this.formatTime12(time)} • Patient: ${patientName} • Dr: ${doctorName}`,
-                            start: this.normalizeDate(date, time),
+                            start: this.normalizeDate(date, this.to24HourTime(time)),
                             end: this.appointmentEnd(date, time, appointment.durationMinutes || appointment.duration || relatedAppointment.durationMinutes || 30),
                             backgroundColor: statusColor,
                             borderColor: statusColor,
@@ -259,11 +275,15 @@ export class AppointmentCalendarComponent {
         start: Date,
         end: Date,
     ): Array<{ year: number; month: number }> {
-        const firstMonth = new Date(start.getFullYear(), start.getMonth(), 1);
-        const lastVisibleDate = new Date(end.getTime() - 1);
+        // Legacy bookings store local midnight as a UTC timestamp, which can
+        // place the first or last visible day in a different API month.
+        const firstVisibleDate = new Date(Math.min(start.getTime(), Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())));
+        const firstMonth = new Date(firstVisibleDate.getUTCFullYear(), firstVisibleDate.getUTCMonth(), 1);
+        const lastDay = new Date(end.getTime() - 1);
+        const lastVisibleDate = new Date(Math.max(lastDay.getTime(), Date.UTC(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate())));
         const lastMonth = new Date(
-            lastVisibleDate.getFullYear(),
-            lastVisibleDate.getMonth(),
+            lastVisibleDate.getUTCFullYear(),
+            lastVisibleDate.getUTCMonth(),
             1,
         );
         const months: Array<{ year: number; month: number }> = [];
@@ -300,18 +320,15 @@ export class AppointmentCalendarComponent {
     }
 
     private formatDate(value: any): string {
-        if (!value) return '';
-        const date = new Date(value);
-        return Number.isNaN(date.getTime())
-            ? String(value)
-            : date.toLocaleDateString();
+        const day = this.dateKey(value);
+        return day ? new Date(day + 'T00:00:00').toLocaleDateString() : '';
     }
 
     private dateKey(value: any): string {
         if (!value) return '';
         if (typeof value === 'string') {
-            const datePart = value.trim().match(/^\d{4}-\d{2}-\d{2}/)?.[0];
-            if (datePart) return datePart;
+            const calendarDate = value.trim().match(/^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.0+)?Z)?$/)?.[1];
+            if (calendarDate) return calendarDate;
         }
         const date = value instanceof Date ? value : new Date(value);
         return Number.isNaN(date.getTime()) ? '' : this.toLocalDateString(date);
@@ -320,8 +337,7 @@ export class AppointmentCalendarComponent {
     private timeSortValue(value: any): number {
         const match = String(value || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
         if (!match) return Number.MAX_SAFE_INTEGER;
-        let hour = Number(match[1]) % 12;
-        if (match[3]?.toUpperCase() === 'PM') hour += 12;
+        const hour = Number(this.to24HourTime(value).slice(0, 2));
         return hour * 60 + Number(match[2]);
     }
 
@@ -355,12 +371,7 @@ export class AppointmentCalendarComponent {
         dateValue: string | Date | null,
         timeValue?: string,
     ): string {
-        if (!dateValue) return new Date().toISOString().slice(0, 10);
-        const date = new Date(dateValue);
-        if (Number.isNaN(date.getTime()))
-            return new Date().toISOString().slice(0, 10);
-
-        const datePart = date.toISOString().slice(0, 10);
+        const datePart = this.dateKey(dateValue) || this.toLocalDateString(new Date());
         const time = /^\d{2}:\d{2}$/.test(timeValue || '')
             ? timeValue
             : '09:00';

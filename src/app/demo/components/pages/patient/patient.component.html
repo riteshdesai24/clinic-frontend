@@ -36,7 +36,7 @@
                 <p-dropdown
                   [options]="titles"
                   optionLabel="label"
-                  optionValue="value"
+                  optionValue="code"
                   formControlName="title"
                   placeholder="Select Title"
                   styleClass="w-full">
@@ -79,7 +79,7 @@
                 <p-dropdown
                   [options]="genders"
                   optionLabel="label"
-                  optionValue="value"
+                  optionValue="code"
                   formControlName="gender"
                   placeholder="Select Gender"
                   styleClass="w-full">
@@ -123,7 +123,7 @@
                 <p-dropdown
                   [options]="maritalStatuses"
                   optionLabel="label"
-                  optionValue="value"
+                  optionValue="code"
                   formControlName="maritalStatus"
                   placeholder="Select Marital Status"
                   styleClass="w-full">
@@ -199,9 +199,9 @@
 
             <p class="section-label">Preferred Contact Method</p>
             <div class="contact-preference-options">
-              <label><input type="radio" formControlName="preferredContactMethod" value="PHONE" /> Phone</label>
-              <label><input type="radio" formControlName="preferredContactMethod" value="EMAIL" /> Email</label>
-              <label><input type="radio" formControlName="preferredContactMethod" value="SMS" /> SMS</label>
+              <label><input type="radio" formControlName="preferredContactMethod" value="PH" /> Phone</label>
+              <label><input type="radio" formControlName="preferredContactMethod" value="EM" /> Email</label>
+              <label><input type="radio" formControlName="preferredContactMethod" value="SM" /> SMS</label>
             </div>
 
             <p class="section-label">Other Contacts</p>
@@ -289,7 +289,7 @@
                 <p-dropdown
                   [options]="countries"
                   optionLabel="label"
-                  optionValue="value"
+                  optionValue="code"
                   formControlName="country"
                   placeholder="Select Country"
                   styleClass="w-full">
@@ -303,7 +303,7 @@
           <p-tabPanel header="Medical Information" leftIcon="pi pi-fw pi-heart" [headerStyleClass]="hasTabErrors(3) ? 'p-invalid-tab' : ''">
 
             <div class="field-grid g3 mb-section">
-              <div class="pf-field"><label>Blood Type</label><p-dropdown [options]="bloodGroups" optionLabel="label" optionValue="value" formControlName="bloodGroup" placeholder="Select blood type" styleClass="w-full"></p-dropdown></div>
+              <div class="pf-field"><label>Blood Type</label><p-dropdown [options]="bloodGroups" optionLabel="label" optionValue="code" formControlName="bloodGroup" placeholder="Select blood type" styleClass="w-full"></p-dropdown></div>
               <div class="pf-field"><label>Height (cm)</label><input pInputText type="number" min="0" formControlName="height" placeholder="Enter height" /></div>
               <div class="pf-field"><label>Weight (kg)</label><input pInputText type="number" min="0" formControlName="weight" placeholder="Enter weight" /></div>
             </div>
@@ -375,9 +375,9 @@
             </div>
             <p class="section-label">Lifestyle Information</p>
             <div class="field-grid g2 mb-section">
-              <div class="pf-field"><label>Smoking Status</label><p-dropdown [options]="[{label:'Never',value:'NEVER'},{label:'Former',value:'FORMER'},{label:'Current',value:'CURRENT'}]" formControlName="smokingStatus" placeholder="Select status" styleClass="w-full"></p-dropdown></div>
-              <div class="pf-field"><label>Alcohol Consumption</label><p-dropdown [options]="[{label:'None',value:'NONE'},{label:'Occasional',value:'OCCASIONAL'},{label:'Regular',value:'REGULAR'}]" formControlName="alcoholConsumption" placeholder="Select consumption" styleClass="w-full"></p-dropdown></div>
-              <div class="pf-field"><label>Exercise Frequency</label><p-dropdown [options]="[{label:'Never',value:'NEVER'},{label:'1–2 times weekly',value:'WEEKLY_1_2'},{label:'3+ times weekly',value:'WEEKLY_3_PLUS'}]" formControlName="exerciseFrequency" placeholder="Select frequency" styleClass="w-full"></p-dropdown></div>
+              <div class="pf-field"><label>Smoking Status</label><p-dropdown [options]="[{label:'Never',code:'NE'},{label:'Former',code:'FO'},{label:'Current',code:'CU'}]" optionLabel="label" optionValue="code" formControlName="smokingStatus" placeholder="Select status" styleClass="w-full"></p-dropdown></div>
+              <div class="pf-field"><label>Alcohol Consumption</label><p-dropdown [options]="[{label:'None',code:'NO'},{label:'Occasional',code:'OC'},{label:'Regular',code:'RE'}]" optionLabel="label" optionValue="code" formControlName="alcoholConsumption" placeholder="Select consumption" styleClass="w-full"></p-dropdown></div>
+              <div class="pf-field"><label>Exercise Frequency</label><p-dropdown [options]="[{label:'Never',code:'NE'},{label:'1–2 times weekly',code:'W1'},{label:'3+ times weekly',code:'W3'}]" optionLabel="label" optionValue="code" formControlName="exerciseFrequency" placeholder="Select frequency" styleClass="w-full"></p-dropdown></div>
               <div class="pf-field"><label>Dietary Habits</label><textarea pInputTextarea rows="3" formControlName="dietaryHabits" class="w-full" placeholder="Describe dietary habits"></textarea></div>
             </div>
           </p-tabPanel>
@@ -419,14 +419,14 @@
 
               <div class="pf-field"><label>Group Number</label><input pInputText formControlName="insuranceGroupNumber" placeholder="Enter group number" /></div>
               <div class="pf-field"><label>Policy Holder Name</label><input pInputText formControlName="policyHolderName" placeholder="Enter policy holder name" /></div>
-              <div class="pf-field"><label>Relationship to Patient</label><p-dropdown [options]="[{label:'Self',value:'SELF'},{label:'Spouse',value:'SPOUSE'},{label:'Parent',value:'PARENT'},{label:'Other',value:'OTHER'}]" formControlName="insuranceRelationship" placeholder="Select relationship" styleClass="w-full"></p-dropdown></div>
+              <div class="pf-field"><label>Relationship to Patient</label><p-dropdown [options]="[{label:'Self',code:'SE'},{label:'Spouse',code:'SP'},{label:'Parent',code:'PA'},{label:'Other',code:'OT'}]" optionLabel="label" optionValue="code" formControlName="insuranceRelationship" placeholder="Select relationship" styleClass="w-full"></p-dropdown></div>
               <div class="pf-field"><label>Insurance Phone Number</label><input pInputText formControlName="insurancePhone" placeholder="Enter insurance phone number" /></div>
 
             </div>
             <p class="section-label">Secondary Insurance</p>
             <div class="field-grid g2 mb-section"><div class="pf-field"><label>Insurance Provider</label><input pInputText formControlName="secondaryInsuranceProvider" placeholder="Enter insurance provider" /></div><div class="pf-field"><label>Policy Number</label><input pInputText formControlName="secondaryInsurancePolicy" placeholder="Enter policy number" /></div></div>
             <p class="section-label">Billing Preferences</p>
-            <div class="field-grid g1 mb-section"><div class="pf-field"><label>Preferred Billing Method</label><p-dropdown [options]="[{label:'Insurance',value:'INSURANCE'},{label:'Self-pay',value:'SELF_PAY'},{label:'Other',value:'OTHER'}]" formControlName="billingMethod" placeholder="Select method" styleClass="w-full"></p-dropdown></div></div>
+            <div class="field-grid g1 mb-section"><div class="pf-field"><label>Preferred Billing Method</label><p-dropdown [options]="[{label:'Insurance',code:'IN'},{label:'Self-pay',code:'SP'},{label:'Other',code:'OT'}]" optionLabel="label" optionValue="code" formControlName="billingMethod" placeholder="Select method" styleClass="w-full"></p-dropdown></div></div>
             <div class="payment-preference-options"><label><input type="checkbox" formControlName="paymentCreditCard" /> Credit Card</label><label><input type="checkbox" formControlName="paymentDebitCard" /> Debit Card</label><label><input type="checkbox" formControlName="paymentCash" /> Cash</label><label><input type="checkbox" formControlName="paymentCheck" /> Check</label><label><input type="checkbox" formControlName="paymentOnline" /> Online Payment</label></div>
           </p-tabPanel>
 
@@ -439,7 +439,7 @@
                 <p-dropdown
                   [options]="languages"
                   optionLabel="label"
-                  optionValue="value"
+                  optionValue="code"
                   formControlName="language"
                   placeholder="Select Language"
                   styleClass="w-full">
@@ -451,7 +451,7 @@
                 <p-dropdown
                   [options]="religions"
                   optionLabel="label"
-                  optionValue="value"
+                  optionValue="code"
                   formControlName="religion"
                   placeholder="Select Religion"
                   styleClass="w-full">
@@ -463,7 +463,7 @@
                 <p-dropdown
                   [options]="occupations"
                   optionLabel="label"
-                  optionValue="value"
+                  optionValue="code"
                   formControlName="occupation"
                   placeholder="Select Occupation"
                   styleClass="w-full">
@@ -485,7 +485,7 @@
                 <p-dropdown
                   [options]="bloodGroups"
                   optionLabel="label"
-                  optionValue="value"
+                  optionValue="code"
                   formControlName="bloodGroup"
                   placeholder="Select Blood Group"
                   styleClass="w-full">
@@ -497,7 +497,7 @@
                 <p-dropdown
                   [options]="discProfiles"
                   optionLabel="label"
-                  optionValue="value"
+                  optionValue="code"
                   formControlName="discProfile"
                   placeholder="Select DISC Profile"
                   styleClass="w-full">
@@ -590,7 +590,7 @@
             type="button"
             icon="pi pi-calendar-plus"
             label="Create patient, then book appointment"
-            class="p-button-sm p-button-help"
+            class="p-button-sm p-button-help primary-action"
             (click)="bookAppointment()"
             [loading]="loading">
           </button>

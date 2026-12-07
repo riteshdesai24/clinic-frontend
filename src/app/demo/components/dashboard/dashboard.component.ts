@@ -356,7 +356,9 @@ export class DashboardComponent implements OnInit {
         const records = Array.isArray(response?.data) ? response.data : response?.data?.doctors || [];
         this.doctors = records.map((doctor: any) => ({
           _id: String(doctor._id || doctor.id || ''),
-          staffname: doctor.staffname || doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') || 'Doctor'
+          staffname: doctor.staffname || doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') || 'Doctor',
+          label: doctor.staffname || doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') || 'Doctor',
+          code: 'DR'
         })).filter((doctor: any) => doctor._id);
       }
     });
@@ -808,11 +810,11 @@ export class DashboardComponent implements OnInit {
   }
 
   get isDoctor(): boolean {
-    return this.role === 'DOCTOR';
+    return this.role === 'DOCTOR' || this.role === 'DR';
   }
 
   get canViewInvoiceData(): boolean {
-    return this.role === 'ADMIN' || this.role === 'DOCTOR';
+    return this.role === 'ADMIN' || this.role === 'DOCTOR' || this.role === 'DR';
   }
 
   get dashboardDoctorId(): string | undefined {

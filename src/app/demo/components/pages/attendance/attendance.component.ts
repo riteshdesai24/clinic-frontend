@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
@@ -7,7 +8,7 @@ import { AuthService } from 'src/app/demo/service/auth.service';
   templateUrl: './attendance.component.html',
   styleUrls: ['./attendance.component.scss']
 })
-export class AttendanceComponent implements OnInit {
+export class AttendanceComponent implements OnInit, OnDestroy {
   role = '';
   today: any = null;
   records: any[] = [];
@@ -16,15 +17,20 @@ export class AttendanceComponent implements OnInit {
   page = 1;
   readonly pageSize = 10;
 
-  get visibleRecords(): any[] {
-    const start = (this.page - 1) * this.pageSize;
-    return this.records.slice(start, start + this.pageSize);
-  }
+  totalRecords = 0;
 
-  changePage(page: number): void { this.page = page; }
+  get visibleRecords(): any[] { return this.records; }
+
+  changePage(page: number): void { this.loadRecords(page); }
   working = false;
 
   constructor(private api: AuthService, private messages: MessageService) {}
+
+  private listRequest?: Subscription;
+
+  ngOnDestroy(): void {
+    this.listRequest?.unsubscribe();
+  }
 
   ngOnInit(): void {
     try {
@@ -34,7 +40,7 @@ export class AttendanceComponent implements OnInit {
       this.role = '';
     }
     if (this.role === 'ADMIN') this.loadAdmin();
-    else if (this.role === 'STAFF' || this.role === 'DOCTOR') this.load();
+    else if (this.role === 'STAFF' || this.role === 'ST' || this.role === 'DOCTOR' || this.role === 'DR') this.load();
     else this.loading = false;
   }
 
@@ -50,25 +56,32 @@ export class AttendanceComponent implements OnInit {
         this.messages.add({ severity: 'error', summary: 'Attendance unavailable', detail: error?.error?.message || 'Unable to load today’s attendance.' });
       }
     });
-    this.api.getMyAttendance({ limit: 30 }).subscribe({
-      next: (response: any) => { this.records = response?.data || []; this.page = 1; },
-      error: () => this.records = []
-    });
+    this.loadRecords(1);
   }
 
-  private loadAdmin(): void {
+  private loadRecords(page: number): void {
+    this.listRequest?.unsubscribe();
     this.loading = true;
-    this.api.getAttendanceList({ limit: 50 }).subscribe({
-      next: (response: any) => {
-        this.records = response?.data || [];
-        this.page = 1;
+    const params = { page, limit: this.pageSize };
+    const request = this.role === 'ADMIN' ? this.api.getAttendanceList(params) : this.api.getMyAttendance(params);
+    this.listRequest = request.subscribe({
+      next: response => {
+        const lastPage = Math.max(1, response.totalPages);
+        if (page > lastPage) { this.loadRecords(lastPage); return; }
+        this.records = response.data ?? [];
+        this.totalRecords = response.count;
+        this.page = page;
         this.loading = false;
       },
-      error: (error: any) => {
+      error: error => {
         this.loading = false;
         this.messages.add({ severity: 'error', summary: 'Attendance unavailable', detail: error?.error?.message || 'Unable to load attendance records.' });
       }
     });
+  }
+
+  private loadAdmin(): void {
+    this.loadRecords(1);
     this.api.getAttendanceSummary().subscribe({
       next: (response: any) => this.summary = response?.data || [],
       error: () => this.summary = []

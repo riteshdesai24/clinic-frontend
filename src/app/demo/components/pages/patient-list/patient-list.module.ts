@@ -1,3 +1,4 @@
+import { ListExcelComponent } from '../../shared/list-excel/list-excel.component';
 import { ListPaginationComponent } from 'src/app/shared/list-pagination.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -28,6 +29,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 
   imports: [
     CommonModule,
+    ListExcelComponent,
     FormsModule,
     ListPaginationComponent,
     PatientListRoutingModule,

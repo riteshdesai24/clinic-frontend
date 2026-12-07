@@ -56,7 +56,7 @@
 
                     <div class="pf-field">
                         <label>Coverage Type</label>
-                        <p-dropdown [options]="policyTypes" optionLabel="label" optionValue="value"
+                        <p-dropdown [options]="policyTypes" optionLabel="label" optionValue="code"
                             formControlName="coverageType" placeholder="Select Type" styleClass="w-full">
                         </p-dropdown>
                     </div>
@@ -64,30 +64,24 @@
                     <div class="pf-field">
                         <label>Insurance Company Name</label>
                         <span class="p-input-icon-left w-full">
-                            <i class="pi pi-dollar"></i>
+                            <i class="pi pi-building"></i>
                             <input pInputText formControlName="companyName" class="w-full" />
                         </span>
                     </div>
 
                     <div class="pf-field">
                         <label>Coverage Amount</label>
-                        <span class="p-input-icon-left w-full">
-                            <i class="pi pi-phone"></i>
-                            <input pInputText type="number" min="0" formControlName="coverageAmount" class="w-full" />
-                        </span>
+                        <span class="rupee-input"><span aria-hidden="true">₹</span><input pInputText type="number" min="0" formControlName="coverageAmount" class="w-full" /></span>
                     </div>
 
                     <div class="pf-field">
                         <label>Premium Amount</label>
-                        <span class="p-input-icon-left w-full">
-                            <i class="pi pi-envelope"></i>
-                            <input pInputText type="number" min="0" formControlName="premiumAmount" class="w-full" />
-                        </span>
+                        <span class="rupee-input"><span aria-hidden="true">₹</span><input pInputText type="number" min="0" formControlName="premiumAmount" class="w-full" /></span>
                     </div>
 
                     <div class="pf-field">
                         <label>Status</label>
-                        <p-dropdown [options]="statuses" optionLabel="label" optionValue="value"
+                        <p-dropdown [options]="statuses" optionLabel="label" optionValue="code"
                             formControlName="status" placeholder="Select Status" styleClass="w-full">
                         </p-dropdown>
                     </div>
@@ -110,7 +104,7 @@
 
                     <div class="pf-field">
                         <label>Plan Type</label>
-                        <p-dropdown [options]="planTypes" formControlName="planType" placeholder="Select Plan" styleClass="w-full"></p-dropdown>
+                        <p-dropdown [options]="planTypes" optionLabel="label" optionValue="code" formControlName="planType" placeholder="Select Plan" styleClass="w-full"></p-dropdown>
                     </div>
                     <div class="pf-field">
                         <label>Holder Name</label>

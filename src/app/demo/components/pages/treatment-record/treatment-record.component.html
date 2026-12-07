@@ -7,7 +7,8 @@
         <div class="field-grid">
           <div class="field">
             <label for="appointment">Appointment <span class="required">*</span></label>
-            <p-dropdown inputId="appointment" [options]="appointments" formControlName="appointmentId" optionLabel="label" optionValue="value" placeholder="Select an appointment" styleClass="w-full"></p-dropdown>
+            <p-dropdown inputId="appointment" [options]="appointments" formControlName="appointmentId" optionLabel="label" optionValue="value" [placeholder]="loading ? 'Loading appointments…' : 'Select an appointment'" [readonly]="loading" styleClass="w-full"></p-dropdown>
+            <small *ngIf="appointmentError" class="p-error" role="alert">{{ appointmentError }}</small>
           </div>
           <div class="field">
             <label for="diagnosis">Diagnosis <span class="required">*</span></label>
@@ -20,13 +21,49 @@
         </div>
 
         <section class="treatment-section">
-          <div class="treatment-section-heading"><div><h3>Treatments <span class="required">*</span></h3><p *ngIf="treatmentMastersLoading">Loading available treatments…</p><p *ngIf="!treatmentMastersLoading && !treatmentMasters.length">Add an active treatment with a price before issuing an invoice.</p></div><button pButton type="button" label="Add treatment" icon="pi pi-plus" class="p-button-outlined" (click)="addTreatment()" [disabled]="treatmentMastersLoading || !treatmentMasters.length"></button></div>
+          <div class="treatment-section-heading"><div><h3>Treatments <span class="required">*</span></h3><p *ngIf="treatmentCategoriesLoading">Loading treatment categories…</p><p *ngIf="categoryError" class="p-error" role="alert">{{ categoryError }}</p><p *ngIf="!categoryError && !treatmentCategoriesLoading && !treatmentCategories.length">Add a treatment category to get started.</p></div><button pButton type="button" label="Add treatment" icon="pi pi-plus" class="p-button-outlined primary-action" (click)="addTreatment()" [disabled]="treatmentCategoriesLoading || !treatmentCategories.length"></button></div>
           <div class="treatment-card-list" formArrayName="treatments">
             <article class="treatment-entry-card" *ngFor="let treatment of treatments.controls; let index = index" [formGroupName]="index">
               <header><strong>Treatment #{{ index + 1 }}</strong><button pButton type="button" icon="pi pi-times" class="p-button-text p-button-secondary" aria-label="Remove treatment" (click)="removeTreatment(index)" [disabled]="treatments.length === 1"></button></header>
               <div class="treatment-entry-fields">
-                <div class="field"><label [for]="'treatment-name-' + index">Treatment Name</label><p-dropdown [inputId]="'treatment-name-' + index" [options]="treatmentMasters" formControlName="treatmentMasterId" optionLabel="name" optionValue="_id" placeholder="Select treatment" [filter]="true" (onChange)="onTreatmentSelected(index)" styleClass="w-full"></p-dropdown><small class="p-error" *ngIf="treatment.get('treatmentMasterId')?.touched && treatment.get('treatmentMasterId')?.invalid">Select a treatment.</small></div>
-                <div class="field"><label [for]="'treatment-duration-' + index">Estimate Duration Treatment</label><p-dropdown [inputId]="'treatment-duration-' + index" [options]="treatmentDurations" formControlName="duration" optionLabel="label" optionValue="value" placeholder="Select duration" styleClass="w-full"></p-dropdown></div>
+                <div class="field" *ngIf="treatment.get('treatmentCategoryId') as category">
+                  <label [for]="'treatment-category-' + index">Treatment Category <span class="required">*</span></label>
+                  <p-dropdown [inputId]="'treatment-category-' + index" [options]="treatmentCategories"
+                    formControlName="treatmentCategoryId" optionLabel="name" optionValue="_id" [filter]="true"
+                    placeholder="Select category" (onChange)="onCategorySelected(index, $event.value)" styleClass="w-full"></p-dropdown>
+                  <small class="p-error" *ngIf="category.touched && category.invalid">Select a treatment category.</small>
+                </div>
+                <div class="field" *ngIf="treatment.get('treatmentCategoryId') as category">
+                  <label [for]="'treatment-name-' + index">Treatment Name <span class="required">*</span></label>
+                  <p-dropdown [inputId]="'treatment-name-' + index" [options]="treatmentOptions(category.value)"
+                    formControlName="treatmentMasterId" optionLabel="label" optionValue="value" [filter]="true"
+                    [placeholder]="loadingCategories.has(category.value) ? 'Loading treatments…' : (category.value ? 'Select treatment' : 'Select a category first')"
+                    [readonly]="!category.value || loadingCategories.has(category.value)"
+                    (onChange)="onTreatmentSelected(index)" styleClass="w-full"></p-dropdown>
+                  <small *ngIf="failedCategories.has(category.value)" class="p-error">
+                    Could not load treatments. <button type="button" (click)="loadCategoryTreatments(category.value)">Retry</button>
+                  </small>
+                  <small *ngIf="category.value && !loadingCategories.has(category.value) && !failedCategories.has(category.value) && !treatmentOptions(category.value).length">No active treatments with a price in this category.</small>
+                  <small class="p-error" *ngIf="category.value && treatment.get('treatmentMasterId')?.touched && treatment.get('treatmentMasterId')?.invalid">Select a treatment.</small>
+                </div>
+                <div class="field"><label [for]="'treatment-duration-' + index">Estimated Treatment Duration</label><p-dropdown [inputId]="'treatment-duration-' + index" [options]="treatmentDurations" formControlName="duration" optionLabel="label" optionValue="code" placeholder="Select duration" styleClass="w-full"></p-dropdown></div>
+                <div class="field" *ngIf="treatment.get('duration')?.value === 'CU'">
+                  <label [for]="'treatment-custom-duration-' + index">Custom duration (minutes) <span class="required">*</span></label>
+                  <input pInputText [id]="'treatment-custom-duration-' + index" type="number" min="1" step="1"
+                    aria-required="true" formControlName="customDurationMinutes" />
+                  <small class="p-error" *ngIf="treatment.get('customDurationMinutes')?.touched && treatment.hasError('invalidCustomDuration')">Enter a positive whole number of minutes.</small>
+                </div>
+                <div class="field">
+                  <label [for]="'treatment-cost-' + index">Cost <span class="required">*</span></label>
+                  <span class="rupee-input"><span aria-hidden="true">₹</span><input pInputText [id]="'treatment-cost-' + index" type="number" min="0" step="0.01" formControlName="cost" /></span>
+                  <small class="p-error" *ngIf="treatment.get('cost')?.touched && treatment.get('cost')?.invalid">Enter a valid cost.</small>
+                </div>
+                <div class="field">
+                  <label [for]="'treatment-discount-' + index">Discount</label>
+                  <span class="rupee-input"><span aria-hidden="true">₹</span><input pInputText [id]="'treatment-discount-' + index" type="number" min="0" step="0.01" formControlName="discount" /></span>
+                  <small class="p-error" *ngIf="treatment.get('discount')?.touched && treatment.get('discount')?.invalid">Enter a valid discount.</small>
+                  <small class="p-error" *ngIf="treatment.hasError('discountExceedsCost')">Discount cannot exceed the treatment cost.</small>
+                </div>
                 <div class="field treatment-description"><label [for]="'treatment-description-' + index">Treatment Description</label><textarea pInputTextarea [id]="'treatment-description-' + index" rows="4" maxlength="200" formControlName="description" placeholder="Describe the treatment"></textarea><small class="description-count">{{ treatment.get('description')?.value?.length || 0 }} / 200</small></div>
               </div>
               <div class="treatment-components" *ngIf="treatmentComponents(index).length"><i class="pi pi-heart" aria-hidden="true"></i><div><strong>{{ treatmentComponents(index).length }} components</strong><small>{{ componentsSummary(index) }}</small></div></div>
@@ -42,7 +79,7 @@
         <p class="invoice-progress" *ngIf="savingInvoice"><i class="pi pi-spin pi-spinner"></i> Issuing invoice…</p>
         <div class="actions">
           <button pButton type="button" label="Cancel" class="p-button-secondary" (click)="cancel()" [disabled]="saving || savingInvoice"></button>
-          <button pButton *ngIf="!treatmentSaved" type="submit" label="Save treatment and issue invoice" icon="pi pi-check" [loading]="saving" [disabled]="saving || loading || treatmentMastersLoading || !treatmentMasters.length"></button>
+          <button pButton *ngIf="!treatmentSaved" type="submit" label="Save treatment and issue invoice" icon="pi pi-check" [loading]="saving" [disabled]="saving || loading || treatmentCategoriesLoading || !treatmentCategories.length"></button>
         </div>
       </form>
     </section>

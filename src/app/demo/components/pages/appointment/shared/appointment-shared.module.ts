@@ -4,6 +4,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 
 import { AppointmentComponent } from '../appointment.component';
 
+import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
@@ -17,6 +18,7 @@ import { AutoCompleteModule } from 'primeng/autocomplete';
     CommonModule,
     ReactiveFormsModule,
     DropdownModule,
+    DialogModule,
     InputTextModule,
     ButtonModule,
     CalendarModule,

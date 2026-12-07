@@ -35,7 +35,7 @@ export class LoginComponent implements OnInit {
     // ✅ Initialize Forms
     private initForms() {
         this.loginForm = this.fb.group({
-            email: ['', [Validators.required, Validators.email]],
+            email: ['', [Validators.required]],
             password: ['', [Validators.required, Validators.minLength(6)]]
         });
 
@@ -98,7 +98,7 @@ export class LoginComponent implements OnInit {
             },
 
             error: (err) => {
-                this.error = err?.error?.message || 'Invalid email or password';
+                this.error = err?.error?.message || 'Invalid email, phone, or password';
                 this.loading = false;
             },
 

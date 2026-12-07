@@ -74,7 +74,7 @@ export class OverlaysDemoComponent implements OnInit {
     }
 
     formatCurrency(value: number) {
-        return value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+        return value.toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
     }
     
 }

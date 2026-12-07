@@ -1,1 +1,15 @@
-.treatment-list-card { background: var(--surface-card); border: 1px solid var(--surface-border); border-radius: 16px; padding: 1.75rem; } .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; } h5,p { margin:0; } p { color:var(--text-color-secondary); font-size:.85rem; margin-top:4px; } .search { display:block; margin-bottom:1.25rem; } .search input { width:320px; max-width:100%; } .actions, .actions-heading { text-align:right; } .status { color:#166534; background:#ecfdf5; border-radius:999px; padding:4px 10px; font-size:.75rem; font-weight:600; } .empty { text-align:center; padding:3rem !important; color:var(--text-color-secondary); }
+@use '../../../../shared/listing';
+
+.treatment-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .6rem; }
+.treatment-toolbar { align-items: flex-end; flex-wrap: wrap; }
+.treatment-filters :is(input, select, button) { height: 40px; }
+.treatment-filters label { display: grid; gap: .35rem; min-width: 8rem; }
+.treatment-filters label:first-child { flex: 1 1 14rem; max-width: 24rem; }
+.treatment-filters :is(input, select) { width: 100%; }
+.sort-heading { display: inline-flex; gap: .5rem; align-items: center; border: 0; border-radius: 5px; padding: .3rem .45rem; font: inherit; font-weight: inherit; cursor: pointer; }
+.amount, .actions { text-align: end; }
+.amount { font-variant-numeric: tabular-nums; }
+.actions { white-space: nowrap; }
+.flag { display: inline-block; padding: .15rem .5rem; border-radius: 999px; color: var(--text-color-secondary); background: var(--surface-ground); }
+.flag-yes { color: #166534; background: #dcfce7; }
+.empty { text-align: center; padding: 2rem !important; color: var(--text-color-secondary); }

@@ -8,17 +8,17 @@ export class FormLayoutDemoComponent {
     selectedState: any = null;
 
     states: any[] = [
-        {name: 'Arizona', code: 'Arizona'},
+        {name: 'Arizona', code: 'AZ'},
         {name: 'California', value: 'California'},
-        {name: 'Florida', code: 'Florida'},
-        {name: 'Ohio', code: 'Ohio'},
-        {name: 'Washington', code: 'Washington'}
+        {name: 'Florida', code: 'FL'},
+        {name: 'Ohio', code: 'OH'},
+        {name: 'Washington', code: 'WA'}
     ];
 
     dropdownItems = [
-        { name: 'Option 1', code: 'Option 1' },
-        { name: 'Option 2', code: 'Option 2' },
-        { name: 'Option 3', code: 'Option 3' }
+        { name: 'Option 1', code: '01' },
+        { name: 'Option 2', code: '02' },
+        { name: 'Option 3', code: '03' }
     ];
 
     cities1: any[] = [];

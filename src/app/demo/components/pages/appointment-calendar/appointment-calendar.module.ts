@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AutoCompleteModule } from 'primeng/autocomplete';
 import { RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { FullCalendarModule } from '@fullcalendar/angular';
@@ -10,6 +12,8 @@ import { AppointmentCalendarComponent } from './appointment-calendar.component';
     declarations: [AppointmentCalendarComponent],
     imports: [
         CommonModule,
+        FormsModule,
+        AutoCompleteModule,
         AppointmentCalendarRoutingModule,
         RouterModule,
         FullCalendarModule,

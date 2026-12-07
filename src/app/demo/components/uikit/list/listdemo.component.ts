@@ -30,22 +30,22 @@ export class ListDemoComponent implements OnInit {
 
         this.sourceCities = [
             { name: 'San Francisco', code: 'SF' },
-            { name: 'London', code: 'LDN' },
-            { name: 'Paris', code: 'PRS' },
-            { name: 'Istanbul', code: 'IST' },
-            { name: 'Berlin', code: 'BRL' },
-            { name: 'Barcelona', code: 'BRC' },
+            { name: 'London', code: 'LO' },
+            { name: 'Paris', code: 'PA' },
+            { name: 'Istanbul', code: 'IS' },
+            { name: 'Berlin', code: 'BE' },
+            { name: 'Barcelona', code: 'BA' },
             { name: 'Rome', code: 'RM' }];
 
         this.targetCities = [];
 
         this.orderCities = [
             { name: 'San Francisco', code: 'SF' },
-            { name: 'London', code: 'LDN' },
-            { name: 'Paris', code: 'PRS' },
-            { name: 'Istanbul', code: 'IST' },
-            { name: 'Berlin', code: 'BRL' },
-            { name: 'Barcelona', code: 'BRC' },
+            { name: 'London', code: 'LO' },
+            { name: 'Paris', code: 'PA' },
+            { name: 'Istanbul', code: 'IS' },
+            { name: 'Berlin', code: 'BE' },
+            { name: 'Barcelona', code: 'BA' },
             { name: 'Rome', code: 'RM' }];
 
         this.sortOptions = [

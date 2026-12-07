@@ -1,3 +1,4 @@
+import { AccessMatrixComponent } from '../../shared/access-matrix/access-matrix.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { StaffRoutingModule } from './staff-routing.module';
@@ -19,6 +20,7 @@ import { MessageService } from 'primeng/api';
 
 @NgModule({
   imports: [
+    AccessMatrixComponent,
     CommonModule,
     StaffRoutingModule,
     FormsModule,

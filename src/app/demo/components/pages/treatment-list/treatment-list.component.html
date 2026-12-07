@@ -1,13 +1,61 @@
-<div class="grid"><div class="col-12"><div class="treatment-list-card">
-  <div class="header"><div><h5>Treatments</h5><p>{{ filteredTreatments.length }} treatments found</p></div><button pButton icon="pi pi-plus" label="Add Treatment" (click)="addTreatment()"></button></div>
-  <span class="p-input-icon-left search"><i class="pi pi-search"></i><input pInputText placeholder="Search treatments..." (input)="search($event)" /></span>
-  <p-table [value]="visibleTreatments" [loading]="loading" [paginator]="false" responsiveLayout="scroll">
-    <ng-template pTemplate="header"><tr><th>Treatment</th><th>Description</th><th>Duration</th><th>Price</th><th>Status</th><th class="actions-heading">Actions</th></tr></ng-template>
-    <ng-template pTemplate="body" let-treatment><tr>
-      <td><strong>{{ treatment.name || treatment.treatmentName }}</strong></td><td>{{ treatment.description || '—' }}</td><td>{{ treatment.duration || '—' }}<span *ngIf="treatment.duration"> min</span></td><td>{{ treatment.price ?? '—' }}</td><td><span class="status">{{ treatment.status || 'ACTIVE' }}</span></td>
-      <td class="actions"><button pButton icon="pi pi-pencil" class="action-btn action-edit" pTooltip="Edit" (click)="editTreatment(treatment)"></button><button pButton icon="pi pi-trash" class="action-btn action-delete" pTooltip="Delete" (click)="deleteTreatment(treatment)"></button></td>
-    </tr></ng-template>
-    <ng-template pTemplate="emptymessage"><tr><td colspan="6" class="empty">No treatments found. Add your first treatment to get started.</td></tr></ng-template>
+<header class="pl-page-heading">
+  <div><h1>Treatments</h1><p>Manage your treatment catalog.</p></div>
+  <button class="pl-primary primary-action" type="button" pButton icon="pi pi-plus" label="Add Treatment" (click)="addTreatment()"></button>
+</header>
+<section class="pl-card">
+  <header class="pl-card-heading">
+    <div><h2>Treatment List</h2><p>{{ totalRecords }} {{ totalRecords === 1 ? 'treatment' : 'treatments' }} found</p></div>
+    <div class="pl-toolbar treatment-toolbar">
+      <form class="treatment-filters" (ngSubmit)="applyFilters()">
+        <label>Search<span class="p-input-icon-left"><i class="pi pi-search" aria-hidden="true"></i><input pInputText type="search" name="search" placeholder="Search treatments" [(ngModel)]="searchTerm"></span></label>
+        <label>Status<select class="p-inputtext" name="status" [(ngModel)]="status">
+          <option value="">All</option><option value="AC">Active</option><option value="IN">Inactive</option>
+        </select></label>
+        <label>Category<select class="p-inputtext" name="category" [(ngModel)]="categoryId">
+          <option value="">All categories</option><option *ngFor="let category of categories" [value]="category._id">{{ category.name }}</option>
+        </select></label>
+        <button pButton type="submit" label="View" [disabled]="loading"></button>
+        <button pButton type="button" class="p-button-outlined" label="Reset" (click)="resetFilters()"></button>
+      </form>
+      <app-treatment-excel-upload #treatmentExcel (imported)="loadTreatments(1)"></app-treatment-excel-upload>
+    </div>
+  </header>
+  <ng-container [ngTemplateOutlet]="treatmentExcel.feedback"></ng-container>
+
+  <p *ngIf="error" class="p-error" role="alert">{{ error }}</p>
+  <p-table [value]="treatments" [loading]="loading" [paginator]="false" responsiveLayout="scroll" styleClass="pl-table">
+    <ng-template pTemplate="header">
+      <tr>
+        <th scope="col" [attr.aria-sort]="sortBy === 'category' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+          <button type="button" class="sort-heading" (click)="sort('category')">Treatment Category <i class="pi pi-sort-alt" aria-hidden="true"></i></button>
+        </th>
+        <th scope="col" [attr.aria-sort]="sortBy === 'name' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
+          <button type="button" class="sort-heading" (click)="sort('name')">Treatment <i class="pi pi-sort-alt" aria-hidden="true"></i></button>
+        </th>
+        <th scope="col">SMS</th><th scope="col">WhatsApp</th><th scope="col" class="amount">Tax Rate (%)</th>
+        <th scope="col" class="amount">Default Charges</th><th scope="col" class="amount">Total Charges</th>
+        <th scope="col">Lab Task Applicable</th><th scope="col">Treatment Code</th><th scope="col">Active</th>
+        <th scope="col" class="actions">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-treatment>
+      <tr>
+        <td>{{ categoryName(treatment) }}</td><td><strong>{{ treatment.name || treatment.treatmentName }}</strong></td>
+        <td><span class="flag" [class.flag-yes]="treatment.smsEnabled">{{ treatment.smsEnabled ? 'Yes' : 'No' }}</span></td>
+        <td><span class="flag" [class.flag-yes]="treatment.whatsappEnabled">{{ treatment.whatsappEnabled ? 'Yes' : 'No' }}</span></td>
+        <td class="amount">{{ (treatment.taxRate ?? 0) | number:'1.2-2' }}</td>
+        <td class="amount">{{ treatment.price == null ? '—' : (treatment.price | currency:'INR':'symbol':'1.2-2':'en-IN') }}</td>
+        <td class="amount">{{ (totalCharge(treatment) | currency:'INR':'symbol':'1.2-2':'en-IN') ?? '—' }}</td>
+        <td><span class="flag" [class.flag-yes]="treatment.labTaskApplicable">{{ treatment.labTaskApplicable ? 'Yes' : 'No' }}</span></td>
+        <td>{{ treatment.treatmentCode || '—' }}</td>
+        <td><span class="flag" [class.flag-yes]="treatment.status !== 'INACTIVE' && treatment.status !== 'IN'">{{ treatment.status === 'INACTIVE' || treatment.status === 'IN' ? 'No' : 'Yes' }}</span></td>
+        <td class="actions"><div class="action-row">
+          <button pButton type="button" icon="pi pi-pencil" class="action-btn action-edit" aria-label="Edit treatment" pTooltip="Edit" (click)="editTreatment(treatment)"></button>
+          <button pButton type="button" icon="pi pi-trash" class="action-btn action-delete" aria-label="Delete treatment" pTooltip="Delete" (click)="deleteTreatment(treatment)"></button>
+        </div></td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage"><tr><td colspan="11" class="empty">No treatments match these filters.</td></tr></ng-template>
   </p-table>
-      <app-list-pagination [totalRecords]="filteredTreatments.length" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
-</div></div></div>
+  <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
+</section>

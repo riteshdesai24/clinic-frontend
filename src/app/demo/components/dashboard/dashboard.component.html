@@ -2,10 +2,10 @@
   <section class="overview-stat-grid" aria-label="Clinic overview">
     <article class="overview-stat-card revenue">
       <h2>Total Revenue</h2>
-      <i class="pi pi-dollar" aria-hidden="true"></i>
-      <strong>{{ isAdmin ? (overviewRevenue | currency:'INR':'symbol':'1.0-2') : '—' }}</strong>
+      <i aria-hidden="true">₹</i>
+      <strong>{{ isAdmin ? (overviewRevenue | currency:'INR':'symbol':'1.0-2':'en-IN') : '—' }}</strong>
       <div class="overview-progress" role="progressbar" aria-label="Collected share of invoiced revenue" [attr.aria-valuenow]="overviewRevenuePercent" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="overviewRevenuePercent"></span></div>
-      <p *ngIf="isAdmin">{{ overviewRevenuePercent }}% of {{ overviewBilledRevenue | currency:'INR':'symbol':'1.0-0' }} billed collected</p>
+      <p *ngIf="isAdmin">{{ overviewRevenuePercent }}% of {{ overviewBilledRevenue | currency:'INR':'symbol':'1.0-0':'en-IN' }} billed collected</p>
       <p *ngIf="!isAdmin">Available to administrators</p>
     </article>
     <article class="overview-stat-card appointments">
@@ -56,7 +56,7 @@
       <span>Doctor</span>
       <select [value]="selectedDoctorId" (change)="setDoctor($any($event.target).value)">
         <option value="">All doctors</option>
-        <option *ngFor="let doctor of doctors" [value]="doctor._id">{{ doctor.staffname || 'Doctor' }}</option>
+        <option *ngFor="let doctor of doctors" [value]="doctor._id">{{ doctor.label }}</option>
       </select>
     </label>
   </section>
@@ -128,9 +128,9 @@
         <div><span class="panel-kicker">Payments collected</span><h2>This month</h2></div>
         <span class="panel-icon"><i class="pi pi-chart-bar"></i></span>
       </div>
-      <div class="clinic-total" *ngIf="!invoiceCardsLoading">{{ monthlyInvoiceCardPaid | currency:'INR':'symbol':'1.0-0' }}</div>
+      <div class="clinic-total" *ngIf="!invoiceCardsLoading">{{ monthlyInvoiceCardPaid | currency:'INR':'symbol':'1.0-0':'en-IN' }}</div>
       <div class="invoice-card-loading" *ngIf="invoiceCardsLoading"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
-      <div class="invoice-summary-meta" *ngIf="!invoiceCardsLoading"><span>Balance <strong>{{ monthlyInvoiceCardBalance | currency:'INR':'symbol':'1.0-0' }}</strong></span></div>
+      <div class="invoice-summary-meta" *ngIf="!invoiceCardsLoading"><span>Balance <strong>{{ monthlyInvoiceCardBalance | currency:'INR':'symbol':'1.0-0':'en-IN' }}</strong></span></div>
     </article>
 
     <article class="panel invoice-summary-card">
@@ -138,9 +138,9 @@
         <div><span class="panel-kicker">Payments collected</span><h2>This week</h2></div>
         <span class="panel-icon"><i class="pi pi-calendar"></i></span>
       </div>
-      <div class="clinic-total" *ngIf="!invoiceCardsLoading">{{ weeklyInvoiceCardPaid | currency:'INR':'symbol':'1.0-0' }}</div>
+      <div class="clinic-total" *ngIf="!invoiceCardsLoading">{{ weeklyInvoiceCardPaid | currency:'INR':'symbol':'1.0-0':'en-IN' }}</div>
       <div class="invoice-card-loading" *ngIf="invoiceCardsLoading"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
-      <div class="invoice-summary-meta" *ngIf="!invoiceCardsLoading"><span>Balance <strong>{{ weeklyInvoiceCardBalance | currency:'INR':'symbol':'1.0-0' }}</strong></span></div>
+      <div class="invoice-summary-meta" *ngIf="!invoiceCardsLoading"><span>Balance <strong>{{ weeklyInvoiceCardBalance | currency:'INR':'symbol':'1.0-0':'en-IN' }}</strong></span></div>
     </article>
 
     <article class="panel invoice-summary-card today-invoice-card">
@@ -148,9 +148,9 @@
         <div><span class="panel-kicker">Payments collected</span><h2>Today</h2></div>
         <span class="panel-icon"><i class="pi pi-calendar-plus"></i></span>
       </div>
-      <div class="clinic-total" *ngIf="!invoiceCardsLoading">{{ dailyInvoiceCardPaid | currency:'INR':'symbol':'1.0-0' }}</div>
+      <div class="clinic-total" *ngIf="!invoiceCardsLoading">{{ dailyInvoiceCardPaid | currency:'INR':'symbol':'1.0-0':'en-IN' }}</div>
       <div class="invoice-card-loading" *ngIf="invoiceCardsLoading"><i class="pi pi-spin pi-spinner"></i> Loading…</div>
-      <div class="invoice-summary-meta" *ngIf="!invoiceCardsLoading"><span>Balance <strong>{{ dailyInvoiceCardBalance | currency:'INR':'symbol':'1.0-0' }}</strong></span></div>
+      <div class="invoice-summary-meta" *ngIf="!invoiceCardsLoading"><span>Balance <strong>{{ dailyInvoiceCardBalance | currency:'INR':'symbol':'1.0-0':'en-IN' }}</strong></span></div>
       <p class="clinic-total-caption">{{ invoiceCardDate | date:'d MMM yyyy' }}</p>
     </article>
   </section>

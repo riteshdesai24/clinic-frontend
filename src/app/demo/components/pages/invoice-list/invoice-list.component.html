@@ -1,39 +1,83 @@
 <main class="invoice-page">
   <header class="invoice-heading">
-    <div class="invoice-mark"><i class="pi pi-file-pdf" aria-hidden="true"></i></div>
-    <div><span class="eyebrow">Billing</span><h1>Invoices</h1><p>Review issued invoices and record collected payments.</p></div>
-    <button type="button" class="create-invoice-button" (click)="startInvoiceCreation()"><i class="pi pi-plus"></i> Create Invoice</button>
-    <button type="button" class="refresh-button" (click)="loadInvoices()" [disabled]="loading"><i class="pi pi-refresh"></i> Refresh</button>
+    <div class="invoice-title"><h1>Invoices</h1><p>Manage billing and invoices for your patients.</p></div>
+    <div class="invoice-heading-actions">
+      <button type="button" class="header-action" (click)="selectStatus('UNPAID')" title="Show invoices with balances due"><i aria-hidden="true">₹</i> Payments</button>
+      <button type="button" class="header-action" (click)="openInsuranceClaims()"><i class="pi pi-file"></i> Insurance Claims</button>
+      <button type="button" class="create-invoice-button" (click)="startInvoiceCreation()"><i class="pi pi-plus"></i> Create Invoice</button>
+    </div>
   </header>
 
   <div class="message error" *ngIf="error"><i class="pi pi-exclamation-circle"></i><span>{{ error }}</span><button type="button" (click)="loadInvoices()">Retry</button></div>
   <div class="loading" *ngIf="loading"><i class="pi pi-spin pi-spinner"></i> Loading invoices…</div>
 
+  <div class="invoice-toolbar" *ngIf="!loading && !error">
+    <nav class="invoice-tabs" aria-label="Filter invoices by payment status">
+      <button type="button" *ngFor="let tab of invoiceTabs" [class.active]="selectedStatus === tab.code" (click)="selectStatus(tab.code)">{{ tab.label }}</button>
+    </nav>
+    <div class="invoice-toolbar-actions">
+      <label class="invoice-search"><i class="pi pi-search" aria-hidden="true"></i><input type="search" [value]="searchQuery" (input)="onInvoiceSearch($event)" placeholder="Search invoices..." aria-label="Search invoices" /></label>
+      <button type="button" class="icon-action" [class.active]="showFilters" (click)="showFilters = !showFilters" aria-label="Toggle invoice filters" title="Filters"><i class="pi pi-filter"></i></button>
+      <button type="button" class="icon-action" (click)="exportInvoices()" aria-label="Download invoices" title="Download"><i class="pi pi-download"></i></button>
+    </div>
+    <section class="invoice-filter-popover" *ngIf="showFilters" aria-label="Invoice filters">
+      <header><strong>Filter invoices</strong><button type="button" aria-label="Close filters" (click)="showFilters = false"><i class="pi pi-times"></i></button></header>
+      <label>Status<select [value]="selectedStatus" (change)="selectStatus($any($event.target).value)"><option *ngFor="let tab of invoiceTabs" [value]="tab.code">{{ tab.label }}</option></select></label>
+      <label *ngIf="isAdmin">Doctor<select [value]="selectedDoctorId" (change)="onDoctorFilterChange($event)"><option value="">All doctors</option><option *ngFor="let doctor of doctorOptions" [value]="doctor.value">{{ doctor.label }}</option></select></label>
+      <button class="reset-invoice-filters" type="button" (click)="resetInvoiceFilters()">Reset filters</button>
+    </section>
+  </div>
+
   <section class="invoice-card" *ngIf="!loading && !error">
-    <div class="invoice-filters"><div class="invoice-filter" *ngIf="isAdmin"><label for="invoice-doctor-filter">Filter by doctor</label><select id="invoice-doctor-filter" [value]="selectedDoctorId" (change)="onDoctorFilterChange($event)"><option value="">All doctors</option><option *ngFor="let doctor of doctorOptions" [value]="doctor.value">{{ doctor.label }}</option></select></div><div class="invoice-filter"><label for="invoice-status-filter">Filter by status</label><select id="invoice-status-filter" [value]="selectedStatus" (change)="onStatusFilterChange($event)"><option value="ALL">All statuses</option><option *ngFor="let status of invoiceStatuses" [value]="status">{{ status.replace('_', ' ') }}</option></select></div></div>
+    <div class="invoice-card-heading">
+      <div><h2>{{ selectedStatus === 'ALL' ? 'All Invoices' : selectedStatus === 'UNPAID' ? 'Unpaid Invoices' : selectedStatus === 'PAID' ? 'Paid Invoices' : 'Partially Paid Invoices' }}</h2><p>Showing {{ selectedStatus === 'ALL' ? 'all ' : '' }}{{ filteredInvoices.length }} {{ filteredInvoices.length === 1 ? 'invoice' : 'invoices' }}.</p></div>
+      <label class="invoice-sort"><span class="sr-only">Sort invoices</span><select aria-label="Sort invoices" [value]="sortOrder" (change)="onSortChange($event)"><option value="NEWEST">Newest First</option><option value="OLDEST">Oldest First</option></select><i class="pi pi-chevron-down" aria-hidden="true"></i></label>
+    </div>
     <div class="empty-state" *ngIf="filteredInvoices.length === 0"><i class="pi pi-file"></i><h2>{{ invoices.length ? 'No invoices for this doctor' : 'No invoices yet' }}</h2><p *ngIf="!invoices.length">Complete a treatment record to issue its invoice.</p></div>
     <div class="table-wrap" *ngIf="filteredInvoices.length">
       <table>
-        <thead><tr><th>Invoice</th><th>Patient</th><th>Doctor</th><th>Issued</th><th>Status</th><th>Total</th><th>Paid</th><th>Balance</th><th></th></tr></thead>
+        <thead><tr><th>Invoice #</th><th>Patient</th><th>Date</th><th>Amount</th><th>Balance</th><th>Status</th><th>Insurance</th><th class="actions-heading">Actions</th></tr></thead>
         <tbody>
           <ng-container *ngFor="let invoice of visibleInvoices">
             <tr>
-              <td><strong>{{ invoice.invoiceNumber }}</strong><small>{{ invoice.treatmentName || 'Appointment treatment' }}</small></td>
-              <td>{{ invoice.patientDisplayName }}<small>{{ invoice.patientDisplayPhone }}</small></td>
-              <td>{{ invoice.doctorDisplayName }}</td>
-              <td>{{ invoice.issuedAt | date:'dd MMM yyyy' }}</td>
-              <td><span class="status" [ngClass]="'status-' + invoice.status?.toLowerCase()">{{ invoice.status }}</span></td>
-              <td>{{ invoice.totalAmount | currency:'INR':'symbol':'1.2-2' }}</td>
-              <td>{{ invoice.amountPaid | currency:'INR':'symbol':'1.2-2' }}</td>
-              <td>{{ balance(invoice) | currency:'INR':'symbol':'1.2-2' }}</td>
-              <td class="row-actions"><button type="button" class="record-button" (click)="viewPdf(invoice)"><i class="pi pi-file-pdf"></i> View invoice</button><button type="button" class="record-button" *ngIf="invoice.status !== 'VOID' && balance(invoice) > 0" (click)="startPayment(invoice)">Record payment</button></td>
+              <td><strong>{{ invoice.invoiceNumber }}</strong><small>{{ invoice.treatmentName || 'Clinic services' }}</small></td>
+              <td><div class="invoice-patient"><img *ngIf="invoice.patientDisplayPhoto" [src]="invoice.patientDisplayPhoto" [alt]="invoice.patientDisplayName" /><span *ngIf="!invoice.patientDisplayPhoto" class="patient-avatar-fallback">{{ (invoice.patientDisplayName || 'P').charAt(0) }}</span><span class="patient-copy"><strong>{{ invoice.patientDisplayName }}</strong><small>{{ patientReference(invoice) }}</small></span></div></td>
+              <td><strong class="date-primary">{{ invoiceDate(invoice) | date:'yyyy-MM-dd' }}</strong><small>Due: {{ (invoiceDueDate(invoice) | date:'yyyy-MM-dd') || 'Not set' }}</small></td>
+              <td class="amount-cell">{{ invoice.totalAmount | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td>
+              <td>{{ balance(invoice) | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td>
+              <td><span class="status" [ngClass]="'status-' + invoiceStatusClass(invoice)">{{ invoiceStatusLabel(invoice) }}</span></td>
+              <td><span class="claim-status" [ngClass]="'claim-' + insuranceClaimClass(invoice)">{{ insuranceClaimStatus(invoice) }}</span></td>
+              <td class="invoice-actions-cell">
+                <button type="button" class="invoice-more-button" aria-haspopup="dialog"
+                  [attr.aria-expanded]="invoiceActions.overlayVisible"
+                  [attr.aria-label]="'Actions for invoice ' + invoice.invoiceNumber"
+                  (click)="invoiceActions.toggle($event)">
+                  <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+                </button>
+                <p-overlayPanel #invoiceActions appendTo="body" ariaLabel="Invoice actions">
+                  <div class="invoice-action-menu">
+                    <button type="button" (click)="invoiceActions.hide(); viewPdf(invoice)">
+                      <i class="pi pi-file-pdf" aria-hidden="true"></i> View invoice
+                    </button>
+                    <button type="button" *ngIf="invoice.status !== 'VOID' && balance(invoice) > 0"
+                      (click)="invoiceActions.hide(); startPayment(invoice)">
+                      <i aria-hidden="true">₹</i> Record payment
+                    </button>
+                  </div>
+                </p-overlayPanel>
+              </td>
             </tr>
             <tr *ngIf="selectedInvoiceId === invoice._id" class="payment-row">
-              <td colspan="9">
+              <td colspan="8">
                 <form class="payment-form" (ngSubmit)="savePayment()">
-                  <label>Amount<input type="number" name="amount" min="0.01" step="0.01" [max]="balance(invoice)" [(ngModel)]="paymentDraft.amount" required /></label>
-                  <label>Method<select name="method" [(ngModel)]="paymentDraft.method"><option *ngFor="let method of paymentMethods" [value]="method">{{ method.replace('_', ' ') }}</option></select></label>
-                  <label>Reference (optional)<input type="text" name="reference" maxlength="120" [(ngModel)]="paymentDraft.reference" /></label>
+                  <label>Amount
+                    <input type="text" [value]="paymentDraft.amount | currency:'INR':'symbol':'1.2-2':'en-IN'" disabled />
+                  </label>
+                  <label>Discount
+                    <input type="text" [value]="invoiceDiscount(invoice) > 0 ? (invoiceDiscount(invoice) | currency:'INR':'symbol':'1.2-2':'en-IN') : ''" disabled />
+                  </label>
+                  <label>Method<select name="method" [(ngModel)]="paymentDraft.method" [disabled]="savingPayment"><option *ngFor="let method of paymentMethods" [value]="method.code">{{ method.label }}</option></select></label>
+                  <label>Reference (optional)<input type="text" disabled /></label>
                   <div class="payment-actions"><button type="button" class="cancel-button" (click)="cancelPayment()" [disabled]="savingPayment">Cancel</button><button type="submit" class="record-button primary" [disabled]="savingPayment"><i *ngIf="savingPayment" class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ savingPayment ? "Saving…" : "Save payment" }}</button></div>
                 </form>
               </td>
@@ -42,7 +86,7 @@
         </tbody>
       </table>
     </div>
-    <app-list-pagination [totalRecords]="filteredInvoices.length" [currentPage]="invoicePage" [rows]="invoicePageSize" [showPagination]="true" (pageChange)="onInvoicePageChange($event)"></app-list-pagination>
+    <app-list-pagination [totalRecords]="totalRecords" [currentPage]="invoicePage" [rows]="invoicePageSize" [showPagination]="!loading" (pageChange)="onInvoicePageChange($event)"></app-list-pagination>
   </section>
 </main>
 
@@ -58,9 +102,9 @@
     <article class="invoice-paper">
       <header class="paper-header"><div class="clinic-brand"><img *ngIf="clinicLogo()" class="clinic-logo-image" [src]="clinicLogo()" [alt]="clinicName() + ' logo'" /><ng-container *ngIf="!clinicLogo()"><span class="brand-mark">{{ (clinicName() || 'C').charAt(0) }}</span><div><strong>{{ clinicName() }}</strong><small>Healthcare and wellness</small></div></ng-container></div><h1>INVOICE</h1></header>
       <section class="paper-meta"><div><small>Invoice no.</small><strong>{{ previewInvoice.invoiceNumber || previewInvoice._id }}</strong></div><div><small>Date</small><strong>{{ (previewInvoice.issuedAt || previewInvoice.createdAt) | date:'dd-MM-yyyy' }}</strong></div><div class="billed-to"><small>Invoice to</small><strong>{{ previewInvoice.patientDisplayName }}</strong><span>{{ previewInvoice.patientDisplayPhone || '' }}</span></div></section>
-      <section class="paper-due"><div><small>TOTAL DUE</small><strong>{{ previewInvoice.totalAmount | currency:'INR':'symbol':'1.2-2' }}</strong><span>{{ previewInvoice.status | titlecase }}</span></div><div class="paper-contact"><strong>Care provider</strong><span>{{ previewInvoice.doctorDisplayName }}</span><span>{{ clinicAddress() }}</span></div></section>
-      <table class="paper-items"><thead><tr><th>Item description</th><th>Unit price</th><th>Qty</th><th>Total</th></tr></thead><tbody><tr *ngFor="let item of invoiceLineItems(previewInvoice)"><td><strong>{{ item.description || item.name || item.treatmentName || 'Clinic services' }}</strong><small>{{ item.notes || item.details || '' }}</small></td><td>{{ (item.unitPrice ?? item.price ?? item.amount ?? item.total ?? 0) | currency:'INR':'symbol':'1.2-2' }}</td><td>{{ item.quantity || item.qty || 1 }}</td><td>{{ (item.total ?? item.amount ?? ((item.unitPrice ?? item.price ?? 0) * (item.quantity ?? item.qty ?? 1))) | currency:'INR':'symbol':'1.2-2' }}</td></tr></tbody></table>
-      <section class="paper-summary"><div class="paper-payment"><strong>Payment method</strong><span>{{ previewInvoice.paymentMethod || previewInvoice.payments?.[0]?.method || 'As recorded by clinic' }}</span><small>For questions about this invoice, please contact the clinic.</small></div><div class="paper-totals"><div><span>Subtotal</span><strong>{{ invoiceSubtotal(previewInvoice) | currency:'INR':'symbol':'1.2-2' }}</strong></div><div *ngIf="invoiceDiscount(previewInvoice)"><span>Discount</span><strong>−{{ invoiceDiscount(previewInvoice) | currency:'INR':'symbol':'1.2-2' }}</strong></div><div class="grand-total"><span>Grand total</span><strong>{{ previewInvoice.totalAmount | currency:'INR':'symbol':'1.2-2' }}</strong></div><div><span>Paid</span><strong>{{ previewInvoice.amountPaid | currency:'INR':'symbol':'1.2-2' }}</strong></div><div><span>Balance</span><strong>{{ balance(previewInvoice) | currency:'INR':'symbol':'1.2-2' }}</strong></div></div></section>
+      <section class="paper-due"><div><small>TOTAL DUE</small><strong>{{ previewInvoice.totalAmount | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong><span>{{ previewInvoice.status | titlecase }}</span></div><div class="paper-contact"><strong>Care provider</strong><span>{{ previewInvoice.doctorDisplayName }}</span><span>{{ clinicAddress() }}</span></div></section>
+      <table class="paper-items"><thead><tr><th>Item description</th><th>Unit price</th><th>Qty</th><th>Total</th></tr></thead><tbody><tr *ngFor="let item of invoiceLineItems(previewInvoice)"><td><strong>{{ item.description || item.name || item.treatmentName || 'Clinic services' }}</strong><small>{{ item.notes || item.details || '' }}</small></td><td>{{ (item.unitPrice ?? item.price ?? item.amount ?? item.total ?? 0) | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td><td>{{ item.quantity || item.qty || 1 }}</td><td>{{ (item.total ?? item.amount ?? ((item.unitPrice ?? item.price ?? 0) * (item.quantity ?? item.qty ?? 1))) | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td></tr></tbody></table>
+      <section class="paper-summary"><div class="paper-payment"><strong>Payment method</strong><span>{{ previewInvoice.paymentMethod || previewInvoice.payments?.[0]?.method || 'As recorded by clinic' }}</span><small>For questions about this invoice, please contact the clinic.</small></div><div class="paper-totals"><div><span>Subtotal</span><strong>{{ invoiceSubtotal(previewInvoice) | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></div><div *ngIf="invoiceDiscount(previewInvoice)"><span>Discount</span><strong>−{{ invoiceDiscount(previewInvoice) | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></div><div class="grand-total"><span>Grand total</span><strong>{{ previewInvoice.totalAmount | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></div><div><span>Paid</span><strong>{{ previewInvoice.amountPaid | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></div><div><span>Balance</span><strong>{{ balance(previewInvoice) | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></div></div></section>
       <footer class="paper-footer"><span>{{ clinicLogo() ? 'Thank you for choosing us.' : 'Thank you for choosing ' + clinicName() + '.' }}</span><img *ngIf="clinicLogo()" class="clinic-logo-footer" [src]="clinicLogo()" [alt]="clinicName() + ' logo'" /><strong *ngIf="!clinicLogo()">{{ clinicName() }}</strong></footer>
     </article>
   </section>

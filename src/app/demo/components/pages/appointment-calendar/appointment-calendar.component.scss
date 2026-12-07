@@ -7,9 +7,7 @@
 .calendar-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 2.5rem; }
 .calendar-card-heading h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
 .calendar-date-navigation { display: flex; align-items: center; gap: .5rem; }
-.calendar-date-navigation button,
-.calendar-filter-actions select { min-height: 2.25rem; padding: .4rem .7rem; border: 1px solid #e5e7eb; border-radius: 6px; color: #262626; background: #fff; font: inherit; font-size: .8rem; }
-.calendar-date-navigation button { cursor: pointer; }
+.calendar-date-navigation button { min-height: 2.25rem; padding: .4rem .7rem; border: 1px solid #e5e7eb; border-radius: 6px; color: #262626; background: #fff; font: inherit; font-size: .8rem; cursor: pointer; }
 .calendar-date-navigation .calendar-icon-button { display: grid; width: 2.25rem; padding: 0; place-items: center; }
 .calendar-date-navigation strong { margin-left: .2rem; font-size: .83rem; font-weight: 600; white-space: nowrap; }
 .calendar-controls { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
@@ -17,7 +15,6 @@
 .calendar-view-toggle button { min-width: 3rem; min-height: 2rem; padding: .35rem .7rem; border: 0; border-radius: 5px; color: #737373; background: transparent; cursor: pointer; font: inherit; font-size: .8rem; font-weight: 600; }
 .calendar-view-toggle button.active { color: #171717; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
 .calendar-filter-actions { display: flex; align-items: center; gap: .5rem; }
-.calendar-filter-actions select { min-width: 11.5rem; }
 .calendar-new-button { display: inline-flex; min-height: 2.25rem; align-items: center; justify-content: center; gap: .45rem; padding: .4rem .85rem; border: 1px solid #171717; border-radius: 6px; color: #fff; background: #171717; cursor: pointer; font: inherit; font-size: .8rem; font-weight: 600; }
 .calendar-error { margin: 0 0 1rem; color: #b42318; font-size: .9rem; }
 .calendar-wrapper { width: 100%; min-width: 0; }
@@ -34,7 +31,6 @@
 ::ng-deep .fc .fc-daygrid-day-frame { min-height: 6rem; }
 ::ng-deep .fc .fc-day-today { background: #fff !important; }
 ::ng-deep .fc-event { overflow: hidden; margin: 2px 4px; padding: .3rem .4rem; border: 1px solid rgb(0 0 0 / 6%) !important; border-radius: 5px; color: #262626 !important; cursor: pointer; }
-::ng-deep .fc-timegrid-event { min-height: 3.2rem; }
 ::ng-deep .fc-daygrid-event { white-space: normal; }
 ::ng-deep .clinic-calendar-event { display: grid; gap: .12rem; min-width: 0; font-size: .72rem; line-height: 1.25; }
 ::ng-deep .clinic-calendar-event-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .35rem; }
@@ -52,8 +48,9 @@
     .calendar-card-heading { align-items: flex-start; flex-direction: column; margin-bottom: 1.25rem; }
     .calendar-controls { align-items: stretch; flex-direction: column; }
     .calendar-filter-actions { justify-content: space-between; }
-    .calendar-filter-actions select { flex: 1; min-width: 0; }
     .calendar-date-navigation { width: 100%; flex-wrap: wrap; }
     .calendar-date-navigation strong { margin-left: auto; }
     ::ng-deep .fc .fc-timegrid-slot { height: 3.5rem; }
 }
+
+.calendar-doctor-filter { width: min(100%, 15rem); min-width: 0; }

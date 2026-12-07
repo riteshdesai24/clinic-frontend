@@ -10,15 +10,21 @@
         <div><h2>Patients List</h2><p>A list of all patients in your clinic with their details.</p></div>
         <div class="pl-toolbar">
           <span class="p-input-icon-left pl-search"><i class="pi pi-search"></i><input pInputText type="search" [value]="searchTerm" (input)="onSearch($event)" placeholder="Search patients..." aria-label="Search patients" /></span>
+          <div class="pl-file-actions" role="group" aria-label="Patient file actions">
+            <app-list-excel #patientExcel class="compact-excel" kind="patients" [compact]="true" (recordsImported)="refreshPatients()"></app-list-excel>
+            <button pButton type="button" icon="pi pi-file" class="p-button-outlined pl-icon-button"
+              aria-label="Export filtered patients as CSV" pTooltip="Export filtered patients as CSV" [disabled]="exportingCsv" (click)="exportPatients()"></button>
+          </div>
           <button pButton type="button" icon="pi pi-filter" label="Filters" class="p-button-outlined pl-filter-button" (click)="filterPanel.toggle($event)"></button>
-          <button pButton type="button" icon="pi pi-download" class="p-button-outlined pl-icon-button" aria-label="Export patients" pTooltip="Export patients" (click)="exportPatients()"></button>
         </div>
       </div>
+
+      <ng-container [ngTemplateOutlet]="patientExcel.feedback"></ng-container>
 
       <p-overlayPanel #filterPanel styleClass="patient-filter-panel" [showCloseIcon]="false">
         <div class="filter-panel-content">
           <div class="filter-panel-heading"><h3>Filters</h3><div><button type="button" class="filter-reset" (click)="resetFilters()">Reset</button><button type="button" class="filter-close" aria-label="Close filters" (click)="filterPanel.hide()">×</button></div></div>
-          <div class="filter-section"><label for="patient-status">Status</label><p-dropdown inputId="patient-status" [options]="[{label:'All',value:'All'},{label:'Active',value:'Active'},{label:'Inactive',value:'Inactive'}]" [(ngModel)]="statusFilter" optionLabel="label" optionValue="value" (onChange)="applyFilters()" styleClass="w-full"></p-dropdown></div>
+          <div class="filter-section"><label for="patient-status">Status</label><p-dropdown inputId="patient-status" [options]="[{label:'All',code:'AL'},{label:'Active',code:'AC'},{label:'Inactive',code:'IN'}]" [(ngModel)]="statusFilter" optionLabel="label" optionValue="code" (onChange)="applyFilters()" styleClass="w-full"></p-dropdown></div>
           <div class="filter-section"><span class="filter-label">Gender</span>
             <label class="filter-check"><input type="checkbox" [checked]="selectedGenders.includes('Male')" (change)="toggleValue(selectedGenders, 'Male', $any($event.target).checked)"> Male</label>
             <label class="filter-check"><input type="checkbox" [checked]="selectedGenders.includes('Female')" (change)="toggleValue(selectedGenders, 'Female', $any($event.target).checked)"> Female</label>
@@ -30,11 +36,11 @@
         </div>
       </p-overlayPanel>
 
-      <p-table [value]="visiblePatientList" [loading]="loading" responsiveLayout="scroll" [paginator]="false" styleClass="pl-table">
+      <p-table [value]="patientList" [loading]="loading" responsiveLayout="scroll" [paginator]="false" styleClass="pl-table">
         <ng-template pTemplate="header"><tr><th>Name</th><th>Age/Gender</th><th>Status</th><th>Last Visit</th><th>Condition</th><th>Doctor</th><th class="actions-heading">Actions</th></tr></ng-template>
         <ng-template pTemplate="body" let-p>
           <tr>
-            <td><button type="button" class="patient-name-button" (click)="viewPatient(p)"><img *ngIf="p.profilePhoto || p.photo || p.avatar" [src]="p.profilePhoto || p.photo || p.avatar" alt=""><span *ngIf="!(p.profilePhoto || p.photo || p.avatar)" class="patient-avatar">{{ p.firstName?.charAt(0) }}{{ p.lastName?.charAt(0) }}</span><strong>{{ p.firstName }} {{ p.lastName }}</strong></button></td>
+            <td><a class="patient-name-button" [routerLink]="['/pages/patient']" [queryParams]="{ view: true, id: p._id }"><img *ngIf="p.profilePhoto || p.photo || p.avatar" [src]="p.profilePhoto || p.photo || p.avatar" alt=""><span *ngIf="!(p.profilePhoto || p.photo || p.avatar)" class="patient-avatar">{{ p.firstName?.charAt(0) }}{{ p.lastName?.charAt(0) }}</span><strong>{{ p.firstName }} {{ p.lastName }}</strong></a></td>
             <td>{{ patientAge(p) ?? '—' }} <span *ngIf="patientAge(p) !== null && p.gender">•</span> {{ p.gender || '—' }}</td>
             <td><span class="status-pill" [class.inactive]="(p.status || (p.isActive === false ? 'Inactive' : 'Active')).toLowerCase() === 'inactive'">{{ p.status || (p.isActive === false ? 'Inactive' : 'Active') }}</span></td>
             <td>{{ p.lastVisit || p.lastVisitDate ? (p.lastVisit || p.lastVisitDate | date:'yyyy-MM-dd') : '—' }}</td>
@@ -45,7 +51,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage"><tr><td colspan="7"><div class="empty-state"><i class="pi pi-users"></i><p>No patients found</p><span>Try adjusting your search or filters, or add a new patient.</span></div></td></tr></ng-template>
       </p-table>
-      <app-list-pagination [totalRecords]="filteredPatientList.length" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
+      <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
     </section>
   </div>
 </div>

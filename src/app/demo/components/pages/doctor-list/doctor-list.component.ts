@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
@@ -8,33 +9,22 @@ import { AuthService } from 'src/app/demo/service/auth.service';
   templateUrl: './doctor-list.component.html',
   styleUrls: ['./doctor-list.component.scss']
 })
-export class DoctorListComponent implements OnInit {
+export class DoctorListComponent implements OnInit, OnDestroy {
 
   doctorList: any[] = [];
   filteredDoctorList: any[] = [];
 
   loading = false;
-  isSearchActive = false;
 
   count = 0;
-  hasNextPage = false;
-  nextCursor: string | null = null;
-  pageSize = 20;
   page = 1;
   readonly listPageSize = 10;
 
-  get visibleDoctorList(): any[] {
-    const start = (this.page - 1) * this.listPageSize;
-    return this.filteredDoctorList.slice(start, start + this.listPageSize);
-  }
+  private searchTerm = '';
 
-  changePage(page: number): void {
-    this.page = page;
-    const requiredRecords = page * this.listPageSize;
-    if (requiredRecords > this.filteredDoctorList.length && this.hasNextPage && this.nextCursor && !this.loading) {
-      this.loadDoctorList(this.nextCursor, true);
-    }
-  }
+  get visibleDoctorList(): any[] { return this.filteredDoctorList; }
+
+  changePage(page: number): void { this.loadDoctorList(page); }
 
   constructor(
     private router: Router,
@@ -43,6 +33,12 @@ export class DoctorListComponent implements OnInit {
     private authService: AuthService
   ) {}
 
+  private listRequest?: Subscription;
+
+  ngOnDestroy(): void {
+    this.listRequest?.unsubscribe();
+  }
+
   ngOnInit(): void {
     this.loadDoctorList();
   }
@@ -50,65 +46,29 @@ export class DoctorListComponent implements OnInit {
   // ======================
   // LOAD LIST
   // ======================
-  loadDoctorList(cursor?: string | null, append = false): void {
+  loadDoctorList(page = this.page): void {
+    this.listRequest?.unsubscribe();
     this.loading = true;
-
-    // ✅ No clinicId — server reads it from JWT token
-    this.authService.getDoctorList(cursor ?? undefined, this.pageSize).subscribe({
-
-      next: (res: any) => {
-        const data = res.data || [];
-
-        this.doctorList = append
-          ? [...this.doctorList, ...data]
-          : data;
-
-        this.filteredDoctorList = [...this.doctorList];
-        if (!append) this.page = 1;
-
-        this.count       = res.count || this.doctorList.length;
-        this.hasNextPage = !!res.hasNextPage;
-        this.nextCursor  = res.nextCursor || null;
-
+    this.listRequest = this.authService.getTeamPage('doctors', page, this.listPageSize, this.searchTerm).subscribe({
+      next: response => {
+        const lastPage = Math.max(1, response.totalPages);
+        if (page > lastPage) { this.loadDoctorList(lastPage); return; }
+        this.page = page;
+        this.doctorList = response.data;
+        this.filteredDoctorList = response.data;
+        this.count = response.count;
         this.loading = false;
       },
-
       error: () => {
         this.loading = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load doctor list'
-        });
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load doctor list' });
       }
     });
   }
 
-  loadMore(): void {
-    if (this.hasNextPage && this.nextCursor) {
-      this.loadDoctorList(this.nextCursor, true);
-    }
-  }
-
-  // ======================
-  // SEARCH
-  // ======================
-  onDoctorSearch(event: any): void {
-    this.isSearchActive = !!(event.target as HTMLInputElement).value.trim();
-    this.page = 1;
-    const value = (event.target as HTMLInputElement).value.toLowerCase();
-
-    if (!value) {
-      this.filteredDoctorList = [...this.doctorList];
-      return;
-    }
-
-    this.filteredDoctorList = this.doctorList.filter(d =>
-      d.staffname?.toLowerCase().includes(value) ||
-      d.email?.toLowerCase().includes(value) ||
-      d.phone?.includes(value) ||
-      d.specialization?.toLowerCase().includes(value)
-    );
+  onDoctorSearch(event: Event): void {
+    this.searchTerm = (event.target as HTMLInputElement).value.trim();
+    this.loadDoctorList(1);
   }
 
   // ======================

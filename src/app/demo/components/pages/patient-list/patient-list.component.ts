@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { EMPTY, Subscription, expand, firstValueFrom, of, reduce, switchMap, timer } from 'rxjs';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { OverlayPanel } from 'primeng/overlaypanel';
@@ -9,16 +10,18 @@ import { AuthService } from 'src/app/demo/service/auth.service';
   templateUrl: './patient-list.component.html',
   styleUrls: ['./patient-list.component.scss']
 })
-export class PatientListComponent implements OnInit {
+export class PatientListComponent implements OnInit, OnDestroy {
 
   @ViewChild('filterPanel') filterPanel!: OverlayPanel;
 
   patientList: any[] = [];
-  filteredPatientList: any[] = [];
+  totalRecords = 0;
+  conditions: string[] = [];
+  exportingCsv = false;
 
   loading = false;
   searchTerm = '';
-  statusFilter = 'All';
+  statusFilter = 'AL';
   selectedGenders: string[] = [];
   selectedConditions: string[] = [];
   selectedDoctors: string[] = [];
@@ -28,13 +31,12 @@ export class PatientListComponent implements OnInit {
   doctors: { id: string; name: string }[] = [];
   page = 1;
   readonly pageSize = 10;
+  private patientLoad?: Subscription;
+  private conditionsLoaded = false;
 
-  get visiblePatientList(): any[] {
-    const start = (this.page - 1) * this.pageSize;
-    return this.filteredPatientList.slice(start, start + this.pageSize);
+  changePage(page: number): void {
+    this.loadPatients(page);
   }
-
-  changePage(page: number): void { this.page = page; }
 
   constructor(
     private router: Router,
@@ -46,6 +48,10 @@ export class PatientListComponent implements OnInit {
   ngOnInit(): void {
     this.loadPatients();
     this.loadDoctors();
+  }
+
+  ngOnDestroy(): void {
+    this.patientLoad?.unsubscribe();
   }
 
   private loadDoctors(): void {
@@ -64,45 +70,59 @@ export class PatientListComponent implements OnInit {
   // ====================
   // LOAD
   // ====================
-  loadPatients(): void {
-
+  loadPatients(page = this.page, delay = 0): void {
+    this.patientLoad?.unsubscribe();
     this.loading = true;
-
-    this.api.getPatientList()
-      .subscribe({
-
-        next: (res: any) => {
-
-          this.patientList = res.data || [];
-
-          this.applyFilters();
-
-          this.loading = false;
-        },
-
-        error: () => {
-
-          this.loading = false;
-
-          this.msg.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to load patients'
-          });
+    const filters = this.patientFilters();
+    this.patientLoad = (delay ? timer(delay) : of(0)).pipe(
+      switchMap(() => this.api.getPatientList(page, this.pageSize, {
+        ...filters,
+        ...(!this.conditionsLoaded && { includeConditions: '1' }),
+      })),
+    ).subscribe({
+      next: response => {
+        const lastPage = Math.max(1, response.totalPages);
+        if (page > lastPage) {
+          this.loadPatients(lastPage);
+          return;
         }
-      });
+        this.page = page;
+        this.patientList = response.data ?? [];
+        this.totalRecords = response.count ?? this.patientList.length;
+        if (Array.isArray(response.conditions)) {
+          this.conditions = response.conditions;
+          this.conditionsLoaded = true;
+        }
+        this.loading = false;
+      },
+      error: () => {
+        this.loading = false;
+        this.msg.add({ severity: 'error', summary: 'Error', detail: 'Failed to load patients' });
+      },
+    });
   }
 
-  // ====================
-  // SEARCH
-  // ====================
-  onSearch(e: any): void {
-    this.searchTerm = (e.target.value || '').toLowerCase().trim();
-    this.applyFilters();
+  refreshPatients(): void {
+    this.conditionsLoaded = false;
+    this.loadPatients();
   }
 
-  get conditions(): string[] {
-    return [...new Set(this.patientList.flatMap(p => this.patientConditions(p)))].sort((a, b) => a.localeCompare(b));
+  onSearch(event: Event): void {
+    this.searchTerm = (event.target as HTMLInputElement).value.trim();
+    this.loadPatients(1, 250);
+  }
+
+  private patientFilters(): Record<string, string | number | string[]> {
+    const doctorNames = this.doctors.filter(doctor => this.selectedDoctors.includes(doctor.id)).map(doctor => doctor.name);
+    return {
+      status: this.statusFilter,
+      ...(this.searchTerm && { search: this.searchTerm }),
+      ...(this.selectedGenders.length && { gender: this.selectedGenders }),
+      ...(this.selectedConditions.length && { condition: this.selectedConditions }),
+      ...(this.selectedDoctors.length && { doctorId: this.selectedDoctors, doctorName: doctorNames }),
+      ...(this.minAge > 0 && { minAge: this.minAge }),
+      ...(this.maxAge < this.ageBounds && { maxAge: this.maxAge }),
+    };
   }
 
   patientConditions(patient: any): string[] {
@@ -135,7 +155,7 @@ export class PatientListComponent implements OnInit {
   }
 
   resetFilters(): void {
-    this.statusFilter = 'All';
+    this.statusFilter = 'AL';
     this.selectedGenders = [];
     this.selectedConditions = [];
     this.selectedDoctors = [];
@@ -145,42 +165,39 @@ export class PatientListComponent implements OnInit {
   }
 
   applyFilters(): void {
-    this.page = 1;
-    this.filteredPatientList = this.patientList.filter(patient => {
-      const name = `${patient.firstName || ''} ${patient.middleName || ''} ${patient.lastName || ''}`.toLowerCase();
-      const searchMatch = !this.searchTerm || name.includes(this.searchTerm) || String(patient.phone || '').includes(this.searchTerm) || String(patient.email || '').toLowerCase().includes(this.searchTerm);
-      const status = String(patient.status || (patient.isActive === false ? 'Inactive' : 'Active')).toLowerCase();
-      const statusMatch = this.statusFilter === 'All' || status === this.statusFilter.toLowerCase();
-      const gender = String(patient.gender || '').toLowerCase();
-      const genderMatch = !this.selectedGenders.length || this.selectedGenders.some(item => item.toLowerCase() === gender);
-      const age = this.patientAge(patient);
-      const ageMatch = age === null || (age >= this.minAge && age <= this.maxAge);
-      const conditions = this.patientConditions(patient);
-      const conditionMatch = !this.selectedConditions.length || this.selectedConditions.some(item => conditions.some(condition => condition.toLowerCase() === item.toLowerCase()));
-      const doctorValue = patient.doctor || patient.primaryDoctor || patient.generalPractitioner || patient.doctorName;
-      const doctorId = String(typeof doctorValue === 'object' ? doctorValue?._id || doctorValue?.id || '' : patient.doctorId || patient.primaryDoctorId || '');
-      const doctor = this.displayName(doctorValue).toLowerCase();
-      const doctorMatch = !this.selectedDoctors.length || this.selectedDoctors.some(id => {
-        const option = this.doctors.find(item => item.id === id);
-        return doctorId === id || (!!option && doctor === option.name.toLowerCase());
-      });
-      return searchMatch && statusMatch && genderMatch && ageMatch && conditionMatch && doctorMatch;
-    });
+    this.loadPatients(1);
   }
 
-  exportPatients(): void {
-    const columns = ['Name', 'Age', 'Gender', 'Status', 'Last Visit', 'Condition', 'Doctor'];
-    const rows = this.filteredPatientList.map(p => [
-      `${p.firstName || ''} ${p.lastName || ''}`.trim(), this.patientAge(p) ?? '', p.gender || '',
-      p.status || (p.isActive === false ? 'Inactive' : 'Active'), p.lastVisit || p.lastVisitDate || '',
-      this.patientConditions(p).join('; '), this.displayName(p.doctor || p.primaryDoctor || p.generalPractitioner || p.doctorName)
-    ]);
-    const csv = [columns, ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    link.download = 'patients.csv';
-    link.click();
-    URL.revokeObjectURL(link.href);
+  async exportPatients(): Promise<void> {
+    this.exportingCsv = true;
+    const filters = this.patientFilters();
+    try {
+      const records = await firstValueFrom(this.api.getPatientList(1, 100, filters).pipe(
+        expand(response => response.page < response.totalPages
+          ? this.api.getPatientList(response.page + 1, 100, filters)
+          : EMPTY),
+        reduce((patients: any[], response) => {
+          patients.push(...(response.data ?? []));
+          return patients;
+        }, []),
+      ));
+      const columns = ['Name', 'Age', 'Gender', 'Status', 'Last Visit', 'Condition', 'Doctor'];
+      const rows = records.map(p => [
+        `${p.firstName || ''} ${p.lastName || ''}`.trim(), this.patientAge(p) ?? '', p.gender || '',
+        p.status || (p.isActive === false ? 'Inactive' : 'Active'), p.lastVisit || p.lastVisitDate || '',
+        this.patientConditions(p).join('; '), this.displayName(p.doctor || p.primaryDoctor || p.generalPractitioner || p.doctorName)
+      ]);
+      const csv = [columns, ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      link.download = 'patients.csv';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch {
+      this.msg.add({ severity: 'error', summary: 'Export failed', detail: 'Could not export patients.' });
+    } finally {
+      this.exportingCsv = false;
+    }
   }
 
   // ====================
@@ -229,7 +246,7 @@ export class PatientListComponent implements OnInit {
                 detail: 'Patient deleted'
               });
 
-              this.loadPatients();
+              this.refreshPatients();
             },
 
             error: () => {

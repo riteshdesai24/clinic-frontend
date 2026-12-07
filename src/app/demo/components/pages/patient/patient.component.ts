@@ -47,37 +47,37 @@ export class PatientComponent implements OnInit, OnDestroy {
 
   // ---------- Personal Info ----------
   titles = [
-    { label: 'Mr', value: 'MR' },
-    { label: 'Mrs', value: 'MRS' },
-    { label: 'Ms', value: 'MS' },
-    { label: 'Dr', value: 'DR' },
-    { label: 'Master', value: 'MASTER' }
+    { label: 'Mr', code: 'MR' },
+    { label: 'Mrs', code: 'M2' },
+    { label: 'Ms', code: 'M3' },
+    { label: 'Dr', code: 'DR' },
+    { label: 'Master', code: 'MT' }
   ];
 
   genders = [
-    { label: 'Male', value: 'MALE' },
-    { label: 'Female', value: 'FEMALE' },
-    { label: 'Transgender', value: 'TRANSGENDER' },
-    { label: 'Unknown', value: 'UNKNOWN' }
+    { label: 'Male', code: 'MA' },
+    { label: 'Female', code: 'FE' },
+    { label: 'Transgender', code: 'TR' },
+    { label: 'Unknown', code: 'UN' }
   ];
 
   maritalStatuses = [
-    { label: 'Single', value: 'SINGLE' },
-    { label: 'Married', value: 'MARRIED' },
-    { label: 'Divorced', value: 'DIVORCED' },
-    { label: 'Widowed', value: 'WIDOWED' }
+    { label: 'Single', code: 'SI' },
+    { label: 'Married', code: 'MA' },
+    { label: 'Divorced', code: 'DI' },
+    { label: 'Widowed', code: 'WI' }
   ];
 
   // ---------- Address / Contact ----------
   countries = [
-    { label: 'India', value: 'IN' },
-    { label: 'United States', value: 'US' },
-    { label: 'United Kingdom', value: 'UK' }
+    { label: 'India', code: 'IN' },
+    { label: 'United States', code: 'US' },
+    { label: 'United Kingdom', code: 'UK' }
   ];
 
   // ---------- Medical ----------
-  medicalConditionOptions: { label: string; value: string }[] = [];
-  dentalConditionOptions: { label: string; value: string }[] = [];
+  medicalConditionOptions: { label: string; code: string; value: string }[] = [];
+  dentalConditionOptions: { label: string; code: string; value: string }[] = [];
   private savedMedicalConditions: string[] = [];
   private savedDentalConditions: string[] = [];
 
@@ -87,44 +87,44 @@ export class PatientComponent implements OnInit, OnDestroy {
 
   // ---------- Demographics ----------
   languages = [
-    { label: 'English', value: 'ENGLISH' },
-    { label: 'Hindi', value: 'HINDI' },
-    { label: 'Marathi', value: 'MARATHI' }
+    { label: 'English', code: 'EN' },
+    { label: 'Hindi', code: 'HI' },
+    { label: 'Marathi', code: 'MR' }
   ];
 
   religions = [
-    { label: 'Unknown', value: 'UNKNOWN' },
-    { label: 'Hindu', value: 'HINDU' },
-    { label: 'Muslim', value: 'MUSLIM' },
-    { label: 'Christian', value: 'CHRISTIAN' },
-    { label: 'Sikh', value: 'SIKH' },
-    { label: 'Other', value: 'OTHER' }
+    { label: 'Unknown', code: 'UN' },
+    { label: 'Hindu', code: 'HI' },
+    { label: 'Muslim', code: 'MU' },
+    { label: 'Christian', code: 'CH' },
+    { label: 'Sikh', code: 'SI' },
+    { label: 'Other', code: 'OT' }
   ];
 
   occupations = [
-    { label: 'Unknown', value: 'UNKNOWN' },
-    { label: 'Student', value: 'STUDENT' },
-    { label: 'Employed', value: 'EMPLOYED' },
-    { label: 'Self-Employed', value: 'SELF_EMPLOYED' },
-    { label: 'Retired', value: 'RETIRED' }
+    { label: 'Unknown', code: 'UN' },
+    { label: 'Student', code: 'ST' },
+    { label: 'Employed', code: 'EM' },
+    { label: 'Self-Employed', code: 'SE' },
+    { label: 'Retired', code: 'RE' }
   ];
 
   bloodGroups = [
-    { label: 'A+', value: 'A_POS' },
-    { label: 'A-', value: 'A_NEG' },
-    { label: 'B+', value: 'B_POS' },
-    { label: 'B-', value: 'B_NEG' },
-    { label: 'AB+', value: 'AB_POS' },
-    { label: 'AB-', value: 'AB_NEG' },
-    { label: 'O+', value: 'O_POS' },
-    { label: 'O-', value: 'O_NEG' }
+    { label: 'A+', code: 'A+' },
+    { label: 'A-', code: 'A-' },
+    { label: 'B+', code: 'B+' },
+    { label: 'B-', code: 'B-' },
+    { label: 'AB+', code: 'C+' },
+    { label: 'AB-', code: 'C-' },
+    { label: 'O+', code: 'O+' },
+    { label: 'O-', code: 'O-' }
   ];
 
   discProfiles = [
-    { label: 'Dominance', value: 'D' },
-    { label: 'Influence', value: 'I' },
-    { label: 'Steadiness', value: 'S' },
-    { label: 'Conscientiousness', value: 'C' }
+    { label: 'Dominance', code: 'D' },
+    { label: 'Influence', code: 'I' },
+    { label: 'Steadiness', code: 'S' },
+    { label: 'Conscientiousness', code: 'C' }
   ];
 
   routeItems: MenuItem[] = [];
@@ -138,6 +138,18 @@ export class PatientComponent implements OnInit, OnDestroy {
     [],
     []
   ];
+
+  private normalizeOptionCode(value: any): any {
+    if (typeof value !== 'string') return value;
+    const legacyCodes: Record<string, string> = {
+      MRS: 'M2', MS: 'M3', MASTER: 'MT', MALE: 'MA', FEMALE: 'FE', TRANSGENDER: 'TR', UNKNOWN: 'UN',
+      SINGLE: 'SI', MARRIED: 'MA', DIVORCED: 'DI', WIDOWED: 'WI', ENGLISH: 'EN', HINDI: 'HI', MARATHI: 'MR',
+      HINDU: 'HI', MUSLIM: 'MU', CHRISTIAN: 'CH', SIKH: 'SI', STUDENT: 'ST', EMPLOYED: 'EM',
+      SELF_EMPLOYED: 'SE', RETIRED: 'RE', A_POS: 'A+', A_NEG: 'A-', B_POS: 'B+', B_NEG: 'B-',
+      AB_POS: 'C+', AB_NEG: 'C-', O_POS: 'O+', O_NEG: 'O-', PHONE: 'PH', EMAIL: 'EM', SMS: 'SM'
+    };
+    return legacyCodes[value] || value;
+  }
 
   constructor(
     private fb: FormBuilder,
@@ -309,8 +321,8 @@ export class PatientComponent implements OnInit, OnDestroy {
     this.api.getConditionList(type).subscribe({
       next: (response: any) => {
         const options = (response?.data || [])
-          .filter((condition: any) => condition.status === 'ACTIVE')
-          .map((condition: any) => ({ label: condition.name, value: condition.name }));
+          .filter((condition: any) => condition.status === 'AC' || condition.status === 'ACTIVE')
+          .map((condition: any) => ({ label: condition.name, code: type === 'MEDICAL' ? 'MC' : 'DC', value: condition.name }));
         if (type === 'MEDICAL') {
           this.medicalConditionOptions = options;
           this.includeExistingConditions(type, this.savedMedicalConditions);
@@ -332,7 +344,7 @@ export class PatientComponent implements OnInit, OnDestroy {
     const options = type === 'MEDICAL' ? this.medicalConditionOptions : this.dentalConditionOptions;
     const extras = values
       .filter(value => !options.some(option => option.value === value))
-      .map(value => ({ label: value.replace(/_/g, ' '), value }));
+      .map(value => ({ label: value.replace(/_/g, ' '), code: type === 'MEDICAL' ? 'MC' : 'DC', value }));
     if (type === 'MEDICAL') this.medicalConditionOptions = [...options, ...extras];
     else this.dentalConditionOptions = [...options, ...extras];
   }
@@ -684,7 +696,7 @@ export class PatientComponent implements OnInit, OnDestroy {
           this.includeExistingConditions('MEDICAL', medicalConditions);
           this.includeExistingConditions('DENTAL', dentalConditions);
           this.patientForm.patchValue({
-            title:              p.title,
+            title:              this.normalizeOptionCode(p.title),
             firstName:          p.firstName,
             middleName:         p.middleName,
             lastName:           p.lastName,
@@ -693,8 +705,8 @@ export class PatientComponent implements OnInit, OnDestroy {
             email:              p.email,
             dob:                p.dob ? new Date(p.dob) : null,
             age:                p.age,
-            gender:             p.gender,
-            maritalStatus:      p.maritalStatus,
+            gender:             this.normalizeOptionCode(p.gender),
+            maritalStatus:      this.normalizeOptionCode(p.maritalStatus),
 
             whatsappNumber:     p.whatsappNumber,
             otherMobile:        p.otherMobile,
@@ -706,6 +718,7 @@ export class PatientComponent implements OnInit, OnDestroy {
             spouseName:             p.spouseName,
             spouseContactNumber:    p.spouseContactNumber,
             generalPractitioner:    p.generalPractitioner,
+            preferredContactMethod: this.normalizeOptionCode(p.preferredContactMethod),
 
             address1:         p.address1,
             address2:         p.address2,
@@ -730,12 +743,12 @@ export class PatientComponent implements OnInit, OnDestroy {
             insurancePolicy:     p.insurancePolicy,
             insuranceIdNumber:   p.insuranceIdNumber,
 
-            language:    p.language,
-            religion:    p.religion,
-            occupation:  p.occupation,
+            language:    this.normalizeOptionCode(p.language),
+            religion:    this.normalizeOptionCode(p.religion),
+            occupation:  this.normalizeOptionCode(p.occupation),
             ethnicGroup: p.ethnicGroup,
             race:        p.race,
-            bloodGroup:  p.bloodGroup,
+            bloodGroup:  this.normalizeOptionCode(p.bloodGroup),
             discProfile: p.discProfile
           });
         }

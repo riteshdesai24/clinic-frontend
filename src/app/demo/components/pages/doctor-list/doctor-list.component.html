@@ -10,7 +10,7 @@
           </div>
           <div>
             <h5 class="pl-title">Doctor List</h5>
-            <p class="pl-sub">{{ filteredDoctorList.length }} doctors found</p>
+            <p class="pl-sub">{{ filteredDoctorList.length }} {{ filteredDoctorList.length === 1 ? 'doctor' : 'doctors' }} found</p>
           </div>
         </div>
         <button
@@ -32,7 +32,11 @@
             (input)="onDoctorSearch($event)"
             placeholder="Search by name, phone or email..." />
         </span>
+        <app-list-excel #doctorExcel class="compact-excel" kind="doctors" [compact]="true"
+          (recordsImported)="loadDoctorList()"></app-list-excel>
       </div>
+
+      <ng-container [ngTemplateOutlet]="doctorExcel.feedback"></ng-container>
 
       <!-- Table -->
       <p-table
@@ -124,7 +128,7 @@
         </ng-template>
 
       </p-table>
-      <app-list-pagination [totalRecords]="!isSearchActive && filteredDoctorList.length < count && !loading ? count : filteredDoctorList.length" [currentPage]="page" [rows]="listPageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
+      <app-list-pagination [totalRecords]="count" [currentPage]="page" [rows]="listPageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
     </div>
   </div>
 

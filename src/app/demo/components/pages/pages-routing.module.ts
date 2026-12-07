@@ -132,17 +132,17 @@ import { RouterModule } from '@angular/router';
                     ),
             },
             {
+                path: 'treatment-categories',
+                loadComponent: () =>
+                    import('./treatment-categories/treatment-categories.component').then(
+                        (m) => m.TreatmentCategoriesComponent,
+                    ),
+            },
+            {
                 path: 'treatment-list',
                 loadChildren: () =>
                     import('./treatment-list/treatment-list.module').then(
                         (m) => m.TreatmentListModule,
-                    ),
-            },
-            {
-                path: 'condition',
-                loadChildren: () =>
-                    import('./condition/condition.module').then(
-                        (m) => m.ConditionModule,
                     ),
             },
             {
@@ -157,20 +157,6 @@ import { RouterModule } from '@angular/router';
                 loadChildren: () =>
                     import('./profile/profile.module').then(
                         (m) => m.ProfileModule,
-                    ),
-            },
-            {
-                path: 'medical-condition-list',
-                loadChildren: () =>
-                    import('./condition-list/condition-list.module').then(
-                        (m) => m.ConditionListModule,
-                    ),
-            },
-            {
-                path: 'dental-condition-list',
-                loadChildren: () =>
-                    import('./condition-list/condition-list.module').then(
-                        (m) => m.ConditionListModule,
                     ),
             },
             // FALLBACK

@@ -54,7 +54,7 @@ export class AppMenuComponent implements OnInit {
 
     buildMenu() {
         const role = String(this.user.role || '').toUpperCase();
-        if (role === 'DOCTOR') {
+        if (role === 'DOCTOR' || role === 'DR') {
             this.model = [
                 {
                     label: 'Menus',
@@ -85,7 +85,7 @@ export class AppMenuComponent implements OnInit {
             return;
         }
 
-        if (role === 'STAFF') {
+        if (role === 'STAFF' || role === 'ST') {
             this.model = [
                 {
                     label: 'Menus',
@@ -170,8 +170,8 @@ export class AppMenuComponent implements OnInit {
                         routerLink: ['/pages/invoice-list'],
                     },
                     ...(this.user.role === 'ADMIN' ||
-                    this.user.role === 'STAFF' ||
-                    this.user.role === 'DOCTOR'
+                    this.user.role === 'STAFF' || this.user.role === 'ST' ||
+                    this.user.role === 'DOCTOR' || this.user.role === 'DR'
                         ? [
                               {
                                   label: 'Attendance',
@@ -180,36 +180,24 @@ export class AppMenuComponent implements OnInit {
                               },
                           ]
                         : []),
-                ],
-            },
-            {
-                label: 'Masters',
-                icon: 'pi pi-fw pi-briefcase',
-                items: [
                     {
-                        label: 'Insurance',
-                        icon: 'pi pi-fw pi-shield',
-                        routerLink: ['/pages/insurance-list'],
-                    },
-
-                    {
-                        label: 'Medical Conditions',
-                        icon: 'pi pi-fw pi-pencil',
-                        routerLink: ['/pages/medical-condition-list'],
-                    },
-                    {
-                        label: 'Dental Conditions',
-                        icon: 'pi pi-fw pi-circle-off',
+                        label: 'Masters',
+                        icon: 'pi pi-fw pi-briefcase',
                         items: [
                             {
-                                label: 'Conditions',
-                                icon: 'pi pi-fw pi-sign-in',
-                                routerLink: ['/pages/dental-condition-list'],
+                                label: 'Insurance',
+                                icon: 'pi pi-fw pi-shield',
+                                routerLink: ['/pages/insurance-list'],
                             },
                             {
                                 label: 'Treatments',
                                 icon: 'pi pi-fw pi-times-circle',
                                 routerLink: ['/pages/treatment-list'],
+                            },
+                            {
+                                label: 'Treatment Categories',
+                                icon: 'pi pi-fw pi-tags',
+                                routerLink: ['/pages/treatment-categories'],
                             },
                         ],
                     },

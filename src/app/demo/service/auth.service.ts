@@ -1,7 +1,18 @@
+import { encodeProfileRequest } from './profile-request-codes';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
+
+export interface TreatmentCategory {
+  _id: string;
+  name: string;
+  codeType: 'HS' | 'SA';
+  code: string;
+  color: string;
+  setAppointmentDuration: boolean;
+  durationMinutes: number | null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -10,18 +21,25 @@ export class AuthService {
 
   // ================= AUTH =================
 
-  login(email: string, password: string): Observable<any> {
+  login(identifier: string, password: string): Observable<any> {
+    const loginId = identifier.trim();
+    const credential = loginId.includes('@') ? { email: loginId } : { phone: loginId };
     return this.http.post(
       `${environment.apiUrl}/api/auth/login`,
-      { email, password }
+      { ...credential, password }
     );
   }
 
-  register(email: string, phone: string, password: string, clinicName: string): Observable<any> {
-    return this.http.post(
-      `${environment.apiUrl}/api/auth/register`,
-      { email, phone, password, clinicName }
-    );
+  registerAdmin(data: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    clinicName: string;
+    password: string;
+    confirmPassword: string;
+  }): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/api/admin/register`, data);
   }
 
   forgotPassword(email: string): Observable<any> {
@@ -44,6 +62,18 @@ export class AuthService {
 
   getCurrentProfile(): Observable<any> {
     return this.http.get(`${environment.apiUrl}/api/profile`);
+  }
+
+  getCurrentAdminProfile(): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/api/admin/profile`);
+  }
+
+  getAdminProfile(adminId: string): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/api/admin/${encodeURIComponent(adminId)}`);
+  }
+
+  updateAdminProfile(adminId: string, data: Record<string, unknown> | FormData): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/api/admin/${encodeURIComponent(adminId)}`, encodeProfileRequest(data));
   }
 
   updateCurrentProfile(data: Record<string, string>): Observable<any> {
@@ -83,7 +113,7 @@ export class AuthService {
   createStaff(data: any): Observable<any> {
     return this.http.post(
       `${environment.apiUrl}/api/staff`,
-      data
+      encodeProfileRequest(data)
     );
   }
 
@@ -109,7 +139,7 @@ export class AuthService {
   updateStaff(id: string, data: any): Observable<any> {
     return this.http.put(
       `${environment.apiUrl}/api/staff/${id}`,
-      data
+      encodeProfileRequest(data)
     );
   }
 
@@ -124,7 +154,38 @@ export class AuthService {
   createDoctor(data: any): Observable<any> {
     return this.http.post(
       `${environment.apiUrl}/api/doctors`,
-      data
+      encodeProfileRequest(data)
+    );
+  }
+
+  downloadPatientImportTemplate() {
+    return this.http.get(`${environment.apiUrl}/api/patients/import/template`, { responseType: 'blob' });
+  }
+
+  previewPatientWorkbook(file: File) {
+    const data = new FormData();
+    data.append('file', file);
+    return this.http.post<{ ready: number; errors: { row: number; message: string }[] }>(
+      `${environment.apiUrl}/api/patients/import/preview`, data
+    );
+  }
+
+  exportListingExcel(resource: 'patients' | 'doctors') {
+    return this.http.get(`${environment.apiUrl}/api/${resource}/export`, { responseType: 'blob' });
+  }
+
+  importListingExcel(resource: 'patients' | 'doctors', file: File) {
+    const data = new FormData();
+    data.append('file', file);
+    return this.http.post<{ created: number; skipped: number; errors: { row: number; message: string }[] }>(
+      `${environment.apiUrl}/api/${resource}/import`, data
+    );
+  }
+
+  getTeamPage(resource: 'staff' | 'doctors', page: number, limit: number, search: string) {
+    const params = { page, limit, search, ...(resource === 'staff' && { role: 'STAFF' }) };
+    return this.http.get<{ data: any[]; count: number; totalPages: number }>(
+      `${environment.apiUrl}/api/${resource}`, { params }
     );
   }
 
@@ -139,6 +200,34 @@ export class AuthService {
 
   getDoctorAutocomplete(query = ''): Observable<any> {
     return this.http.get(`${environment.apiUrl}/api/doctors/autocomplete`, { params: { search: query } });
+  }
+
+  downloadTreatmentImportTemplate(categories: boolean, exportData = false) {
+    const resource = categories ? 'treatmentmaster/categories' : 'treatmentmaster';
+    const path = exportData ? 'export' : 'import/template';
+    return this.http.get(`${environment.apiUrl}/api/${resource}/${path}`, { responseType: 'blob' });
+  }
+
+  importTreatmentWorkbook(categories: boolean, file: File) {
+    const resource = categories ? 'treatmentmaster/categories' : 'treatmentmaster';
+    const data = new FormData();
+    data.append('file', file);
+    return this.http.post<{ created: number; skipped: number; errors: { row: number; message: string }[] }>(
+      `${environment.apiUrl}/api/${resource}/import`, data
+    );
+  }
+
+  getTreatmentCategories(params: Record<string, number> = {}) {
+    return this.http.get<{ data: TreatmentCategory[]; count?: number; totalPages?: number }>(
+      `${environment.apiUrl}/api/treatmentmaster/categories`, { params }
+    );
+  }
+
+  saveTreatmentCategory(fields: Omit<TreatmentCategory, '_id'>, id?: string): Observable<{ data: TreatmentCategory }> {
+    const url = `${environment.apiUrl}/api/treatmentmaster/categories`;
+    return id
+      ? this.http.put<{ data: TreatmentCategory }>(`${url}/${encodeURIComponent(id)}`, fields)
+      : this.http.post<{ data: TreatmentCategory }>(url, fields);
   }
 
   getTreatmentList(params: Record<string, string | number> = {}): Observable<any> {
@@ -170,7 +259,7 @@ export class AuthService {
   updateDoctor(id: string, data: any): Observable<any> {
     return this.http.put(
       `${environment.apiUrl}/api/doctors/${id}`,
-      data
+      encodeProfileRequest(data)
     );
   }
 
@@ -189,9 +278,10 @@ export class AuthService {
     );
   }
 
-  getPatientList(): Observable<any> {
+  getPatientList(page?: number, limit = 10, filters: Record<string, string | number | string[]> = {}): Observable<any> {
     return this.http.get(
-      `${environment.apiUrl}/api/patients`
+      `${environment.apiUrl}/api/patients`,
+      page === undefined ? {} : { params: { ...filters, page, limit } }
     );
   }
 
@@ -421,10 +511,8 @@ export class AuthService {
     );
   }
 
-  getInsuranceList(): Observable<any> {
-    return this.http.get(
-      `${environment.apiUrl}/api/insurances`
-    );
+  getInsuranceList(params: Record<string, string | number> = {}): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/api/insurances`, { params });
   }
 
   importInsurances(file: File): Observable<any> {
@@ -454,25 +542,8 @@ export class AuthService {
 
   // ================= CONDITIONS =================
 
-  createCondition(data: any): Observable<any> {
-    return this.http.post(`${environment.apiUrl}/api/conditions`, data);
-  }
-
-  getConditionList(type?: 'MEDICAL' | 'DENTAL'): Observable<any> {
-    const params = type ? `?type=${type}` : '';
-    return this.http.get(`${environment.apiUrl}/api/conditions${params}`);
-  }
-
-  getConditionDetails(id: string): Observable<any> {
-    return this.http.get(`${environment.apiUrl}/api/conditions/${id}`);
-  }
-
-  updateCondition(id: string, data: any): Observable<any> {
-    return this.http.put(`${environment.apiUrl}/api/conditions/${id}`, data);
-  }
-
-  deleteCondition(id: string): Observable<any> {
-    return this.http.delete(`${environment.apiUrl}/api/conditions/${id}`);
+  getConditionList(type?: 'MEDICAL' | 'DENTAL', params: Record<string, string | number> = {}): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/api/conditions`, { params: { ...params, ...(type && { type }) } });
   }
 
 }

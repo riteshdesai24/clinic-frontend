@@ -45,3 +45,60 @@
 .full-btn {
   margin-top: 0 !important;
 }
+
+.register-spacer {
+  height: 1rem;
+}
+
+@media (max-height: 800px) {
+  :host ::ng-deep .p-password input {
+    height: 38px !important;
+  }
+
+  .register-spacer {
+    height: .4rem;
+  }
+
+  .register-row {
+    margin-top: .65rem;
+    margin-bottom: .55rem;
+  }
+}
+
+@media (max-height: 680px) {
+  .auth-left {
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+  }
+
+  .brand {
+    margin-bottom: .45rem;
+  }
+
+  .form-sub {
+    margin-bottom: .5rem;
+  }
+
+  .field {
+    margin-bottom: .4rem;
+  }
+
+  .full-input,
+  :host ::ng-deep .p-password input {
+    height: 34px !important;
+  }
+
+  .full-btn {
+    height: 36px;
+    margin-bottom: .4rem;
+  }
+
+  .register-spacer {
+    height: .2rem;
+  }
+
+  .register-row {
+    margin-top: .4rem;
+    margin-bottom: .35rem;
+  }
+}
