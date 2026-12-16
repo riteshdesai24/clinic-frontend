@@ -1,6 +1,5 @@
 @use '../login/login.component';
 
-/* Register-only additions */
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -18,10 +17,10 @@
 :host ::ng-deep .p-password input {
   width: 100%;
   height: 42px;
-  border-radius: 10px !important;
-  border: 1px solid #e5e7eb !important;
-  background: #f9fafb !important;
-  font-size: 0.875rem !important;
+  border-radius: 10px;
+  border: 1px solid var(--pastel-border-strong, #c4d2e7);
+  background: var(--pastel-surface, #fff);
+  font-size: 0.875rem;
 }
 
 @media (max-width: 768px) {
@@ -32,9 +31,8 @@
   .field-full { grid-column: span 1; }
 }
 
-/* ── Fixes ── */
 .register-row {
-  margin-top: 1.75rem;
+  margin-top: 1.5rem;
   margin-bottom: 1rem;
 }
 
@@ -43,16 +41,16 @@
 }
 
 .full-btn {
-  margin-top: 0 !important;
+  margin-top: 0;
 }
 
 .register-spacer {
   height: 1rem;
 }
 
-@media (max-height: 800px) {
+@media (max-height: 800px) and (min-width: 769px) {
   :host ::ng-deep .p-password input {
-    height: 38px !important;
+    height: 38px;
   }
 
   .register-spacer {
@@ -65,7 +63,7 @@
   }
 }
 
-@media (max-height: 680px) {
+@media (max-height: 680px) and (min-width: 769px) {
   .auth-left {
     padding-top: .65rem;
     padding-bottom: .65rem;
@@ -85,7 +83,7 @@
 
   .full-input,
   :host ::ng-deep .p-password input {
-    height: 34px !important;
+    height: 34px;
   }
 
   .full-btn {

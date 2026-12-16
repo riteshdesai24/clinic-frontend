@@ -120,8 +120,9 @@ export class LayoutService {
 
     changeTheme() {
         const config = this.config();
-        const themeLink = <HTMLLinkElement>document.getElementById('theme-css');
-        const themeLinkHref = themeLink.getAttribute('href')!;
+        const themeLink = document.getElementById('theme-css') as HTMLLinkElement | null;
+        const themeLinkHref = themeLink?.getAttribute('href');
+        if (!themeLinkHref) return;
         const newHref = themeLinkHref
             .split('/')
             .map((el) =>
@@ -137,7 +138,8 @@ export class LayoutService {
     }
     replaceThemeLink(href: string) {
         const id = 'theme-css';
-        let themeLink = <HTMLLinkElement>document.getElementById(id);
+        const themeLink = document.getElementById(id) as HTMLLinkElement | null;
+        if (!themeLink?.parentNode) return;
         const cloneLinkElement = <HTMLLinkElement>themeLink.cloneNode(true);
 
         cloneLinkElement.setAttribute('href', href);

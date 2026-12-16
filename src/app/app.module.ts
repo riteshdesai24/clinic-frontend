@@ -1,7 +1,7 @@
 import { BrowserModule } from '@angular/platform-browser';
 import { provideZoneChangeDetection } from '@angular/core';
 import { providePrimeNG } from 'primeng/config';
-import Aura from '@primeuix/themes/aura';
+import { PastelClinicPreset } from './core/pastel-theme';
 import { NgModule } from '@angular/core';
 import { HashLocationStrategy, LocationStrategy } from '@angular/common';
 import { provideHttpClient, withInterceptorsFromDi, HTTP_INTERCEPTORS } from '@angular/common/http';
@@ -28,7 +28,7 @@ import { ToastModule } from 'primeng/toast';
         provideHttpClient(withInterceptorsFromDi()),
         providePrimeNG({
             license: document.querySelector<HTMLMetaElement>('meta[name="primeui-license"]')?.content,
-            ripple: true, theme: { preset: Aura, options: { darkModeSelector: '.clinic-dark' } }
+            ripple: true, theme: { preset: PastelClinicPreset, options: { darkModeSelector: '.clinic-dark' } }
         }),
         MessageService
     ],

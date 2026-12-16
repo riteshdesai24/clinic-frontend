@@ -688,8 +688,8 @@ export class DashboardComponent implements OnInit {
       datasets: [{
         label: 'Income',
         data: this.monthlyIncome,
-        backgroundColor: '#60a5fa',
-        hoverBackgroundColor: '#2563eb',
+        backgroundColor: '#a8cdfd',
+        hoverBackgroundColor: '#7cb0fa',
         borderRadius: 6,
         maxBarThickness: 36
       }]
@@ -698,23 +698,23 @@ export class DashboardComponent implements OnInit {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { grid: { display: false } },
-        y: { beginAtZero: true, ticks: { callback: (value: number) => `₹${Number(value).toLocaleString('en-IN')}` } }
+        x: { grid: { display: false }, ticks: { color: '#475569' } },
+        y: { beginAtZero: true, grid: { color: '#dce5f2' }, ticks: { color: '#475569', callback: (value: number) => `₹${Number(value).toLocaleString('en-IN')}` } }
       }
     };
     this.appointmentStatusChart = {
       labels: ['Completed', 'Confirmed', 'Pending', 'Cancelled'],
       datasets: [{
         data: [0, 0, 0, 0],
-        backgroundColor: ['#168bff', '#00bfa5', '#ffb81c', '#ff7547'],
-        hoverBackgroundColor: ['#0878e8', '#00a98f', '#eda900', '#ed6034'],
-        borderColor: '#fff',
+        backgroundColor: ['#a7e2c7', '#a8cdfd', '#fde68a', '#fecdd3'],
+        hoverBackgroundColor: ['#7fd4b0', '#7cb0fa', '#fbd565', '#fba9b4'],
+        borderColor: '#ffffff',
         borderWidth: 2
       }]
     };
     this.appointmentStatusChartOptions = {
       maintainAspectRatio: false,
-      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } } }
+      plugins: { legend: { position: 'bottom', labels: { color: '#1e293b', usePointStyle: true, boxWidth: 8, padding: 16 } } }
     };
   }
 

@@ -36,7 +36,8 @@ import { AuthService } from 'src/app/demo/service/auth.service';
   `,
   styles: [`
     .excel-toolbar, .excel-review { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
-    .excel-toolbar button { width: 40px; height: 40px; padding: 0; }
+    .excel-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 0; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: var(--pastel-radius-sm, 8px); }
+    .excel-toolbar button .p-button-icon { margin: 0; }
     .excel-feedback { margin-bottom: 1rem; padding: .75rem; border: 1px solid var(--surface-border); border-radius: 8px; background: var(--surface-ground); }
     .excel-feedback p { margin: .35rem 0; }
   `]

@@ -1,3 +1,6 @@
+@use './variables' as *;
+@use './mixins' as *;
+
 .layout-sidebar {
     position: fixed;
     width: 300px;
@@ -90,7 +93,7 @@
                 background-color: var(--surface-hover);
             }
 
-            &:focus {
+            &:focus-visible {
                 @include focused-inset();
             }
         }

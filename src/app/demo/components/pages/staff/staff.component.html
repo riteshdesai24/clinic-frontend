@@ -38,7 +38,7 @@
           <div class="pf-field"><label>First Name <span class="req">*</span></label><input pInputText formControlName="firstName" placeholder="Enter first name" class="w-full" /><small class="p-error" *ngIf="f['firstName'].touched && f['firstName'].invalid">Enter a first name.</small></div>
           <div class="pf-field"><label>Last Name <span class="req">*</span></label><input pInputText formControlName="lastName" placeholder="Enter last name" class="w-full" /><small class="p-error" *ngIf="f['lastName'].touched && f['lastName'].invalid">Enter a last name.</small></div>
 
-          <div class="pf-field"><label>Date of Birth</label><p-datepicker formControlName="dateOfBirth" [showIcon]="true" dateFormat="dd/mm/yy" styleClass="w-full" inputStyleClass="w-full"></p-datepicker></div>
+          <div class="pf-field"><label>Date of Birth</label><p-datepicker formControlName="dateOfBirth" [showIcon]="true" dateFormat="dd/mm/yy" placeholder="DD/MM/YYYY" appendTo="body" [showClear]="true" styleClass="w-full" inputStyleClass="w-full"></p-datepicker></div>
           <div class="pf-field"><label>Gender</label><p-select [options]="genderOptions" optionLabel="label" optionValue="code" formControlName="gender" placeholder="Select gender" styleClass="w-full"></p-select></div>
 
           <div class="pf-field">
@@ -83,7 +83,7 @@
             <div class="pf-field" *ngIf="isUser === 'Doctor'"><label for="doctor-license-number">Medical Licence Number <span class="req">*</span></label>
               <input pInputText id="doctor-license-number" formControlName="registrationNumber" placeholder="Enter licence number" aria-required="true" />
               <small class="p-error" *ngIf="f['registrationNumber'].touched && f['registrationNumber'].invalid">Enter a medical licence number.</small></div>
-            <div class="pf-field" *ngIf="isUser === 'Doctor'"><label>License Expiry Date</label><p-datepicker formControlName="licenseExpiryDate" [showIcon]="true" dateFormat="dd/mm/yy" styleClass="w-full" inputStyleClass="w-full"></p-datepicker></div>
+            <div class="pf-field" *ngIf="isUser === 'Doctor'"><label>License Expiry Date</label><p-datepicker formControlName="licenseExpiryDate" [showIcon]="true" dateFormat="dd/mm/yy" placeholder="DD/MM/YYYY" appendTo="body" [showClear]="true" styleClass="w-full" inputStyleClass="w-full"></p-datepicker></div>
             <div class="pf-field"><label>Qualifications & Degrees</label><textarea pTextarea rows="3" formControlName="qualifications" placeholder="Enter qualifications (MD, PhD, etc.)"></textarea></div>
             <div class="pf-field"><label>Years of Experience</label><input pInputText type="number" min="0" formControlName="yearsExperience" placeholder="Enter years of experience" /></div>
             <div class="pf-field full-span"><label>Education & Training</label><textarea pTextarea rows="3" formControlName="education" placeholder="Enter education details"></textarea></div>
@@ -102,7 +102,7 @@
 
         <section *ngIf="activeFormTab === 'employment'" aria-label="Employment Information">
           <p class="section-label">Employment Details</p>
-          <div class="field-grid g2 mb-section"><div class="pf-field"><label>Employment Type</label><p-select [options]="employmentTypeOptions" optionLabel="label" optionValue="code" formControlName="employmentType" placeholder="Select employment type" styleClass="w-full"></p-select></div><div class="pf-field"><label>Joining Date</label><p-datepicker formControlName="joiningDate" [showIcon]="true" dateFormat="dd/mm/yy" styleClass="w-full" inputStyleClass="w-full"></p-datepicker></div><div class="pf-field"><label>Employee ID</label><input pInputText formControlName="employeeId" placeholder="Enter employee ID" /></div><div class="pf-field"><label>Employment Status</label><p-select [options]="employmentStatusOptions" optionLabel="label" optionValue="code" formControlName="employmentStatus" styleClass="w-full"></p-select></div></div>
+          <div class="field-grid g2 mb-section"><div class="pf-field"><label>Employment Type</label><p-select [options]="employmentTypeOptions" optionLabel="label" optionValue="code" formControlName="employmentType" placeholder="Select employment type" styleClass="w-full"></p-select></div><div class="pf-field"><label>Joining Date</label><p-datepicker formControlName="joiningDate" [showIcon]="true" dateFormat="dd/mm/yy" placeholder="DD/MM/YYYY" appendTo="body" [showClear]="true" styleClass="w-full" inputStyleClass="w-full"></p-datepicker></div><div class="pf-field"><label>Employee ID</label><input pInputText formControlName="employeeId" placeholder="Enter employee ID" /></div><div class="pf-field"><label>Employment Status</label><p-select [options]="employmentStatusOptions" optionLabel="label" optionValue="code" formControlName="employmentStatus" styleClass="w-full"></p-select></div></div>
           <section class="staff-documents" aria-label="Staff documents">
             <div class="document-upload">
               <header class="document-upload-heading"><div><h5>Upload Documents</h5><p>Select a document type and upload one or more files for this staff member.</p></div></header>

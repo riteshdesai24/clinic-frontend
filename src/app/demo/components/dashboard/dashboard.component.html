@@ -161,7 +161,7 @@
         <div><span class="panel-kicker">Collected payments by month</span><h2>Monthly Financials · {{ selectedIncomeYearLabel }}</h2></div>
         <div class="income-year-filter">
           <label for="income-year-picker">Year</label>
-          <p-datepicker inputId="income-year-picker" [ngModel]="incomeYearDate" (onSelect)="onIncomeYearChange($event)" view="year" dateFormat="yy" [readonlyInput]="true" [showIcon]="true" styleClass="income-year-picker"></p-datepicker>
+          <p-datepicker inputId="income-year-picker" [ngModel]="incomeYearDate" (onSelect)="onIncomeYearChange($event)" view="year" dateFormat="yy" [readonlyInput]="true" [showIcon]="true" appendTo="body" styleClass="income-year-picker"></p-datepicker>
           <button type="button" class="all-years-button" [class.active]="selectedIncomeYear === 'ALL'" (click)="showAllIncomeYears()">All years</button>
         </div>
       </div>

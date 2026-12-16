@@ -247,7 +247,7 @@ export class AppointmentCalendarComponent {
                             end: this.appointmentEnd(date, time, appointment.durationMinutes || appointment.duration || relatedAppointment.durationMinutes || 30),
                             backgroundColor: statusColor,
                             borderColor: statusColor,
-                            textColor: '#262626',
+                            textColor: '#0f172a',
                             extendedProps: {
                                 status: appointment.status,
                                 doctor: doctorName,
@@ -525,16 +525,17 @@ export class AppointmentCalendarComponent {
     private getStatusColor(status: string): string {
         switch (String(status || '').toUpperCase()) {
             case 'CONFIRMED':
-                return '#eaf1ff';
             case 'SCHEDULED':
-                return '#eaf1ff';
+                return '#dff2fe';
+            case 'IN_PROGRESS':
+                return '#ede9fe';
             case 'COMPLETED':
-                return '#eaf8ee';
+                return '#d5f5e5';
             case 'CANCELLED':
-                return '#fff0f0';
+                return '#ffe0e5';
             case 'PENDING':
             default:
-                return '#fff6e9';
+                return '#fef0c7';
         }
     }
 

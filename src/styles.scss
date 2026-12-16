@@ -1,314 +1,119 @@
-/* You can add global styles to this file, and also import other style files */
+@use "primeicons/primeicons.css";
+@use "assets/layout/styles/layout/layout.scss";
+@use "assets/layout/styles/layout/primeflex-lite";
 
-$gutter: 1rem; //for primeflex grid system
-@import "assets/layout/styles/layout/layout.scss";
-
-/* PrimeNG */
-// Generate base utilities once. Only the responsive variants used by the clinic are included below.
-$breakpoints: ();
-$colorShades: 400, 500;
-@import "../node_modules/primeflex/primeflex.scss";
-@import "../node_modules/primeicons/primeicons.css";
-
-
-/* Clinic theme: blue primary with cool neutral surfaces. */
+/* ============================================================================
+   MyClinic — Unified Pastel Healthcare Design System
+   Soft pastel surfaces & accents paired with WCAG AA+ dark slate typography
+   ============================================================================ */
 html:root {
-    --clinic-blue-deep: #075985;
-    --clinic-blue: #0d78ad;
-    --clinic-blue-bright: #1179b5;
-    --clinic-blue-gradient: linear-gradient(115deg, #075985, #1179b5 62%, #075985);
-    --primary-color: #0d78ad;
+    /* Core canvas & surface tokens */
+    --pastel-canvas: #f6f8fc;
+    --pastel-canvas-warm: #f8faff;
+    --pastel-surface: #ffffff;
+    --pastel-surface-subtle: #f1f5fb;
+    --pastel-surface-hover: #e9eff9;
+    --pastel-border: #dce5f2;
+    --pastel-border-strong: #c4d2e7;
+
+    /* High-contrast slate typography (never low-contrast white-on-pastel) */
+    --pastel-ink-strong: #0f172a;
+    --pastel-ink: #1e293b;
+    --pastel-ink-muted: #475569;
+    --pastel-ink-subtle: #5b6b82;
+
+    /* Primary Pastel Periwinkle / Sky Blue */
+    --pastel-primary-50: #eff6ff;
+    --pastel-primary-100: #dbeafe;
+    --pastel-primary-200: #c9e0fe;
+    --pastel-primary-300: #a8cdfd;
+    --pastel-primary-400: #7cb0fa;
+    --pastel-primary-500: #4a89dc;
+    --pastel-primary-600: #1e5f99;
+    --pastel-primary-700: #164670;
+    --pastel-primary-800: #0f2942;
+
+    /* Pastel Semantic Accents */
+    --pastel-sky-50: #f0f9ff;
+    --pastel-sky-100: #dff2fe;
+    --pastel-sky-200: #bae6fd;
+    --pastel-sky-800: #0c4a6e;
+
+    --pastel-mint-50: #effcf5;
+    --pastel-mint-100: #d5f5e5;
+    --pastel-mint-hover: #bfeeda;
+    --pastel-mint-200: #a7e2c7;
+    --pastel-mint-border-hover: #8cd4b5;
+    --pastel-mint-800: #114b34;
+
+    --pastel-lavender-50: #f6f3ff;
+    --pastel-lavender-100: #ede9fe;
+    --pastel-lavender-200: #d8cef9;
+    --pastel-lavender-800: #2e1d63;
+
+    --pastel-peach-50: #fffbeb;
+    --pastel-peach-100: #fef0c7;
+    --pastel-peach-200: #f8d784;
+    --pastel-peach-800: #6b3410;
+
+    --pastel-rose-50: #fff5f6;
+    --pastel-rose-100: #ffe0e5;
+    --pastel-rose-200: #fbbac5;
+    --pastel-rose-800: #881337;
+
+    --pastel-backdrop: rgb(15 23 42 / 48%);
+
+    /* Composite gradients, radii, and soft elevation */
+    --clinic-blue-deep: var(--pastel-primary-800);
+    --clinic-blue: var(--pastel-primary-600);
+    --clinic-blue-bright: var(--pastel-primary-500);
+    --clinic-blue-gradient: linear-gradient(125deg, #e0f0fe 0%, #ede9fe 54%, #dcf7ea 100%);
+    --pastel-shadow-sm: 0 2px 8px rgb(30 41 59 / 4%);
+    --pastel-shadow-md: 0 10px 28px rgb(30 41 59 / 7%);
+    --pastel-radius-sm: 8px;
+    --pastel-radius-md: 12px;
+    --pastel-radius-lg: 16px;
+    --pastel-radius-pill: 999px;
+
+    /* PrimeNG & legacy variable compatibility */
+    --font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --text-color: var(--pastel-ink);
+    --text-color-secondary: var(--pastel-ink-muted);
+    --surface-ground: var(--pastel-canvas);
+    --surface-section: var(--pastel-canvas);
+    --surface-card: var(--pastel-surface);
+    --surface-overlay: var(--pastel-surface);
+    --surface-hover: var(--pastel-surface-hover);
+    --surface-border: var(--pastel-border);
+    --surface-50: var(--pastel-surface-subtle);
+    --surface-100: var(--pastel-surface-hover);
+    --surface-900: var(--pastel-ink-strong);
+    --highlight-bg: var(--pastel-primary-100);
+    --highlight-text-color: var(--pastel-primary-800);
+    --focus-ring: 0 0 0 2px var(--pastel-primary-600);
+    --primary-color: var(--pastel-primary-600);
     --primary-color-text: #ffffff;
-    --primary-50: #eff8fc;
-    --primary-100: #d9eff8;
-    --primary-200: #b8e0f1;
-    --primary-300: #86cae6;
-    --primary-400: #4eadd5;
-    --primary-500: #0d78ad;
-    --primary-600: #096893;
-    --primary-700: #075779;
-    --primary-800: #06475f;
-    --primary-900: #06384b;
-    --teal-400: #4eadd5;
-    --teal-500: #0d78ad;
-    --surface-ground: #f4f8fb;
-    --surface-section: #f4f8fb;
-    --surface-card: #ffffff;
-    --surface-border: #d7e5ee;
-    --highlight-bg: #e2f2fa;
-    --highlight-text-color: #06475f;
-    --focus-ring: 0 0 0 1px #0d78ad;
-    --red-500: #ef4444;
-    --red-600: #dc2626;
-}
-
-body {
-    background: var(--surface-ground);
-}
-
-/* Shared custom page controls retain the palette even where older page CSS used indigo values. */
-body .pf-icon,
-body .il-icon {
-    background: #d9eff8 !important;
-    color: #096893 !important;
-}
-
-body .pf-btn-primary,
-body .il-add-btn {
-    background: #0d78ad !important;
-    border-color: #0d78ad !important;
-}
-
-body .pf-btn-primary:hover,
-body .il-add-btn:hover {
-    background: #096893 !important;
-    border-color: #096893 !important;
-}
-
-body .pl-card .action-edit,
-body .pl-card .action-view,
-body .il-card .action-edit,
-body .il-card .action-view,
-body .treatment-list-card .action-edit {
-    background: #d9eff8 !important;
-    color: #096893 !important;
-}
-
-body .pl-card .action-btn.action-view,
-body .pl-card .action-btn.action-edit,
-body .il-card .action-btn.action-view,
-body .il-card .action-btn.action-edit,
-body .treatment-list-card .action-btn.action-edit {
-    border: 1px solid var(--primary-100) !important;
-    background: var(--primary-50) !important;
-    color: var(--primary-700) !important;
-}
-
-body .status-active {
-    background: #d9eff8 !important;
-    color: #075779 !important;
-}
-
-body .p-button-danger,
-body .pl-card .action-delete,
-body .il-card .action-delete,
-body .treatment-list-card .action-delete {
-    color: #dc2626;
-}
-
-body .pl-card .action-btn.action-delete,
-body .il-card .action-btn.action-delete,
-body .treatment-list-card .action-btn.action-delete {
-    border: 1px solid #fecaca !important;
-    background: #fff5f5 !important;
-    color: #b91c1c !important;
-}
-
-/* Keep the clinic's custom CRUD screens on the same card, control and table rhythm. */
-body .pl-card,
-body .il-card,
-body .pf-card,
-body .treatment-list-card,
-body .attendance-card,
-body .profile-card,
-body .record-card,
-body .invoice-card {
-    border: 1px solid var(--surface-border) !important;
-    border-radius: 12px !important;
-    background: var(--surface-card) !important;
-    box-shadow: 0 2px 12px rgb(15 61 57 / 5%) !important;
-}
-
-body .pl-card,
-body .il-card,
-body .pf-card,
-body .treatment-list-card {
-    padding: 1.5rem !important;
-}
-
-body .pf-card .pf-icon {
-    color: var(--primary-700) !important;
-    background: var(--primary-100) !important;
-}
-
-body .pf-card .pf-btn-primary {
-    min-height: 2.5rem;
-    border-radius: 8px !important;
-    background: var(--primary-600) !important;
-    border-color: var(--primary-600) !important;
-}
-
-body .pf-card .field-grid {
-    min-width: 0;
-}
-
-body .pf-card .field-grid.g3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-}
-
-body .pf-card .field-grid.g2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-}
-
-body .pf-card .pf-field,
-body .pf-card .pf-field > *,
-body .pf-card .pf-field .p-inputtext,
-body .pf-card .pf-field .p-select,
-body .pf-card .pf-field .p-datepicker,
-body .pf-card .pf-field .p-autocomplete {
-    min-width: 0;
-    max-width: 100%;
-}
-
-body .record-card,
-body .attendance-card,
-body .profile-card {
-    padding: 1.5rem !important;
-}
-
-body .pl-card .pl-icon,
-body .il-card .il-icon,
-body .pl-card .patient-avatar,
-body .pl-card .spec-badge {
-    color: var(--primary-700) !important;
-    background: var(--primary-100) !important;
-}
-
-body .pl-card .pl-icon i,
-body .il-card .il-icon i,
-body .invoice-heading .invoice-mark i {
-    display: inline-block;
-    font-family: "primeicons" !important;
-    font-size: 1.1rem;
-    line-height: 1;
-}
-
-body .pl-card .action-btn,
-body .il-card .action-btn,
-body .treatment-list-card .action-btn {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem !important;
-    height: 2.25rem !important;
-    flex: 0 0 2.25rem;
-    padding: 0 !important;
-}
-
-body .pl-card .action-btn .p-button-icon,
-body .il-card .action-btn .p-button-icon,
-body .treatment-list-card .action-btn .p-button-icon {
-    display: inline-block;
-    margin: 0 !important;
-    font-family: "primeicons" !important;
-    font-size: .95rem !important;
-    line-height: 1;
-}
-
-body .pl-card .pl-add-btn,
-body .il-card .il-add-btn {
-    min-height: 2.5rem;
-    border-radius: 8px !important;
-    background: var(--primary-600) !important;
-    border-color: var(--primary-600) !important;
-    box-shadow: none !important;
-}
-
-body .pl-card .pl-search input,
-body .il-card .il-search input,
-body .doctor-filter select,
-body .invoice-filter select,
-body .payment-form input,
-body .payment-form select {
-    min-height: 2.5rem;
-    border: 1px solid var(--surface-border) !important;
-    border-radius: 8px !important;
-    background: var(--surface-card) !important;
-    color: var(--text-color) !important;
-}
-
-body .pl-card .pl-search input:focus,
-body .il-card .il-search input:focus,
-body .doctor-filter select:focus,
-body .invoice-filter select:focus,
-body .payment-form input:focus,
-body .payment-form select:focus {
-    border-color: var(--primary-400) !important;
-    box-shadow: 0 0 0 3px rgb(13 120 173 / 12%) !important;
-    outline: 0;
-}
-
-body .pl-card .pl-table .p-datatable-thead > tr > th,
-body .il-card .il-table .p-datatable-thead > tr > th {
-    background: var(--surface-ground) !important;
-    color: var(--text-color-secondary) !important;
-}
-
-body .pl-card .pl-table .p-paginator,
-body .il-card .il-table .p-paginator {
-    flex-wrap: wrap;
-    gap: .25rem;
-}
-
-body .status-scheduled,
-body .status-active,
-body .status-paid,
-body .gender-other {
-    border-radius: 999px;
-}
-
-@media (max-width: 700px) {
-    body .pl-card,
-    body .il-card,
-    body .pf-card,
-    body .treatment-list-card,
-    body .attendance-card,
-    body .profile-card {
-        padding: 1rem !important;
-    }
-
-    body .pf-card .field-grid.g3,
-    body .pf-card .field-grid.g2 {
-        grid-template-columns: minmax(0, 1fr) !important;
-    }
-
-    body .pf-card .pf-btn-row {
-        justify-content: stretch;
-        flex-wrap: wrap;
-    }
-
-    body .pf-card .pf-btn-row > button {
-        flex: 1 1 9rem;
-    }
-
-    body .record-card header,
-    body .attendance-card header {
-        align-items: flex-start;
-        flex-wrap: wrap;
-    }
-
-    body .pl-header,
-    body .il-header,
-    body .treatment-list-card .header {
-        align-items: flex-start !important;
-        flex-wrap: wrap !important;
-        gap: .85rem;
-    }
-
-    body .pl-header > button,
-    body .il-header-right {
-        max-width: 100%;
-    }
-
-    .layout-main-container {
-        padding: 0 1rem 1rem !important;
-    }
-}
-
-@media (min-width: 701px) and (max-width: 960px) {
-    body .pf-card .field-grid.g3 {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    }
+    --primary-50: var(--pastel-primary-50);
+    --primary-100: var(--pastel-primary-100);
+    --primary-200: var(--pastel-primary-200);
+    --primary-300: var(--pastel-primary-300);
+    --primary-400: var(--pastel-primary-400);
+    --primary-500: var(--pastel-primary-500);
+    --primary-600: var(--pastel-primary-600);
+    --primary-700: var(--pastel-primary-700);
+    --primary-800: var(--pastel-primary-800);
+    --primary-900: var(--pastel-primary-800);
+    --teal-400: var(--pastel-mint-200);
+    --teal-500: var(--pastel-mint-800);
+    --red-50: var(--pastel-rose-50);
+    --red-500: #b91c3b;
+    --red-600: #9f1239;
+    --red-700: var(--pastel-rose-800);
+    --green-700: var(--pastel-mint-800);
+    --orange-50: var(--pastel-peach-50);
+    --orange-800: var(--pastel-peach-800);
+    --card-shadow: var(--pastel-shadow-sm);
+    --maskbg: rgb(15 23 42 / 42%);
 }
 
 html, body {
@@ -317,170 +122,68 @@ html, body {
     overflow-x: hidden;
 }
 
+body {
+    font-family: var(--font-family);
+    background: var(--pastel-canvas);
+    color: var(--pastel-ink);
+    --p-primary-color: var(--pastel-primary-600);
+    --p-tabs-tab-active-color: var(--pastel-primary-700);
+    --p-tabs-active-bar-background: var(--pastel-primary-500);
+    --p-tabs-tab-active-border-color: var(--pastel-primary-500);
+}
+
+/* ============================================================================
+   App Shell: Topbar & Sidebar Navigation
+   ============================================================================ */
 body .layout-wrapper {
     width: 100%;
     max-width: 100%;
 }
 
-body .layout-main-container {
-    // Static navigation reserves horizontal room through its left margin.
-    // Let the block fill only the remaining width so the page does not extend
-    // beyond the viewport while the sidebar is open.
-    width: auto;
-    max-width: 100%;
-    min-width: 0;
-    padding: 1.25rem clamp(0.75rem, 2vw, 2rem) 1.5rem;
-}
-
-body .layout-main {
-    display: block;
-    flex: 1 1 auto;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-}
-
-body .layout-main > * {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-}
-
-body .layout-main :where(img, video, iframe, canvas) {
-    max-width: 100%;
-}
-
-@media (max-width: 991px) {
-    body .layout-main-container {
-        padding-left: 1rem !important;
-        padding-right: 1rem !important;
-    }
-}
-
-/* Keep icon-only row actions legible and centered across all list pages. */
-body .action-row > .p-button.action-btn,
-body td.actions > .p-button.action-btn {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 2.25rem !important;
-    min-width: 2.25rem !important;
-    height: 2.25rem !important;
-    min-height: 2.25rem !important;
-    padding: 0 !important;
-    border: 1px solid transparent !important;
-    border-radius: .55rem !important;
-    line-height: 1 !important;
-    box-shadow: none !important;
-}
-
-body .action-row > .p-button.action-btn .p-button-icon,
-body td.actions > .p-button.action-btn .p-button-icon {
-    display: inline-block !important;
-    width: 1rem;
-    height: 1rem;
-    margin: 0 !important;
-    font-family: "primeicons" !important;
-    font-size: 1rem !important;
-    line-height: 1 !important;
-    color: inherit !important;
-}
-
-body .action-row > .p-button.action-btn.action-view,
-body .action-row > .p-button.action-btn.action-edit,
-body .action-row > .p-button.action-btn.action-delete,
-body td.actions > .p-button.action-btn.action-view,
-body td.actions > .p-button.action-btn.action-edit,
-body td.actions > .p-button.action-btn.action-delete {
-    color: #475569 !important;
-    background: transparent !important;
-    border-color: transparent !important;
-}
-
-body .action-row > .p-button.action-btn.action-view:hover,
-body .action-row > .p-button.action-btn.action-edit:hover,
-body .action-row > .p-button.action-btn.action-delete:hover,
-body td.actions > .p-button.action-btn.action-view:hover,
-body td.actions > .p-button.action-btn.action-edit:hover,
-body td.actions > .p-button.action-btn.action-delete:hover {
-    color: #1e293b !important;
-    background: #f1f5f9 !important;
-    border-color: #e2e8f0 !important;
-}
-
-/* MedixPro's clinic workspace uses a neutral, compact shell across every route. */
-html:root {
-    --clinic-blue-deep: #111827;
-    --clinic-blue: #171717;
-    --clinic-blue-bright: #171717;
-    --clinic-blue-gradient: #171717;
-    --primary-color: #171717;
-    --primary-color-text: #ffffff;
-    --primary-50: #f5f5f5;
-    --primary-100: #eeeeee;
-    --primary-200: #e5e5e5;
-    --primary-300: #d4d4d4;
-    --primary-400: #a3a3a3;
-    --primary-500: #525252;
-    --primary-600: #262626;
-    --primary-700: #171717;
-    --primary-800: #111111;
-    --primary-900: #090909;
-    --surface-ground: #f8f9fb;
-    --surface-section: #f8f9fb;
-    --surface-card: #ffffff;
-    --surface-border: #e5e7eb;
-    --highlight-bg: #eeeeee;
-    --highlight-text-color: #171717;
-    --focus-ring: 0 0 0 1px #171717;
-}
-
-body {
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background: #f8f9fb;
-    color: #171717;
-}
-
 body .layout-topbar {
-    height: 60px !important;
-    padding: 0 1rem !important;
-    border-bottom: 1px solid #e5e7eb;
-    box-shadow: none !important;
-    background: #fff !important;
+    height: 60px;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--pastel-border);
+    box-shadow: 0 1px 4px rgb(30 41 59 / 3%);
+    background: var(--pastel-surface);
 }
 
 body .layout-topbar .layout-topbar-logo {
-    width: 224px !important;
+    width: 224px;
     min-width: 224px;
     height: 60px;
-    margin-left: 0 !important;
+    margin-left: 0;
     padding: 0 1rem;
-    border-right: 1px solid #e5e7eb;
+    border-right: 1px solid var(--pastel-border);
     border-radius: 0;
     gap: .55rem;
-    color: #171717 !important;
-    font-size: 1rem !important;
-    font-weight: 700 !important;
+    color: var(--pastel-ink-strong);
+    font-size: 1rem;
+    font-weight: 700;
 }
 
 body .layout-topbar-logo img.clinic-nav-logo {
-    max-width: 150px !important;
-    max-height: 42px !important;
-    height: 42px !important;
+    max-width: 150px;
+    max-height: 42px;
+    height: 42px;
     object-fit: contain;
 }
 
 body .layout-topbar .layout-menu-button {
     position: static;
-    margin: 0 0 0 1rem !important;
-    border-radius: 6px !important;
-    color: #171717 !important;
+    margin: 0 0 0 1rem;
+    border-radius: var(--pastel-radius-sm);
+    color: var(--pastel-ink);
+    background: transparent;
+}
+
+body .layout-topbar .layout-menu-button:hover {
+    background: var(--pastel-primary-50);
+    color: var(--pastel-primary-800);
 }
 
 body .layout-topbar .layout-menu-button i {
-    font-size: 1.1rem !important;
+    font-size: 1.1rem;
 }
 
 body .layout-topbar .layout-topbar-menu {
@@ -489,27 +192,41 @@ body .layout-topbar .layout-topbar-menu {
 }
 
 body .layout-topbar .layout-topbar-button {
-    width: 2.4rem !important;
-    height: 2.4rem !important;
-    margin: 0 .15rem !important;
-    color: #404040 !important;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: 0 .15rem;
+    border-radius: var(--pastel-radius-pill);
+    color: var(--pastel-ink-muted);
+    background: transparent;
+}
+
+body .layout-topbar .layout-topbar-button:hover {
+    background: var(--pastel-primary-50);
+    color: var(--pastel-primary-800);
 }
 
 body .layout-topbar .layout-topbar-button i {
-    font-size: 1rem !important;
+    font-size: 1rem;
+}
+
+body .layout-topbar button.p-link {
+    border: 0;
+    background: transparent;
+    min-width: 44px;
+    min-height: 44px;
 }
 
 body .layout-sidebar {
-    position: fixed !important;
-    top: 60px !important;
-    left: 0 !important;
-    width: 240px !important;
-    height: calc(100vh - 60px) !important;
-    padding: .5rem .45rem 0 !important;
-    border-right: 1px solid #e5e7eb;
-    border-radius: 0 !important;
-    background: #fff !important;
-    box-shadow: none !important;
+    position: fixed;
+    top: 60px;
+    left: 0;
+    width: 240px;
+    height: calc(100vh - 60px);
+    padding: .6rem .5rem 0;
+    border-right: 1px solid var(--pastel-border);
+    border-radius: 0;
+    background: var(--pastel-surface);
+    box-shadow: none;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -531,35 +248,40 @@ body .layout-menu .layout-root-menuitem > .layout-menuitem-root-text {
 }
 
 body .layout-menu > li > ul > li + li {
-    margin-top: .08rem;
+    margin-top: .14rem;
 }
 
 body .layout-menu ul a {
-    min-height: 34px;
-    padding: .45rem .65rem !important;
-    border-radius: 6px !important;
-    color: #333 !important;
+    min-height: 36px;
+    padding: .48rem .7rem;
+    border-radius: var(--pastel-radius-sm);
+    color: var(--pastel-ink);
     font-size: .88rem;
     font-weight: 500;
 }
 
 body .layout-menu ul a .layout-menuitem-icon {
     width: 1.05rem;
-    margin-right: .55rem !important;
-    color: #525252;
-    font-size: .9rem;
+    margin-right: .55rem;
+    color: var(--pastel-ink-muted);
+    font-size: .92rem;
 }
 
 body .layout-menu ul a.active-route,
 body .layout-menu ul a.active-menuitem {
-    color: #171717 !important;
-    background: #e9e9e9 !important;
-    font-weight: 600;
+    color: var(--pastel-primary-800);
+    background: var(--pastel-primary-100);
+    font-weight: 650;
+}
+
+body .layout-menu ul a.active-route .layout-menuitem-icon,
+body .layout-menu ul a.active-menuitem .layout-menuitem-icon {
+    color: var(--pastel-primary-700);
 }
 
 body .layout-menu ul a:hover {
-    color: #171717 !important;
-    background: #f3f3f3 !important;
+    color: var(--pastel-primary-800);
+    background: var(--pastel-primary-50);
 }
 
 body .clinic-sidebar-account {
@@ -567,10 +289,10 @@ body .clinic-sidebar-account {
     align-items: center;
     gap: .65rem;
     min-height: 58px;
-    margin: auto -.45rem 0;
-    padding: .55rem .8rem;
-    border-top: 1px solid #e5e7eb;
-    background: #fff;
+    margin: auto -.5rem 0;
+    padding: .6rem .85rem;
+    border-top: 1px solid var(--pastel-border);
+    background: var(--pastel-surface-subtle);
 }
 
 body .clinic-account-avatar {
@@ -580,10 +302,10 @@ body .clinic-account-avatar {
     flex: 0 0 2rem;
     place-items: center;
     border-radius: 50%;
-    background: #f1f1f1;
-    color: #262626;
+    background: var(--pastel-lavender-100);
+    color: var(--pastel-lavender-800);
     font-size: .75rem;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
 }
 
@@ -596,280 +318,594 @@ body .clinic-account-copy {
 
 body .clinic-account-copy strong {
     overflow: hidden;
-    color: #262626;
+    color: var(--pastel-ink-strong);
     font-size: .8rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 body .clinic-account-copy small {
-    color: #737373;
-    font-size: .7rem;
+    color: var(--pastel-ink-muted);
+    font-size: .72rem;
     text-transform: capitalize;
 }
 
 body .layout-main-container {
-    width: auto !important;
-    max-width: none !important;
+    width: auto;
+    max-width: 100%;
     min-width: 0;
-    margin-left: 240px !important;
-    padding: 76px clamp(1rem, 1.2vw, 1.5rem) 1.5rem !important;
-    background: #f8f9fb;
+    margin-left: 240px;
+    padding: 76px clamp(1rem, 1.4vw, 1.75rem) 1.5rem;
+    background: var(--pastel-canvas);
 }
 
 body .layout-main,
 body .layout-main > * {
+    display: block;
+    box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    max-width: none !important;
+    max-width: 100%;
 }
 
+body .layout-main :where(img, video, iframe, canvas) {
+    max-width: 100%;
+}
+
+@media (min-width: 992px) {
+    body .layout-wrapper.layout-static .layout-main-container { margin-left: 240px; }
+    body .layout-wrapper.layout-static.layout-static-inactive .layout-main-container { margin-left: 0; }
+    body .layout-wrapper.layout-static.layout-static-inactive .layout-sidebar { transform: translateX(-100%); }
+}
+
+@media (max-width: 991px) {
+    body .layout-sidebar { top: 0; height: 100vh; }
+    body .layout-main-container { margin-left: 0; padding: 76px 1rem 1rem; }
+    body .layout-topbar .layout-topbar-logo { width: auto; min-width: 0; border: 0; }
+    body .layout-topbar .layout-menu-button { margin-left: .5rem; }
+}
+
+/* ============================================================================
+   Shared Card, Form, Button, Table & Feedback Rhythm
+   ============================================================================ */
 body :is(.pl-card, .il-card, .pf-card, .treatment-list-card, .attendance-card, .profile-card, .record-card, .invoice-card, .p-card) {
-    border: 1px solid #e5e7eb !important;
-    border-radius: 8px !important;
-    background: #fff !important;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 4%) !important;
+    border: 1px solid var(--pastel-border);
+    border-radius: var(--pastel-radius-md);
+    background: var(--pastel-surface);
+    box-shadow: var(--pastel-shadow-sm);
 }
 
 body :is(.pl-card, .il-card, .pf-card, .treatment-list-card, .attendance-card, .profile-card, .record-card, .invoice-card) {
-    padding: 1.25rem !important;
+    padding: 1.35rem;
 }
 
 body :is(.pl-header, .il-header, .pf-header) h1,
 body :is(.pl-card, .il-card, .pf-card, .treatment-list-card) h2,
 body :is(.profile-card, .record-card, .attendance-card) h1,
 body :is(.profile-card, .record-card, .attendance-card) h2 {
-    color: #171717 !important;
+    color: var(--pastel-ink-strong);
 }
 
-body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .p-inputtext, .p-select, .p-datepicker .p-inputtext, .p-multiselect) {
-    border-color: #e5e7eb !important;
-    border-radius: 6px !important;
-    background-color: #fff !important;
-    color: #262626 !important;
+body :is(.pf-icon, .pl-icon, .il-icon, .patient-avatar, .spec-badge) {
+    background: var(--pastel-primary-100);
+    color: var(--pastel-primary-800);
+}
+
+body :is(.pl-card .pl-icon i, .il-card .il-icon i, .invoice-heading .invoice-mark i) {
+    display: inline-block;
+    font-family: "primeicons";
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+/* Primary Pastel Buttons: soft periwinkle fill + high-contrast navy ink */
+body :is(
+    .p-button.primary-action,
+    .p-button[type="submit"],
+    .p-confirm-dialog-accept,
+    .pf-btn-primary,
+    .pl-add-btn,
+    .il-add-btn,
+    .pl-primary,
+    .appointment-primary,
+    .appointment-submit-button,
+    .calendar-new-button,
+    .create-invoice-button,
+    .invoice-primary
+):not(:where(.p-button-danger, .p-button-success, .p-button-warning, .p-button-text, .p-button-outlined, .action-btn)) {
+    background: var(--pastel-primary-200);
+    border: 1px solid var(--pastel-primary-300);
+    color: var(--pastel-primary-800);
+    font-weight: 650;
+    min-height: 2.5rem;
+    border-radius: var(--pastel-radius-sm);
     box-shadow: none;
+}
+
+body :is(
+    .p-button.primary-action,
+    .p-button[type="submit"],
+    .p-confirm-dialog-accept,
+    .pf-btn-primary,
+    .pl-add-btn,
+    .il-add-btn,
+    .pl-primary,
+    .appointment-primary,
+    .appointment-submit-button,
+    .calendar-new-button,
+    .create-invoice-button,
+    .invoice-primary
+):not(:where(.p-button-danger, .p-button-success, .p-button-warning, .p-button-text, .p-button-outlined, .action-btn)):not(:disabled):hover {
+    background: var(--pastel-primary-300);
+    border-color: var(--pastel-primary-400);
+    color: var(--pastel-ink-strong);
+}
+
+/* Secondary / Neutral Interactive Buttons */
+body :is(button, .p-button, .logo-upload-button, .photo-upload-button, .sa-import-button):not(:where(
+    [type="submit"], .primary-action, .action-btn, .pf-btn-primary, .pl-add-btn, .il-add-btn,
+    .pl-primary, .appointment-primary, .appointment-submit-button, .calendar-new-button,
+    .create-invoice-button, .invoice-primary, .p-button-danger, .p-button-success,
+    .p-button-warning, .p-button-text, .p-button-link, .p-confirm-dialog-accept,
+    .p-datepicker-trigger, .p-autocomplete-dropdown, .p-dialog-close-button,
+    .layout-menu-button, .layout-topbar-button, .link-btn,
+    .active, .selected, .p-highlight, [aria-selected="true"], [aria-pressed="true"]
+)) {
+    background-color: var(--pastel-surface-subtle);
+    border: 1px solid var(--pastel-border);
+    color: var(--pastel-ink);
+    border-radius: var(--pastel-radius-sm);
+
+    &:not(:disabled, .disabled):hover {
+        background-color: var(--pastel-surface-hover);
+        border-color: var(--pastel-border-strong);
+        color: var(--pastel-ink-strong);
+    }
+}
+
+body .p-button-danger {
+    background: var(--pastel-rose-100);
+    border-color: var(--pastel-rose-200);
+    color: var(--pastel-rose-800);
+}
+
+body .p-button-danger:not(:disabled):hover {
+    background: #ffcbd4;
+    border-color: #f69aa9;
+    color: #680b28;
+}
+
+body .p-button-success {
+    background: var(--pastel-mint-100);
+    border-color: var(--pastel-mint-200);
+    color: var(--pastel-mint-800);
+}
+
+body .p-button-warning {
+    background: var(--pastel-peach-100);
+    border-color: var(--pastel-peach-200);
+    color: var(--pastel-peach-800);
+}
+
+/* Form inputs & placeholders */
+body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .p-inputtext, .p-select, .p-datepicker .p-inputtext, .p-multiselect) {
+    border-color: var(--pastel-border-strong);
+    border-radius: var(--pastel-radius-sm);
+    background-color: var(--pastel-surface);
+    color: var(--pastel-ink);
+    box-shadow: none;
+}
+
+body :is(input, textarea)::placeholder {
+    color: var(--pastel-ink-subtle);
+    opacity: 1;
 }
 
 body :is(input:not([type="checkbox"]):not([type="radio"]), select, .p-inputtext, .p-select, .p-datepicker .p-inputtext, .p-multiselect) {
     min-height: 38px;
 }
 
+body input[type="number"][readonly] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+body input[type="number"][readonly]::-webkit-inner-spin-button,
+body input[type="number"][readonly]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
 body :is(input, select, textarea, .p-inputtext, .p-select, .p-datepicker .p-inputtext):focus {
-    border-color: #737373 !important;
-    box-shadow: 0 0 0 2px rgb(23 23 23 / 8%) !important;
+    border-color: var(--pastel-primary-500);
+    box-shadow: 0 0 0 3px rgb(74 137 220 / 16%);
     outline: 0;
 }
 
-body .p-button,
-body button.p-button,
-body .pf-btn-primary,
-body .pl-add-btn,
-body .il-add-btn {
-    border-radius: 6px !important;
-    box-shadow: none !important;
+/* Unified DatePicker geometry — eliminates legacy v17 padding/double-box and aligns seamlessly at 38px */
+body .p-datepicker {
+    display: inline-flex;
+    align-items: stretch;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
-body .pf-btn-primary,
-body .pl-add-btn,
-body .il-add-btn {
-    background: #171717 !important;
-    border-color: #171717 !important;
-    color: #fff !important;
+body .p-datepicker .p-inputtext {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 38px;
+    border-color: var(--pastel-border-strong);
 }
 
-body .pf-btn-primary:hover,
-body .pl-add-btn:hover,
-body .il-add-btn:hover {
-    background: #333 !important;
-    border-color: #333 !important;
+body .p-datepicker .p-inputtext:focus {
+    position: relative;
+    z-index: 1;
 }
 
+body .p-datepicker:has(.p-datepicker-dropdown) .p-inputtext,
+body .p-datepicker:has(.p-datepicker-trigger) .p-inputtext {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
 
-body .p-datatable .p-datatable-thead > tr > th {
-    background: #fff !important;
-    color: #737373 !important;
-    font-weight: 600;
+body .p-datepicker .p-datepicker-dropdown,
+body .p-datepicker .p-datepicker-trigger {
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
+    min-height: 38px;
+    border: 1px solid var(--pastel-border-strong);
+    border-left: 0;
+    border-radius: 0 var(--pastel-radius-sm) var(--pastel-radius-sm) 0;
+    background: var(--pastel-surface-subtle);
+    color: var(--pastel-primary-800);
+}
+
+body .p-datepicker .p-datepicker-dropdown:hover,
+body .p-datepicker .p-datepicker-trigger:hover {
+    background: var(--pastel-primary-100);
+    border-color: var(--pastel-primary-300);
+}
+
+body .p-datepicker-panel {
+    border: 1px solid var(--pastel-border);
+    border-radius: var(--pastel-radius-md);
+    background: var(--pastel-surface);
+    color: var(--pastel-ink);
+    box-shadow: var(--pastel-shadow-md);
+}
+
+/* Accessible Icon Row Actions */
+body .action-row > .p-button.action-btn,
+body td.actions > .p-button.action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    width: 2.125rem;
+    min-width: 2.125rem;
+    height: 2.125rem;
+    min-height: 2.125rem;
+    padding: 0;
+    border: 1px solid var(--pastel-border);
+    border-radius: 9px;
+    line-height: 1;
+    box-shadow: none;
+    background: var(--pastel-surface);
+    color: var(--pastel-ink);
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+body .action-row > .p-button.action-btn:hover,
+body td.actions > .p-button.action-btn:hover {
+    background: var(--pastel-surface-subtle);
+    border-color: var(--pastel-border-strong);
+    color: var(--pastel-ink-strong);
+}
+
+body .action-row > .p-button.action-btn .p-button-icon,
+body td.actions > .p-button.action-btn .p-button-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    font-family: "primeicons";
+    font-size: .95rem;
+    line-height: 1;
+    color: inherit;
+}
+
+body .action-row > .p-button.action-btn.action-view,
+body td.actions > .p-button.action-btn.action-view {
+    color: var(--pastel-sky-800);
+    background: var(--pastel-sky-100);
+    border-color: var(--pastel-sky-200);
+}
+
+body .action-row > .p-button.action-btn.action-edit,
+body td.actions > .p-button.action-btn.action-edit {
+    color: var(--pastel-primary-800);
+    background: var(--pastel-primary-100);
+    border-color: var(--pastel-primary-200);
+}
+
+body .action-row > .p-button.action-btn.action-record,
+body td.actions > .p-button.action-btn.action-record {
+    color: var(--pastel-mint-800);
+    background: var(--pastel-mint-100);
+    border-color: var(--pastel-mint-200);
+}
+
+body .action-row > .p-button.action-btn.action-invoice,
+body td.actions > .p-button.action-btn.action-invoice {
+    color: var(--pastel-lavender-800);
+    background: var(--pastel-lavender-100);
+    border-color: var(--pastel-lavender-200);
+}
+
+body .action-row > .p-button.action-btn.action-view:hover,
+body td.actions > .p-button.action-btn.action-view:hover {
+    color: var(--pastel-ink-strong);
+    background: var(--pastel-sky-200);
+    border-color: var(--pastel-sky-200);
+}
+
+body .action-row > .p-button.action-btn.action-edit:hover,
+body td.actions > .p-button.action-btn.action-edit:hover {
+    color: var(--pastel-ink-strong);
+    background: var(--pastel-primary-200);
+    border-color: var(--pastel-primary-300);
+}
+
+body .action-row > .p-button.action-btn.action-record:hover,
+body td.actions > .p-button.action-btn.action-record:hover {
+    color: var(--pastel-ink-strong);
+    background: var(--pastel-mint-hover);
+    border-color: var(--pastel-mint-border-hover);
+}
+
+body .action-row > .p-button.action-btn.action-invoice:hover,
+body td.actions > .p-button.action-btn.action-invoice:hover {
+    color: var(--pastel-ink-strong);
+    background: var(--pastel-lavender-200);
+    border-color: var(--pastel-lavender-200);
+}
+
+body .action-row > .p-button.action-btn.action-delete,
+body td.actions > .p-button.action-btn.action-delete {
+    color: var(--pastel-rose-800);
+    background: var(--pastel-rose-100);
+    border-color: var(--pastel-rose-200);
+}
+
+body .action-row > .p-button.action-btn.action-delete:hover,
+body td.actions > .p-button.action-btn.action-delete:hover {
+    color: #680b28;
+    background: #ffcbd4;
+    border-color: var(--pastel-rose-200);
+}
+
+/* Tables & Tabs */
+body .p-datatable .p-datatable-thead > tr > th,
+body .pl-card .pl-table .p-datatable-thead > tr > th,
+body .il-card .il-table .p-datatable-thead > tr > th {
+    background: var(--pastel-surface-subtle);
+    color: var(--pastel-ink-muted);
+    border-color: var(--pastel-border);
+    font-weight: 650;
+}
+
+body .p-datatable .p-datatable-tbody > tr > td {
+    border-color: var(--pastel-border);
+    color: var(--pastel-ink);
+}
+
+body .p-datatable .p-datatable-tbody > tr:hover > td {
+    background: var(--pastel-canvas);
+}
+
+body .p-datatable .p-paginator {
+    flex-wrap: wrap;
+    gap: .25rem;
 }
 
 body .p-tabview .p-tabview-nav,
 body .p-tabview .p-tabview-nav li .p-tabview-nav-link {
-    border-color: #e5e7eb !important;
-    background: #f3f4f6 !important;
-    color: #737373 !important;
+    border-color: var(--pastel-border);
+    background: var(--pastel-surface-subtle);
+    color: var(--pastel-ink-muted);
 }
 
 body .p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
-    border-color: #d4d4d4 !important;
-    background: #fff !important;
-    color: #171717 !important;
+    border-color: var(--pastel-primary-300);
+    background: var(--pastel-surface);
+    color: var(--pastel-primary-800);
 }
 
 body .p-tabview .p-tabview-panels {
-    background: #fff !important;
+    background: var(--pastel-surface);
 }
 
-body .p-checkbox .p-checkbox-box.p-highlight,
-body .p-radiobutton .p-radiobutton-box.p-highlight {
-    border-color: #171717 !important;
-    background: #171717 !important;
+/* Status pills */
+body :is(.status-scheduled, .status-active, .status-paid, .gender-other) {
+    border-radius: var(--pastel-radius-pill);
 }
 
-body .p-datatable .p-datatable-tbody > tr > td,
-body .p-datatable .p-datatable-thead > tr > th {
-    border-color: #e5e7eb !important;
+body .status-active {
+    background: var(--pastel-mint-100);
+    color: var(--pastel-mint-800);
 }
 
-@media (min-width: 992px) {
-    body .layout-wrapper.layout-static .layout-main-container { margin-left: 240px !important; }
-    body .layout-wrapper.layout-static.layout-static-inactive .layout-main-container { margin-left: 0 !important; }
-    body .layout-wrapper.layout-static.layout-static-inactive .layout-sidebar { transform: translateX(-100%); }
+/* Form grid & input addons */
+body .pf-card .field-grid {
+    min-width: 0;
 }
 
-@media (max-width: 991px) {
-    body .layout-sidebar { top: 0 !important; height: 100vh !important; }
-    body .layout-main-container { margin-left: 0 !important; padding: 76px 1rem 1rem !important; }
-    body .layout-topbar .layout-topbar-logo { width: auto !important; min-width: 0; border: 0; }
-    body .layout-topbar .layout-menu-button { margin-left: .5rem !important; }
+body .pf-card .field-grid.g3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-body .pl-card .pl-add-btn,
-body .il-card .il-add-btn,
-body .pf-card .pf-btn-primary {
-    background: #171717 !important;
-    border-color: #171717 !important;
-    color: #fff !important;
+body .pf-card .field-grid.g2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-body .pl-card .pl-add-btn:hover,
-body .il-card .il-add-btn:hover,
-body .pf-card .pf-btn-primary:hover {
-    background: #333 !important;
-    border-color: #333 !important;
-}
-
-body .pf-icon,
-body .pl-icon,
-body .il-icon,
-body .patient-avatar,
-body .pl-card .patient-avatar,
-body .il-card .patient-avatar,
-body .pl-card .spec-badge {
-    background: #f1f1f1 !important;
-    color: #525252 !important;
-}
-
-body .pl-card .pl-search input,
-body .il-card .il-search input,
+body .pf-card .pf-field,
+body .pf-card .pf-field > *,
 body .pf-card .pf-field .p-inputtext,
 body .pf-card .pf-field .p-select,
-body .pf-card .pf-field textarea {
-    background: #fff !important;
-}
-
-/* Buttons use the neutral palette unless they commit an action or represent a selected state. */
-body :is(.p-button.primary-action, .p-button[type="submit"], .p-confirm-dialog-accept):not(:where(.p-button-danger, .p-button-success, .p-button-warning, .action-btn)) {
-    background: #171717 !important;
-    border-color: #171717 !important;
-    color: #fff !important;
-}
-
-body :is(.p-button.primary-action, .p-button[type="submit"], .p-confirm-dialog-accept):not(:where(.p-button-danger, .p-button-success, .p-button-warning, .action-btn)):enabled:hover {
-    background: #333 !important;
-    border-color: #333 !important;
-}
-
-body :is(button, .p-button, .logo-upload-button, .photo-upload-button, .sa-import-button):not(:where(
-    [type="submit"], .primary-action, .action-btn, .pf-btn-primary, .pl-add-btn, .il-add-btn,
-    .pl-primary, .appointment-primary, .appointment-submit-button, .calendar-new-button, .create-invoice-button,
-    .p-button-danger, .p-button-success, .p-button-warning, .p-confirm-dialog-accept,
-    .active, .selected, .p-highlight, [aria-selected="true"], [aria-pressed="true"]
-)) {
-    background-color: #f1f3f5 !important;
-    border-color: #e0e3e7 !important;
-    color: #343a40 !important;
-
-    &:not(:disabled, .disabled):hover {
-        background-color: #e4e7eb !important;
-        border-color: #d6dbe1 !important;
-    }
+body .pf-card .pf-field .p-datepicker,
+body .pf-card .pf-field .p-autocomplete {
+    min-width: 0;
+    max-width: 100%;
 }
 
 .rupee-input {
-  position: relative;
-  display: block;
-  width: 100%;
-
-  > span {
-    position: absolute;
-    inset-inline-start: .75rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-color-secondary);
-    pointer-events: none;
-  }
-
-  > input {
+    position: relative;
+    display: block;
     width: 100%;
-    padding-inline-start: 2rem;
-    text-align: end;
-  }
+
+    > span {
+        position: absolute;
+        inset-inline-start: .75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--pastel-ink-muted);
+        pointer-events: none;
+    }
+
+    > input {
+        width: 100%;
+        padding-inline-start: 2rem;
+        text-align: end;
+    }
 }
 
-// PrimeFlex responsive classes used by clinic templates.
-@media (min-width: 576px) {
-    .sm\:px-8 { padding-inline: 5rem !important; }
-    .sm\:w-auto { width: auto !important; }
-}
-@media (min-width: 768px) {
-    .md\:col-6 { flex: 0 0 auto; padding: 1rem; width: 50%; }
-    .md\:mt-0 { margin-top: 0 !important; }
-    .md\:flex-row { flex-direction: row !important; }
-    .md\:justify-content-between { justify-content: space-between !important; }
-    .md\:align-items-center { align-items: center !important; }
-}
-@media (min-width: 992px) {
-    .lg\:text-xl { font-size: 1.25rem !important; }
-    .lg\:text-5xl { font-size: 3rem !important; }
-}
-
-body {
-    --p-primary-color: #096893;
-    --p-tabs-tab-active-color: #075985;
-    --p-tabs-active-bar-background: #096893;
-    --p-tabs-tab-active-border-color: #096893;
-}
 .p-input-icon-left {
     position: relative;
     display: block;
     min-width: 0;
-    > .pi:first-child { position: absolute; inset: 50% auto auto .8rem; transform: translateY(-50%); margin: 0; pointer-events: none; z-index: 1; }
-    > .pi:first-child + input { padding-left: 2.45rem !important; }
+    > .pi:first-child { position: absolute; inset: 50% auto auto .8rem; transform: translateY(-50%); margin: 0; pointer-events: none; z-index: 1; color: var(--pastel-ink-muted); }
+    > .pi:first-child + input { padding-left: 2.45rem; }
 }
-body .layout-topbar button.p-link { border: 0; background: transparent; min-width: 44px; min-height: 44px; }
-body :is(button, a, input, textarea, select, [role=combobox]):focus-visible {
-    outline: 2px solid #096893 !important;
+
+/* Focus visibility & validation feedback */
+body :is(button, a, input, textarea, select, [role=combobox], [tabindex]):focus-visible {
+    outline: 2px solid var(--pastel-primary-600);
     outline-offset: 2px;
 }
-body .clinic-field-error, body .p-error { color: #ac2633; line-height: 1.45; font-size: .86rem; }
-.clinic-field-error:not([hidden]) { display: block; margin-top: .3rem; }
-body :is(input, textarea, .p-select, .p-datepicker, .p-autocomplete).ng-touched.ng-invalid {
-    border-color: #b42335 !important;
+
+body .clinic-field-error,
+body .p-error {
+    color: var(--pastel-rose-800);
+    line-height: 1.45;
+    font-size: .84rem;
+    font-weight: 500;
 }
+
+.clinic-field-error:not([hidden]) {
+    display: block;
+    margin-top: .3rem;
+}
+
+body :is(input, textarea, .p-select, .p-autocomplete).ng-touched.ng-invalid,
+body .p-datepicker.ng-touched.ng-invalid .p-inputtext,
+body .p-datepicker.ng-touched.ng-invalid .p-datepicker-dropdown,
+body .p-datepicker.ng-touched.ng-invalid .p-datepicker-trigger {
+    border-color: var(--pastel-rose-800);
+}
+
 body :is(.p-select, .p-datepicker, .p-autocomplete, .p-password, .p-multiselect, .pf-field, .field) {
-    min-width: 0; max-width: 100%;
+    min-width: 0;
+    max-width: 100%;
 }
-body .p-datatable-table-container { overflow-x: auto; }
+
+body .p-datatable-table-container {
+    overflow-x: auto;
+}
+
+/* Utility layout responsiveness */
+@media (min-width: 701px) and (max-width: 960px) {
+    body .pf-card .field-grid.g3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    body :is(.pl-card, .il-card, .pf-card, .treatment-list-card, .attendance-card, .profile-card, .record-card, .invoice-card) {
+        padding: 1rem;
+    }
+
+    body .pf-card .field-grid.g3,
+    body .pf-card .field-grid.g2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body .pf-card .pf-btn-row {
+        justify-content: stretch;
+        flex-wrap: wrap;
+    }
+
+    body .pf-card .pf-btn-row > button {
+        flex: 1 1 9rem;
+    }
+
+    body :is(.record-card header, .attendance-card header) {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    body :is(.pl-header, .il-header, .treatment-list-card .header) {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: .85rem;
+    }
+
+    body .pl-header > button,
+    body .il-header-right {
+        max-width: 100%;
+    }
+}
+
 @media (max-width: 640px) {
-    body :is(input, textarea, select, .p-select-label, .p-autocomplete-input) { font-size: 16px !important; }
-    body :is(.p-button, .action-btn, .p-tab) { min-height: 42px; }
-    .p-dialog { max-width: calc(100vw - 1.5rem); max-height: 90dvh; }
-    .p-toast { max-width: calc(100vw - 2rem); }
-    .pf-btn-row { flex-wrap: wrap; }
-    .pf-btn-row > button { flex: 1 1 auto; }
-    body .pl-primary { white-space: nowrap; }
+    body :is(input, textarea, select, .p-select-label, .p-autocomplete-input) {
+        font-size: 16px;
+    }
+    body :is(.p-button, .action-btn, .p-tab) {
+        min-height: 42px;
+    }
+    .p-dialog {
+        max-width: calc(100vw - 1.5rem);
+        max-height: 90dvh;
+    }
+    .p-toast {
+        max-width: calc(100vw - 2rem);
+    }
+    .pf-btn-row {
+        flex-wrap: wrap;
+    }
+    .pf-btn-row > button {
+        flex: 1 1 auto;
+    }
+    body .pl-primary {
+        white-space: nowrap;
+    }
 }
-body .pl-page-heading .pl-primary { flex: 0 0 auto; padding-inline: .9rem !important; }
+
+body .pl-page-heading .pl-primary {
+    flex: 0 0 auto;
+    padding-inline: .9rem;
+}
+
 @media (max-width: 400px) {
-    .pl-page-heading { flex-wrap: wrap; gap: .75rem; }
-    .pl-page-heading > div { flex: 1 1 10rem; }
+    .pl-page-heading {
+        flex-wrap: wrap;
+        gap: .75rem;
+    }
+    .pl-page-heading > div {
+        flex: 1 1 10rem;
+    }
 }

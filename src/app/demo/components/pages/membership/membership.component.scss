@@ -1,48 +1,49 @@
 :host { display: block; }
-.membership-page { max-width: 1120px; margin: 0 auto; padding: 2rem 1.5rem 4rem; color: #173b4a; }
+.membership-page { max-width: 1120px; margin: 0 auto; padding: 2rem 1.5rem 4rem; color: var(--pastel-ink); }
 .page-heading { text-align: center; margin: 1.5rem auto 2.5rem; position: relative; }
-.back-link { position: absolute; top: .25rem; left: 0; display: inline-flex; align-items: center; gap: .5rem; color: #587985; text-decoration: none; font-weight: 600; font-size: .9rem; }
-.eyebrow { color: #438b8c; font-size: .72rem; font-weight: 800; letter-spacing: .15em; }
-h1 { margin: .65rem 0 .5rem; font-size: clamp(2rem,4vw,2.8rem); letter-spacing: -.05em; }
-.page-heading p { color: #68808a; margin: 0; }
-.checkout-message { display: flex; justify-content: center; align-items: center; gap: .6rem; max-width: 750px; margin: 0 auto 1.5rem; padding: .9rem 1rem; border-radius: .75rem; font-size: .9rem; }
-.current-plan-card { display: flex; align-items: center; gap: 1rem; max-width: 900px; margin: 0 auto 2rem; padding: 1.25rem 1.5rem; border: 1px solid #b8dfd0; border-radius: 1rem; background: linear-gradient(110deg,#f0fbf5,#f4fbfc); box-shadow: 0 8px 24px #214e5a0b; }
-.current-plan-icon { display: grid; flex: none; place-items: center; width: 3rem; height: 3rem; border-radius: .9rem; background: #dff4e8; color: #27845b; font-size: 1.25rem; }
+.back-link { position: absolute; top: .25rem; left: 0; display: inline-flex; align-items: center; gap: .5rem; color: var(--pastel-primary-700); text-decoration: none; font-weight: 650; font-size: .9rem; }
+.eyebrow { color: var(--pastel-primary-700); font-size: .74rem; font-weight: 800; letter-spacing: .14em; }
+h1 { margin: .65rem 0 .5rem; color: var(--pastel-ink-strong); font-size: clamp(2rem,4vw,2.75rem); letter-spacing: -.04em; }
+.page-heading p { color: var(--pastel-ink-muted); margin: 0; }
+.checkout-message { display: flex; justify-content: center; align-items: center; gap: .6rem; max-width: 750px; margin: 0 auto 1.5rem; padding: .9rem 1rem; border-radius: .75rem; font-size: .9rem; font-weight: 600; }
+.current-plan-card { display: flex; align-items: center; gap: 1rem; max-width: 900px; margin: 0 auto 2rem; padding: 1.25rem 1.5rem; border: 1px solid var(--pastel-mint-200); border-radius: 1rem; background: linear-gradient(115deg, var(--pastel-mint-50), var(--pastel-sky-50)); box-shadow: var(--pastel-shadow-sm); }
+.current-plan-icon { display: grid; flex: none; place-items: center; width: 3rem; height: 3rem; border-radius: .9rem; background: var(--pastel-mint-100); color: var(--pastel-mint-800); font-size: 1.25rem; }
 .current-plan-content { flex: 1; }
-.current-plan-label { color: #438c79; font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
-.current-plan-content h2 { margin: .2rem 0; color: #173b4a; font-size: 1.25rem; }
-.current-plan-content p { margin: .25rem 0 0; color: #68808a; font-size: .85rem; line-height: 1.45; }
-.current-plan-content .upgrade-hint { color: #42636d; }
-.current-plan-content .expiry-date { color: #718990; font-size: .78rem; }
-.browse-plans { display: inline-flex; flex: none; align-items: center; gap: .5rem; color: #0d78ad; font-size: .85rem; font-weight: 700; text-decoration: none; }
-.browse-plans:hover { color: #075779; }
-.plans-state { display: flex; justify-content: center; align-items: center; gap: .6rem; margin: 2rem auto; color: #68808a; text-align: center; font-size: .9rem; }
-.success-message { color: #24734d; background: #e8f7ee; border: 1px solid #c3e8d0; }
-.error-message { color: #a53535; background: #fff0ef; border: 1px solid #f2c9c5; }
+.current-plan-label { color: var(--pastel-mint-800); font-size: .7rem; font-weight: 800; letter-spacing: .12em; }
+.current-plan-content h2 { margin: .2rem 0; color: var(--pastel-ink-strong); font-size: 1.25rem; }
+.current-plan-content p { margin: .25rem 0 0; color: var(--pastel-ink-muted); font-size: .86rem; line-height: 1.45; }
+.current-plan-content .upgrade-hint { color: var(--pastel-ink); }
+.current-plan-content .expiry-date { color: var(--pastel-ink-muted); font-size: .8rem; }
+.browse-plans { display: inline-flex; flex: none; align-items: center; gap: .5rem; color: var(--pastel-primary-700); font-size: .86rem; font-weight: 700; text-decoration: none; }
+.browse-plans:hover { color: var(--pastel-primary-800); }
+.plans-state { display: flex; justify-content: center; align-items: center; gap: .6rem; margin: 2rem auto; color: var(--pastel-ink-muted); text-align: center; font-size: .9rem; }
+.success-message { color: var(--pastel-mint-800); background: var(--pastel-mint-100); border: 1px solid var(--pastel-mint-200); }
+.error-message { color: var(--pastel-rose-800); background: var(--pastel-rose-100); border: 1px solid var(--pastel-rose-200); }
 .plan-comparison { overflow-x: auto; }
 .comparison-table { width: 100%; min-width: 690px; table-layout: fixed; border-spacing: .65rem 0; }
 .comparison-table th, .comparison-table td {
   padding: 1rem 1.25rem;
-  background: var(--surface-card, white);
-  border-inline: 1px solid #e0ebef;
+  background: var(--pastel-surface);
+  border-inline: 1px solid var(--pastel-border);
   text-align: left;
+  color: var(--pastel-ink);
 }
 .comparison-table thead th {
   padding-block: 1.5rem;
   vertical-align: top;
-  border-top: 1px solid #e0ebef;
+  border-top: 1px solid var(--pastel-border);
   border-radius: 1rem 1rem 0 0;
 }
-.comparison-table h2 { margin: 0; font-size: 1.4rem; }
-.comparison-table thead th:first-child h2 { color: #438b8c; }
-.comparison-table p { margin: .65rem 0 0; color: #68808a; font-weight: 400; line-height: 1.45; }
-.price { display: block; margin-top: .9rem; color: #163b49; font-size: 1.7rem; }
-.comparison-table tbody th, .comparison-table tbody td, .comparison-table tfoot td { border-top: 1px solid #e0ebef; }
-.comparison-table tbody th { font-weight: 600; }
-.comparison-table .included { color: #27845b; }
-.comparison-table tfoot td { border-bottom: 1px solid #e0ebef; border-radius: 0 0 1rem 1rem; }
-.buy-button { display: inline-flex; justify-content: center; align-items: center; gap: .55rem; width: 100%; min-height: 2.9rem; border: 0; border-radius: .65rem; background: #0d78ad; color: #fff; font: inherit; font-weight: 700; cursor: pointer; transition: background .2s; }
-.buy-button:hover:not(:disabled) { background: #075779; }
+.comparison-table h2 { margin: 0; font-size: 1.35rem; color: var(--pastel-ink-strong); }
+.comparison-table thead th:first-child h2 { color: var(--pastel-primary-700); }
+.comparison-table p { margin: .65rem 0 0; color: var(--pastel-ink-muted); font-weight: 400; line-height: 1.45; }
+.price { display: block; margin-top: .9rem; color: var(--pastel-ink-strong); font-size: 1.7rem; }
+.comparison-table tbody th, .comparison-table tbody td, .comparison-table tfoot td { border-top: 1px solid var(--pastel-border); }
+.comparison-table tbody th { font-weight: 600; color: var(--pastel-ink-strong); }
+.comparison-table .included { color: var(--pastel-mint-800); font-weight: 700; }
+.comparison-table tfoot td { border-bottom: 1px solid var(--pastel-border); border-radius: 0 0 1rem 1rem; }
+.buy-button { display: inline-flex; justify-content: center; align-items: center; gap: .55rem; width: 100%; min-height: 2.9rem; border: 1px solid var(--pastel-primary-300); border-radius: .65rem; background: var(--pastel-primary-200); color: var(--pastel-primary-800); font: inherit; font-weight: 700; cursor: pointer; transition: background .2s; }
+.buy-button:hover:not(:disabled) { background: var(--pastel-primary-300); color: var(--pastel-ink-strong); }
 .buy-button:disabled { opacity: .62; cursor: wait; }
-.secure-note { display: flex; justify-content: center; align-items: center; gap: .5rem; margin-top: 1.5rem; color: #7c9299; font-size: .82rem; }
-@media(max-width: 760px) {.current-plan-card { align-items: flex-start; flex-wrap: wrap; }.browse-plans { margin-left: 4rem; }.page-heading { padding-top: 2.5rem; }.back-link { top: 0; }.membership-page { padding: 1rem 1rem 3rem; } }
+.secure-note { display: flex; justify-content: center; align-items: center; gap: .5rem; margin-top: 1.5rem; color: var(--pastel-ink-muted); font-size: .84rem; }
+@media(max-width: 760px) { .current-plan-card { align-items: flex-start; flex-wrap: wrap; } .browse-plans { margin-left: 0; } .page-heading { padding-top: 2.5rem; } .back-link { top: 0; } .membership-page { padding: 1rem 1rem 3rem; } }

@@ -880,6 +880,254 @@ async function runManualQaJourneys(browser) {
     }
 }
 
+async function auditUiContrastAndLayout(browser) {
+    const viewports = [
+        { name: 'desktop', width: 1440, height: 900 },
+        { name: 'tablet', width: 768, height: 1024 },
+        { name: 'mobile', width: 390, height: 844 }
+    ];
+    const clinicRoutes = [
+        '/', '/pages/patient-list', '/pages/patient', '/pages/staff-list', '/pages/doctor-list',
+        '/pages/staff', '/pages/appointment-list', '/pages/appointment-calendar', '/pages/appointment',
+        '/pages/treatment-list', '/pages/treatment-categories', '/pages/treatment',
+        '/pages/treatment-record', '/pages/invoice-list', '/pages/invoice-create',
+        '/pages/insurance-list', '/pages/insurance', '/pages/attendance',
+        '/pages/membership', '/pages/profile'
+    ];
+    const guestRoutes = ['/landing', '/auth/login', '/auth/register', '/reset-password/test', '/notfound', '/auth/access', '/auth/error', '/superadmin/login'];
+    const superadminRoutes = ['/superadmin/clinics', '/superadmin/memberships'];
+
+    const evaluatePageAudit = async (page, routePath, viewportName) => {
+        const result = await page.evaluate(() => {
+            const parseColor = (str) => {
+                if (!str || str === 'transparent') return null;
+                const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+                if (!m) return null;
+                return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+            };
+            const blendOver = (fg, bg) => {
+                const a = fg.a;
+                return {
+                    r: fg.r * a + bg.r * (1 - a),
+                    g: fg.g * a + bg.g * (1 - a),
+                    b: fg.b * a + bg.b * (1 - a),
+                    a: 1
+                };
+            };
+            const effectiveBg = (el) => {
+                const layers = [];
+                let cur = el;
+                while (cur && cur.nodeType === 1) {
+                    const c = parseColor(getComputedStyle(cur).backgroundColor);
+                    if (c && c.a > 0) layers.push(c);
+                    cur = cur.parentElement;
+                }
+                let base = { r: 255, g: 255, b: 255, a: 1 };
+                for (let i = layers.length - 1; i >= 0; i--) {
+                    base = blendOver(layers[i], base);
+                }
+                return base;
+            };
+            const luminance = ({ r, g, b }) => {
+                const chan = [r, g, b].map(v => {
+                    const s = v / 255;
+                    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+                });
+                return 0.2126 * chan[0] + 0.7152 * chan[1] + 0.0722 * chan[2];
+            };
+            const ratio = (fg, bg) => {
+                const l1 = luminance(fg);
+                const l2 = luminance(bg);
+                return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+            };
+            const isVisible = (el) => {
+                const rect = el.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return false;
+                const style = getComputedStyle(el);
+                return style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0.1;
+            };
+
+            const contrastIssues = [];
+            const harshBlackButtons = [];
+            const rootStyle = getComputedStyle(document.documentElement);
+            const hasPastelCanvas = Boolean(rootStyle.getPropertyValue('--pastel-canvas').trim());
+
+            const selectors = 'h1, h2, h3, p, small, label, td, dt, dd, legend, .section-label, .eyebrow, .panel-kicker, button, a, th, .status, .status-badge, .status-pill, .flag, .record-badge, .popular-tag, .metric-share, .activity-status, .sa-alert, .error-text, .success-text, .clinic-field-error';
+            for (const el of document.querySelectorAll(selectors)) {
+                if (!isVisible(el)) continue;
+                const style = getComputedStyle(el);
+                if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+                if (style.backgroundColor === 'rgb(23, 23, 23)') {
+                    harshBlackButtons.push((el.textContent || el.className || el.tagName).trim().slice(0, 40));
+                }
+                const text = (el.innerText || '').trim();
+                if (!text) continue;
+                const bg = effectiveBg(el);
+                const rawFg = parseColor(style.color);
+                if (!rawFg) continue;
+                const fg = rawFg.a < 1 ? blendOver(rawFg, bg) : rawFg;
+                const r = ratio(fg, bg);
+                const fontSize = parseFloat(style.fontSize || '14');
+                const bold = parseInt(style.fontWeight || '400', 10) >= 700;
+                const minRatio = (fontSize >= 24 || (fontSize >= 18.66 && bold)) ? 3.0 : 4.5;
+                if (r < minRatio) {
+                    contrastIssues.push({
+                        el: el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).trim().split(/\s+/).slice(0, 2).join('.') : ''),
+                        text: text.slice(0, 35),
+                        ratio: Number(r.toFixed(2)),
+                        required: minRatio,
+                        fg: style.color,
+                        bg: `rgb(${Math.round(bg.r)}, ${Math.round(bg.g)}, ${Math.round(bg.b)})`
+                    });
+                }
+            }
+
+            const datePickerIssues = [];
+            for (const dp of document.querySelectorAll('p-datepicker')) {
+                if (!isVisible(dp)) continue;
+                const s = getComputedStyle(dp);
+                const r = dp.getBoundingClientRect();
+                const inp = dp.querySelector('input');
+                const ir = inp ? inp.getBoundingClientRect() : null;
+                if (s.paddingTop !== '0px' || s.boxShadow !== 'none' || r.height > 44 || (ir && ir.height > 44)) {
+                    datePickerIssues.push(`p-datepicker padding=${s.paddingTop} shadow=${s.boxShadow} h=${r.height.toFixed(0)} inputH=${ir?.height.toFixed(0)}`);
+                }
+            }
+
+            const zeroSizeIcons = [];
+            for (const ic of document.querySelectorAll('.action-btn i.pi, .pl-icon i.pi, .pf-icon i.pi, .layout-menu ul a i.pi')) {
+                const parentBtn = ic.closest('a, button, .pl-icon, .pf-icon');
+                if (!parentBtn || !isVisible(parentBtn)) continue;
+                const ir = ic.getBoundingClientRect();
+                if (ir.width <= 0 || ir.height <= 0 || !getComputedStyle(ic).fontFamily.toLowerCase().includes('primeicons')) {
+                    zeroSizeIcons.push(ic.className);
+                }
+            }
+
+            const overflow = document.documentElement.scrollWidth - window.innerWidth;
+            return { hasPastelCanvas, overflow, contrastIssues: contrastIssues.slice(0, 5), harshBlackButtons, datePickerIssues, zeroSizeIcons: zeroSizeIcons.slice(0, 5) };
+        });
+
+        if (!result.hasPastelCanvas) failures.push(`audit ${viewportName} ${routePath}: missing --pastel-canvas token`);
+        if (result.overflow > 1) failures.push(`audit ${viewportName} ${routePath}: horizontal overflow +${result.overflow}px`);
+        for (const btn of result.harshBlackButtons) failures.push(`audit ${viewportName} ${routePath}: harsh #171717 button (${btn})`);
+        for (const dp of result.datePickerIssues) failures.push(`datepicker ${viewportName} ${routePath}: ${dp}`);
+        for (const ic of result.zeroSizeIcons) failures.push(`icon ${viewportName} ${routePath}: missing/zero-size PrimeIcon (${ic})`);
+        for (const issue of result.contrastIssues) {
+            failures.push(`contrast ${viewportName} ${routePath}: ${issue.el} "${issue.text}" ${issue.ratio}:1 < ${issue.required}:1 (${issue.fg} on ${issue.bg})`);
+        }
+        checks++;
+    };
+
+    for (const vp of viewports) {
+        // Guest & public pages
+        {
+            const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: vp.width, height: vp.height } });
+            await context.route('**/*', createStatefulApi());
+            const page = await context.newPage();
+            for (const route of guestRoutes) {
+                await page.goto(origin + '/#' + route);
+                await page.waitForLoadState('networkidle');
+                await page.waitForTimeout(150);
+                await evaluatePageAudit(page, route, vp.name);
+            }
+            // Check visible keyboard focus outline via Tab navigation at desktop
+            if (vp.name === 'desktop') {
+                await page.goto(origin + '/#/auth/login');
+                await page.locator('#identifier').waitFor();
+                await page.keyboard.press('Tab');
+                const focusCheck = await page.evaluate(() => {
+                    const active = document.activeElement;
+                    const s = active ? getComputedStyle(active) : null;
+                    return {
+                        tag: active?.tagName,
+                        outlineStyle: s?.outlineStyle,
+                        boxShadow: s?.boxShadow
+                    };
+                });
+                assert(focusCheck.outlineStyle !== 'none' || (focusCheck.boxShadow && focusCheck.boxShadow !== 'none'),
+                    `Focus indicator missing on active element ${focusCheck.tag}`);
+                checks++;
+            }
+            await context.close();
+        }
+        // Authenticated Clinic routes
+        {
+            const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: vp.width, height: vp.height } });
+            await context.route('**/*', createStatefulApi());
+            await context.addInitScript(data => {
+                if (window !== window.top) return;
+                sessionStorage.setItem('token', data.token);
+                sessionStorage.setItem('user', JSON.stringify(data.user));
+                sessionStorage.setItem('clinic', JSON.stringify(data.clinic));
+            }, account);
+            const page = await context.newPage();
+            for (const route of clinicRoutes) {
+                await page.goto(origin + '/#' + route);
+                await page.waitForLoadState('networkidle');
+                await page.waitForTimeout(200);
+                await evaluatePageAudit(page, route, vp.name);
+            }
+            // Verify open DatePicker calendar panel fits cleanly without clipping or contrast issues
+            await page.goto(origin + '/#/pages/patient');
+            await page.locator('p-datepicker[formcontrolname=dob] button').click();
+            await page.locator('.p-datepicker-panel').waitFor();
+            await evaluatePageAudit(page, '/pages/patient[datepicker-open]', vp.name);
+            await page.keyboard.press('Escape');
+
+            // Audit open dialog/popover states across viewports
+            await page.goto(origin + '/#/pages/patient-list');
+            await page.getByRole('button', { name: 'Filters' }).click();
+            await page.locator('.patient-filter-panel').waitFor();
+            await evaluatePageAudit(page, '/pages/patient-list[filters-popover]', vp.name);
+            await page.getByRole('button', { name: 'Close filters' }).click();
+
+            await page.goto(origin + '/#/pages/treatment-categories');
+            await page.getByRole('button', { name: 'Add Category' }).click();
+            await page.locator('.p-dialog').waitFor();
+            await evaluatePageAudit(page, '/pages/treatment-categories[add-dialog]', vp.name);
+            await page.keyboard.press('Escape');
+
+            await page.goto(origin + '/#/pages/invoice-list');
+            const auditInvBtn = page.locator('tr').filter({ hasText: 'INV-1001' }).getByRole('button', { name: 'Actions for invoice INV-1001' });
+            await auditInvBtn.waitFor();
+            await auditInvBtn.scrollIntoViewIfNeeded();
+            await auditInvBtn.click();
+            const viewInvoiceBtn = page.locator('.invoice-action-menu').getByRole('button', { name: 'View invoice' });
+            await viewInvoiceBtn.waitFor();
+            await viewInvoiceBtn.click();
+            await page.locator('.invoice-preview-shell').waitFor();
+            await evaluatePageAudit(page, '/pages/invoice-list[preview-modal]', vp.name);
+            await page.getByRole('button', { name: 'Close invoice preview' }).click();
+
+            await context.close();
+        }
+        // Superadmin routes
+        {
+            const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: vp.width, height: vp.height } });
+            await context.route('**/*', createStatefulApi());
+            await context.addInitScript(data => {
+                if (window !== window.top) return;
+                sessionStorage.setItem('token', data.token);
+                sessionStorage.setItem('user', JSON.stringify(data.user));
+            }, platform);
+            const page = await context.newPage();
+            for (const route of superadminRoutes) {
+                await page.goto(origin + '/#' + route);
+                await page.waitForLoadState('networkidle');
+                await page.waitForTimeout(150);
+                await evaluatePageAudit(page, route, vp.name);
+            }
+            await page.goto(origin + '/#/superadmin/clinics');
+            await page.getByRole('button', { name: 'Add Clinic' }).click();
+            await page.locator('.sa-modal').waitFor();
+            await evaluatePageAudit(page, '/superadmin/clinics[add-modal]', vp.name);
+            await page.keyboard.press('Escape');
+            await context.close();
+        }
+    }
+}
+
 async function main() {
     const browser = await chromium.launch({ channel: 'chrome' });
     try {
@@ -942,6 +1190,7 @@ async function main() {
                 await page.getByText('Password updated').first().waitFor();
             }]]);
         await runManualQaJourneys(browser);
+        await auditUiContrastAndLayout(browser);
     } finally {
         await browser.close();
     }

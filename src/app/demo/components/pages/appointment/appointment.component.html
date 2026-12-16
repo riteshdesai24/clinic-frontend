@@ -31,7 +31,7 @@
         <div class="appointment-date-time">
           <div class="pf-field">
             <label for="appointment-date">Date <span class="req">*</span></label>
-            <p-datepicker inputId="appointment-date" formControlName="date" [showIcon]="true" dateFormat="dd/mm/yy" placeholder="Select date" [minDate]="minAppointmentDate" [selectOtherMonths]="true" [defaultDate]="minAppointmentDate" (onShow)="refreshAppointmentDateLimit()" [readonlyInput]="true" styleClass="w-full" inputStyleClass="w-full"></p-datepicker>
+            <p-datepicker inputId="appointment-date" formControlName="date" [showIcon]="true" dateFormat="dd/mm/yy" placeholder="Select date" [minDate]="minAppointmentDate" [selectOtherMonths]="true" [defaultDate]="minAppointmentDate" (onShow)="refreshAppointmentDateLimit()" [readonlyInput]="true" appendTo="body" styleClass="w-full" inputStyleClass="w-full"></p-datepicker>
             <small class="p-error" *ngIf="appointmentForm.get('date')?.touched && appointmentForm.get('date')?.hasError('pastDate')">Choose today or a later date.</small>
           </div>
 

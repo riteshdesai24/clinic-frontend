@@ -29,10 +29,23 @@ export class InvoiceCreateComponent implements OnInit {
   selectedAppointment: any = null;
   invoiceType = 'ST';
   invoiceDate = this.localDate();
+  invoiceDatePicker: Date | null = new Date();
 
   private localDate(): string {
     const date = new Date();
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+
+  onInvoiceDateSelect(value: Date | null): void {
+    this.invoiceDatePicker = value;
+    if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+      this.invoiceDate = '';
+      return;
+    }
+    const y = value.getFullYear();
+    const m = String(value.getMonth() + 1).padStart(2, '0');
+    const d = String(value.getDate()).padStart(2, '0');
+    this.invoiceDate = `${y}-${m}-${d}`;
   }
   lines: InvoiceLine[] = [{ treatment: null, price: 0 }];
   saving = false;

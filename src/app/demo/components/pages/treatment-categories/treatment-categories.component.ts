@@ -24,7 +24,7 @@ export class TreatmentCategoriesComponent implements OnInit {
     name: ['', [Validators.required, Validators.pattern(/\S/)]],
     codeType: ['HS' as TreatmentCategory['codeType'], Validators.required],
     code: [''],
-    color: ['#0D78AD'],
+    color: ['#4a89dc'],
     setAppointmentDuration: [false],
     durationMinutes: [null as number | null, [Validators.min(1), Validators.pattern(/^\d+$/)]],
   });

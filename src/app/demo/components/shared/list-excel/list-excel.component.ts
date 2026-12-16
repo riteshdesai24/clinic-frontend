@@ -30,14 +30,14 @@ const headerKey = (value: unknown) => String(value ?? '').trim().toLowerCase().r
       <input #fileInput type="file" accept=".xlsx,.xls" hidden (change)="prepareImport(fileInput)">
       <button *ngIf="!templateOnly" pButton type="button" class="p-button-outlined"
         aria-label="Upload Excel" [pTooltip]="compact ? 'Upload Excel' : ''"
-        [disabled]="busy" (click)="fileInput.click()"><i pButtonIcon class="pi pi-upload" aria-hidden="true"></i><span pButtonLabel>{{ compact ? '' : 'Upload Excel' }}</span></button>
+        [disabled]="busy" (click)="fileInput.click()"><i pButtonIcon class="pi pi-upload" aria-hidden="true"></i><span *ngIf="!compact" pButtonLabel>Upload Excel</span></button>
       <button *ngIf="!templateOnly" pButton type="button" class="p-button-outlined"
         aria-label="Download Excel" [pTooltip]="compact ? 'Download Excel' : ''"
-        [disabled]="busy" (click)="download()"><i pButtonIcon class="pi pi-download" aria-hidden="true"></i><span pButtonLabel>{{ compact ? '' : 'Download Excel' }}</span></button>
+        [disabled]="busy" (click)="download()"><i pButtonIcon class="pi pi-download" aria-hidden="true"></i><span *ngIf="!compact" pButtonLabel>Download Excel</span></button>
       <button pButton type="button" [class.p-button-outlined]="compact" [class.p-button-text]="!compact"
 
         [pTooltip]="compact ? 'Download Excel template' : ''"
-        [attr.aria-label]="'Download Excel template for ' + kind" [disabled]="busy" (click)="download(true)"><i pButtonIcon [class]="compact ? 'pi pi-file-excel' : ''" aria-hidden="true"></i><span pButtonLabel>{{ compact ? '' : 'Template' }}</span></button>
+        [attr.aria-label]="'Download Excel template for ' + kind" [disabled]="busy" (click)="download(true)"><i pButtonIcon *ngIf="compact" class="pi pi-file-excel" aria-hidden="true"></i><span *ngIf="!compact" pButtonLabel>Template</span></button>
     </div>
     <ng-container *ngIf="!compact" [ngTemplateOutlet]="feedback"></ng-container>
     <ng-template #feedback>
@@ -68,13 +68,14 @@ const headerKey = (value: unknown) => String(value ?? '').trim().toLowerCase().r
     .excel-actions, .excel-review { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
     :host(.compact-excel) { margin: 0; }
     .excel-actions-compact { flex-wrap: nowrap; gap: .35rem; }
-    .excel-actions-compact button { width: var(--excel-icon-size, 2rem); height: var(--excel-icon-size, 2rem); padding: 0; border-radius: 6px; }
+    .excel-actions-compact button { display: inline-flex; align-items: center; justify-content: center; gap: 0; width: var(--excel-icon-size, 2.5rem); min-width: var(--excel-icon-size, 2.5rem); height: var(--excel-icon-size, 2.5rem); min-height: var(--excel-icon-size, 2.5rem); padding: 0; border-radius: var(--pastel-radius-sm, 8px); }
+    .excel-actions-compact button .p-button-icon { margin: 0; }
     .excel-review { margin-bottom: .75rem; font-size: .9rem; }
     .excel-feedback { display: flex; align-items: flex-start; gap: .6rem; margin-bottom: 1rem;
       padding: .7rem .85rem; border: 1px solid var(--surface-border); border-radius: 8px;
       background: var(--surface-ground); font-size: .9rem; }
     .excel-feedback > i { margin-top: .15rem; }
-    .excel-feedback-error { color: #92400e; background: #fffbeb; border-color: #fde68a; }
+    .excel-feedback-error { color: var(--pastel-peach-800); background: var(--pastel-peach-100); border-color: var(--pastel-peach-200); }
     .excel-feedback-content { flex: 1; min-width: 0; }
     .excel-feedback p { margin: 0; overflow-wrap: anywhere; }
     .excel-feedback p + .excel-issues { margin-top: .4rem; }

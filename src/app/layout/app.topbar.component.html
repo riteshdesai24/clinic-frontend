@@ -1,6 +1,6 @@
 <div class="layout-topbar">
     <a class="layout-topbar-logo" routerLink="/" aria-label="Clinic dashboard home">
-        <img *ngIf="clinicLogo" class="clinic-nav-logo" [src]="clinicLogo" [alt]="clinicName + ' logo'">
+        <img *ngIf="clinicLogo" class="clinic-nav-logo" [src]="clinicLogo" (error)="clinicLogo = ''" [alt]="clinicName + ' logo'">
         <span *ngIf="!clinicLogo">{{clinicName}}</span>
     </a>
     <button #menubutton type="button" class="p-link layout-menu-button layout-topbar-button" aria-label="Toggle navigation"

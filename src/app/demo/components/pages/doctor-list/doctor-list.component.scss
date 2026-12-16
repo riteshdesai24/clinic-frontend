@@ -1,254 +1,253 @@
-// ── Card ──────────────────────────────────────────────────────────────────────
 .pl-card {
-  background: var(--surface-card);
-  border-radius: 16px;
-  border: 1px solid var(--surface-border);
-  padding: 1.75rem 2rem;
-  overflow: hidden;
+    background: var(--pastel-surface);
+    border-radius: var(--pastel-radius-md);
+    border: 1px solid var(--pastel-border);
+    padding: 1.35rem;
+    overflow: hidden;
+    box-shadow: var(--pastel-shadow-sm);
 }
 
-// ── Header ────────────────────────────────────────────────────────────────────
 .pl-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
 }
 
 .pl-header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
 .pl-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: #e7f3fa;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #096893;
-  font-size: 18px;
-  flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--pastel-lavender-100);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--pastel-lavender-800);
+    font-size: 18px;
+    flex-shrink: 0;
 }
 
 .pl-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--text-color);
-  margin: 0 0 2px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--pastel-ink-strong);
+    margin: 0 0 2px;
 }
 
 .pl-sub {
-  font-size: 0.78rem;
-  color: var(--text-color-secondary);
-  margin: 0;
+    font-size: 0.82rem;
+    color: var(--pastel-ink-muted);
+    margin: 0;
 }
 
 .pl-add-btn {
-  background: linear-gradient(135deg, #075985, #1179b5) !important;
-  border-color: transparent !important;
-  border-radius: 10px !important;
-  font-size: 0.875rem !important;
-  height: 38px !important;
-  padding: 0 1.1rem !important;
+    border-radius: var(--pastel-radius-sm);
+    font-size: 0.875rem;
+    height: 38px;
+    padding: 0 1.1rem;
 }
 
-// ── Search ────────────────────────────────────────────────────────────────────
 .pl-search-wrap {
-  --excel-icon-size: 40px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .5rem;
-  margin-bottom: 1.25rem;
+    --excel-icon-size: 40px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
 }
 
 .pl-search {
-  width: 100%;
-  max-width: 380px;
-
-  input {
     width: 100%;
-    border-radius: 10px !important;
-    border: 1px solid var(--surface-border) !important;
-    background: var(--surface-ground) !important;
-    height: 38px !important;
-    font-size: 0.875rem !important;
+    max-width: 380px;
 
-    &:focus {
-      border-color: #0d78ad !important;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1) !important;
+    input {
+        width: 100%;
+        border-radius: var(--pastel-radius-sm);
+        border: 1px solid var(--pastel-border-strong);
+        background: var(--pastel-surface);
+        height: 40px;
+        font-size: 0.875rem;
     }
-  }
 }
 
-// ── Table ─────────────────────────────────────────────────────────────────────
 ::ng-deep .pl-table {
-  .p-datatable-thead > tr > th {
-    background: var(--surface-ground) !important;
-    color: var(--text-color-secondary) !important;
-    font-size: 0.75rem !important;
-    font-weight: 600 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.05em !important;
-    padding: 0.75rem 1rem !important;
-    border-bottom: 1px solid var(--surface-border) !important;
-    border-top: none !important;
-  }
-
-  .p-datatable-tbody > tr {
-    transition: background 0.15s;
-
-    > td {
-      padding: 0.85rem 1rem !important;
-      border-bottom: 1px solid var(--surface-border) !important;
-      font-size: 0.875rem !important;
-      vertical-align: middle !important;
+    .p-datatable-thead > tr > th {
+        background: var(--pastel-surface-subtle);
+        color: var(--pastel-ink-muted);
+        font-size: 0.78rem;
+        font-weight: 650;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.8rem 1rem;
+        border-bottom: 1px solid var(--pastel-border);
+        border-top: none;
     }
 
-    &:hover > td {
-      background: var(--surface-ground) !important;
+    .p-datatable-tbody > tr {
+        transition: background 0.15s;
+
+        > td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--pastel-border);
+            font-size: 0.875rem;
+            vertical-align: middle;
+        }
+
+        &:hover > td {
+            background: var(--pastel-canvas);
+        }
+
+        &:last-child > td {
+            border-bottom: none;
+        }
     }
 
-    &:last-child > td {
-      border-bottom: none !important;
+    .p-paginator {
+        border-top: 1px solid var(--pastel-border);
+        background: transparent;
+        padding: 0.75rem 0 0;
+        margin-top: 0.5rem;
     }
-  }
-
-  .p-paginator {
-    border-top: 1px solid var(--surface-border) !important;
-    background: transparent !important;
-    padding: 0.75rem 0 0 !important;
-    margin-top: 0.5rem !important;
-  }
 }
 
-// ── Doctor name cell ──────────────────────────────────────────────────────────
 .patient-cell {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .patient-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #e7f3fa;
-  color: #096893;
-  font-size: 0.75rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  text-transform: uppercase;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--pastel-lavender-100);
+    color: var(--pastel-lavender-800);
+    font-size: 0.76rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-transform: uppercase;
 }
 
 .patient-name {
-  font-weight: 500;
-  font-size: 0.875rem;
-  color: var(--text-color);
-  margin: 0 0 2px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--pastel-ink-strong);
+    margin: 0 0 2px;
 }
 
 .patient-age {
-  font-size: 0.75rem;
-  color: var(--text-color-secondary);
-  margin: 0;
+    font-size: 0.75rem;
+    color: var(--pastel-ink-muted);
+    margin: 0;
 }
 
-// ── Cell text ─────────────────────────────────────────────────────────────────
 .cell-text {
-  font-size: 0.875rem;
-  color: var(--text-color-secondary);
-  display: flex;
-  align-items: center;
-  gap: 5px;
+    font-size: 0.875rem;
+    color: var(--pastel-ink-muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .cell-icon {
-  font-size: 12px;
-  opacity: 0.5;
+    font-size: 12px;
+    color: var(--pastel-primary-600);
 }
 
-// ── Specialization badge ──────────────────────────────────────────────────────
 .spec-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  background: #e7f3fa;
-  color: #096893;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--pastel-radius-pill);
+    font-size: 0.72rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--pastel-sky-100);
+    color: var(--pastel-sky-800);
 }
 
-// ── Action buttons ────────────────────────────────────────────────────────────
 .action-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
 }
 
 .action-btn {
-  width: 32px !important;
-  height: 32px !important;
-  border-radius: 8px !important;
-  border: 1px solid transparent !important;
-  padding: 0 !important;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--pastel-radius-sm);
+    border: 1px solid transparent;
+    padding: 0;
 
-  .p-button-icon {
-    font-size: 13px !important;
-  }
+    .p-button-icon {
+        font-size: 13px;
+    }
 }
 
 .action-view {
-  background: #e6f1fb !important;
-  color: #185fa5 !important;
-  &:hover { background: #b5d4f4 !important; }
+    background: var(--pastel-sky-100);
+    color: var(--pastel-sky-800);
+    &:hover { background: var(--pastel-sky-200); }
 }
 
 .action-edit {
-  background: #e7f3fa !important;
-  color: #096893 !important;
-  &:hover { background: #b8e0f1 !important; }
+    background: var(--pastel-primary-100);
+    color: var(--pastel-primary-800);
+    &:hover { background: var(--pastel-primary-200); }
 }
 
 .action-delete {
-  background: #fcebeb !important;
-  color: #a32d2d !important;
-  &:hover { background: #f7c1c1 !important; }
+    background: var(--pastel-rose-100);
+    color: var(--pastel-rose-800);
+    &:hover { background: var(--pastel-rose-200); }
 }
 
-// ── Empty state ───────────────────────────────────────────────────────────────
 .empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 3rem 1rem;
-  color: var(--text-color-secondary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1rem;
+    color: var(--pastel-ink-muted);
+    text-align: center;
 
-  i {
-    font-size: 2.5rem;
-    margin-bottom: 1rem;
-    opacity: 0.3;
-  }
+    i {
+        font-size: 2.25rem;
+        margin-bottom: .9rem;
+        color: var(--pastel-primary-600);
+        opacity: .65;
+    }
 
-  p {
-    font-size: 1rem;
-    font-weight: 500;
-    color: var(--text-color);
-    margin: 0 0 4px;
-  }
+    p {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--pastel-ink-strong);
+        margin: 0 0 4px;
+    }
 
-  span {
-    font-size: 0.82rem;
-  }
+    span {
+        font-size: 0.85rem;
+    }
+}
+
+@media (max-width: 700px) {
+    .pl-header {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .pl-search {
+        max-width: 100%;
+    }
 }
