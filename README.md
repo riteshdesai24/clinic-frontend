@@ -1,27 +1,34 @@
-# Sakai
+# Clinic frontend
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 13.0.4.
+Angular 22 clinic management frontend with PrimeNG, FullCalendar and reactive forms. The application uses hash routing. Start at `/#/landing`, `/#/auth/login` or `/#/superadmin/login`.
 
-## Development server
+## Local setup
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+Use Node 24.24.0 as pinned in `.nvmrc`. Chrome is required for browser tests. The lockfile pins the SheetJS package from the publisher's CDN, so installation needs access to that host and the npm registry.
 
-## Code scaffolding
+```sh
+npm ci
+npm start
+```
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Open http://localhost:4200/. Development uses the API configured in `src/environments/environment.ts`, currently http://localhost:3000. Use synthetic records in an isolated development clinic. The standalone browser tests do not need this server.
 
-## Build
+## Checks
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+| Command | Purpose |
+| --- | --- |
+| `npm run lint` | ESLint checks on TypeScript under src |
+| `npm test` | Angular CLI Vitest tests with jsdom |
+| `npm run e2e` | Build with production settings and run the intercepted Playwright Chrome suite |
+| `npm audit` | Check the locked dependency graph against npm advisories |
+| `npm run build` | Compile to dist/clinic-frontend |
 
-## Running unit tests
+For mobile screenshots, set `CLINIC_SCREENSHOTS` to an existing output directory when running the browser suite. The screenshots contain synthetic fixtures only.
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+## Deployment
 
-## Running end-to-end tests
+The production API is selected through `src/environments/environment.prod.ts`. Check this setting before a staging build. Use `npm run build` so the postbuild script runs. Configure `PRIMEUI_LICENSE_KEY` in the build environment with a valid [PrimeUI browser license](https://primeng.org/installation). It is embedded in generated HTML and readable by browsers. Never supply a private server credential here. Without a license, local checks run with a visible PrimeUI warning.
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+Publish only the generated dist/clinic-frontend directory. Netlify header and route rules live in netlify.toml. Verify equivalent rules when hosting elsewhere. Do not ship the local browser fixtures.
 
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+See [QA review](QA-REVIEW.md) for observed results, changed behavior and remaining release checks.

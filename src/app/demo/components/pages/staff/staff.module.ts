@@ -1,3 +1,4 @@
+import { FieldFeedbackDirective } from 'src/app/shared/field-feedback.directive';
 import { AccessMatrixComponent } from '../../shared/access-matrix/access-matrix.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -9,17 +10,17 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { CalendarModule } from 'primeng/calendar';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { DatePickerModule } from 'primeng/datepicker';
+import { TextareaModule } from 'primeng/textarea';
 
 // Services
 import { MessageService } from 'primeng/api';
 
 @NgModule({
-  imports: [
+  imports: [FieldFeedbackDirective,
     AccessMatrixComponent,
     CommonModule,
     StaffRoutingModule,
@@ -28,11 +29,11 @@ import { MessageService } from 'primeng/api';
     ButtonModule,
     InputTextModule,
     PasswordModule,
-    DropdownModule,
+    SelectModule,
     ToastModule,
     TooltipModule,
-    CalendarModule,
-    InputTextareaModule,
+    DatePickerModule,
+    TextareaModule,
   ],
   declarations: [StaffComponent],
   providers: [MessageService]

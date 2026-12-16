@@ -25,22 +25,33 @@
       <form [formGroup]="patientForm" (ngSubmit)="onSubmit()">
 
         <!-- Tabs -->
-        <p-tabView [(activeIndex)]="activeTab" (onChange)="onTabChange($event)" styleClass="mb-section">
+        <p-tabs [value]="activeTab" (valueChange)="activeTab = +$event" [scrollable]="true">
+          <p-tablist>
+            <p-tab [value]="0" [class.p-invalid-tab]="hasTabErrors(0)"><i class="pi pi-fw pi-user"></i>Personal Information</p-tab>
+            <p-tab [value]="1" [class.p-invalid-tab]="hasTabErrors(1)"><i class="pi pi-fw pi-phone"></i>Contact</p-tab>
+            <p-tab [value]="2" [class.p-invalid-tab]="hasTabErrors(2)"><i class="pi pi-fw pi-home"></i>Address</p-tab>
+            <p-tab [value]="3" [class.p-invalid-tab]="hasTabErrors(3)"><i class="pi pi-fw pi-heart"></i>Medical Information</p-tab>
+            <p-tab [value]="4" [class.p-invalid-tab]="hasTabErrors(4)"><i class="pi pi-fw pi-shield"></i>Insurance & Billing</p-tab>
+            <p-tab [value]="5" [class.p-invalid-tab]="hasTabErrors(5)"><i class="pi pi-fw pi-globe"></i>Demographics</p-tab>
+            <p-tab [value]="6"><i class="pi pi-fw pi-file"></i>Consent & Documents</p-tab>
+            <p-tab *ngIf="patientId" [value]="7"><i class="pi pi-fw pi-calendar"></i>Appointments</p-tab>
+          </p-tablist>
+          <p-tabpanels>
 
           <!-- Tab 1: Personal Info -->
-          <p-tabPanel header="Personal Information" leftIcon="pi pi-fw pi-user" [headerStyleClass]="hasTabErrors(0) ? 'p-invalid-tab' : ''">
+          <p-tabpanel [value]="0">
             <div class="field-grid g3 mb-section">
 
               <div class="pf-field">
                 <label>Title</label>
-                <p-dropdown
+                <p-select
                   [options]="titles"
                   optionLabel="label"
                   optionValue="code"
                   formControlName="title"
                   placeholder="Select Title"
                   styleClass="w-full">
-                </p-dropdown>
+                </p-select>
               </div>
 
               <div class="pf-field">
@@ -76,31 +87,29 @@
 
               <div class="pf-field">
                 <label>Gender <span class="req">*</span></label>
-                <p-dropdown
+                <p-select
                   [options]="genders"
                   optionLabel="label"
                   optionValue="code"
                   formControlName="gender"
                   placeholder="Select Gender"
                   styleClass="w-full">
-                </p-dropdown>
+                </p-select>
                 <small class="p-error" *ngIf="f['gender'].touched && f['gender'].errors?.['required']">Gender is required.</small>
               </div>
 
               <div class="pf-field">
                 <label>Date of Birth</label>
-                <p-calendar
+                <p-datepicker
                   formControlName="dob"
                   [showIcon]="true"
                   dateFormat="dd/mm/yy"
                   placeholder="DD/MM/YYYY"
-                  [monthNavigator]="true"
-                  [yearNavigator]="true"
-                  yearRange="1900:2025"
+                  [maxDate]="today"
                   styleClass="w-full"
                   inputStyleClass="w-full"
-                  (onSelect)="onDobSelect($event)">
-                </p-calendar>
+                  [showClear]="true">
+                </p-datepicker>
               </div>
 
               <div class="pf-field">
@@ -120,14 +129,14 @@
 
               <div class="pf-field">
                 <label>Marital Status</label>
-                <p-dropdown
+                <p-select
                   [options]="maritalStatuses"
                   optionLabel="label"
                   optionValue="code"
                   formControlName="maritalStatus"
                   placeholder="Select Marital Status"
                   styleClass="w-full">
-                </p-dropdown>
+                </p-select>
               </div>
 
               <div class="pf-field">
@@ -136,10 +145,10 @@
               </div>
 
             </div>
-          </p-tabPanel>
+          </p-tabpanel>
 
           <!-- Tab 2: Contact -->
-          <p-tabPanel header="Contact" leftIcon="pi pi-fw pi-phone" [headerStyleClass]="hasTabErrors(1) ? 'p-invalid-tab' : ''">
+          <p-tabpanel [value]="1">
             <div class="field-grid g2 mb-section">
 
               <div class="pf-field">
@@ -243,10 +252,10 @@
               </div>
 
             </div>
-          </p-tabPanel>
+          </p-tabpanel>
 
           <!-- Tab 3: Address -->
-          <p-tabPanel header="Address" leftIcon="pi pi-fw pi-home" [headerStyleClass]="hasTabErrors(2) ? 'p-invalid-tab' : ''">
+          <p-tabpanel [value]="2">
             <div class="field-grid g3 mb-section">
 
               <div class="pf-field">
@@ -286,24 +295,24 @@
 
               <div class="pf-field">
                 <label>Country</label>
-                <p-dropdown
+                <p-select
                   [options]="countries"
                   optionLabel="label"
                   optionValue="code"
                   formControlName="country"
                   placeholder="Select Country"
                   styleClass="w-full">
-                </p-dropdown>
+                </p-select>
               </div>
 
             </div>
-          </p-tabPanel>
+          </p-tabpanel>
 
           <!-- Tab 4: Medical -->
-          <p-tabPanel header="Medical Information" leftIcon="pi pi-fw pi-heart" [headerStyleClass]="hasTabErrors(3) ? 'p-invalid-tab' : ''">
+          <p-tabpanel [value]="3">
 
             <div class="field-grid g3 mb-section">
-              <div class="pf-field"><label>Blood Type</label><p-dropdown [options]="bloodGroups" optionLabel="label" optionValue="code" formControlName="bloodGroup" placeholder="Select blood type" styleClass="w-full"></p-dropdown></div>
+              <div class="pf-field"><label>Blood Type</label><p-select [options]="bloodGroups" optionLabel="label" optionValue="code" formControlName="bloodGroup" placeholder="Select blood type" styleClass="w-full"></p-select></div>
               <div class="pf-field"><label>Height (cm)</label><input pInputText type="number" min="0" formControlName="height" placeholder="Enter height" /></div>
               <div class="pf-field"><label>Weight (kg)</label><input pInputText type="number" min="0" formControlName="weight" placeholder="Enter weight" /></div>
             </div>
@@ -311,7 +320,7 @@
             <p class="section-label">Medical Conditions</p>
             <div class="field-grid g1 mb-section">
               <div class="pf-field">
-                <p-multiSelect
+                <p-multiselect
                   [options]="medicalConditionOptions"
                   optionLabel="label"
                   optionValue="value"
@@ -319,14 +328,14 @@
                   display="chip"
                   placeholder="Select Medical Conditions"
                   styleClass="w-full">
-                </p-multiSelect>
+                </p-multiselect>
               </div>
             </div>
 
             <p class="section-label">Dental Conditions</p>
             <div class="field-grid g1 mb-section">
               <div class="pf-field">
-                <p-multiSelect
+                <p-multiselect
                   [options]="dentalConditionOptions"
                   optionLabel="label"
                   optionValue="value"
@@ -334,14 +343,14 @@
                   display="chip"
                   placeholder="Select Dental Conditions"
                   styleClass="w-full">
-                </p-multiSelect>
+                </p-multiselect>
               </div>
             </div>
 
             <div class="field-grid g1 mb-section">
               <div class="pf-field">
                 <label>Current Medications</label>
-                <textarea pInputTextarea rows="3" formControlName="currentMedications" class="w-full" placeholder="List current medications"></textarea>
+                <textarea pTextarea rows="3" formControlName="currentMedications" class="w-full" placeholder="List current medications"></textarea>
               </div>
 
               <div class="pf-field">
@@ -352,7 +361,7 @@
               <div class="pf-field">
                 <label>Medical Allergies</label>
                 <textarea
-                  pInputTextarea
+                  pTextarea
                   rows="3"
                   formControlName="medicalAllergies"
                   class="w-full">
@@ -364,42 +373,42 @@
                 <input pInputText formControlName="habits" class="w-full" placeholder="e.g. Smoking, Alcohol" />
               </div>
 
-              <div class="pf-field"><label>Chronic Conditions</label><textarea pInputTextarea rows="3" formControlName="chronicConditions" class="w-full" placeholder="List chronic conditions"></textarea></div>
+              <div class="pf-field"><label>Chronic Conditions</label><textarea pTextarea rows="3" formControlName="chronicConditions" class="w-full" placeholder="List chronic conditions"></textarea></div>
             </div>
 
             <p class="section-label">Medical History</p>
             <div class="field-grid g1 mb-section">
-              <div class="pf-field"><label>Past Surgeries</label><textarea pInputTextarea rows="3" formControlName="pastSurgeries" class="w-full" placeholder="List any past surgeries with dates"></textarea></div>
-              <div class="pf-field"><label>Previous Hospitalizations</label><textarea pInputTextarea rows="3" formControlName="previousHospitalizations" class="w-full" placeholder="List previous hospitalizations with dates"></textarea></div>
-              <div class="pf-field"><label>Family Medical History</label><textarea pInputTextarea rows="3" formControlName="familyHistory" class="w-full" placeholder="Enter family medical history"></textarea></div>
+              <div class="pf-field"><label>Past Surgeries</label><textarea pTextarea rows="3" formControlName="pastSurgeries" class="w-full" placeholder="List any past surgeries with dates"></textarea></div>
+              <div class="pf-field"><label>Previous Hospitalizations</label><textarea pTextarea rows="3" formControlName="previousHospitalizations" class="w-full" placeholder="List previous hospitalizations with dates"></textarea></div>
+              <div class="pf-field"><label>Family Medical History</label><textarea pTextarea rows="3" formControlName="familyHistory" class="w-full" placeholder="Enter family medical history"></textarea></div>
             </div>
             <p class="section-label">Lifestyle Information</p>
             <div class="field-grid g2 mb-section">
-              <div class="pf-field"><label>Smoking Status</label><p-dropdown [options]="[{label:'Never',code:'NE'},{label:'Former',code:'FO'},{label:'Current',code:'CU'}]" optionLabel="label" optionValue="code" formControlName="smokingStatus" placeholder="Select status" styleClass="w-full"></p-dropdown></div>
-              <div class="pf-field"><label>Alcohol Consumption</label><p-dropdown [options]="[{label:'None',code:'NO'},{label:'Occasional',code:'OC'},{label:'Regular',code:'RE'}]" optionLabel="label" optionValue="code" formControlName="alcoholConsumption" placeholder="Select consumption" styleClass="w-full"></p-dropdown></div>
-              <div class="pf-field"><label>Exercise Frequency</label><p-dropdown [options]="[{label:'Never',code:'NE'},{label:'1–2 times weekly',code:'W1'},{label:'3+ times weekly',code:'W3'}]" optionLabel="label" optionValue="code" formControlName="exerciseFrequency" placeholder="Select frequency" styleClass="w-full"></p-dropdown></div>
-              <div class="pf-field"><label>Dietary Habits</label><textarea pInputTextarea rows="3" formControlName="dietaryHabits" class="w-full" placeholder="Describe dietary habits"></textarea></div>
+              <div class="pf-field"><label>Smoking Status</label><p-select [options]="[{label:'Never',code:'NE'},{label:'Former',code:'FO'},{label:'Current',code:'CU'}]" optionLabel="label" optionValue="code" formControlName="smokingStatus" placeholder="Select status" styleClass="w-full"></p-select></div>
+              <div class="pf-field"><label>Alcohol Consumption</label><p-select [options]="[{label:'None',code:'NO'},{label:'Occasional',code:'OC'},{label:'Regular',code:'RE'}]" optionLabel="label" optionValue="code" formControlName="alcoholConsumption" placeholder="Select consumption" styleClass="w-full"></p-select></div>
+              <div class="pf-field"><label>Exercise Frequency</label><p-select [options]="[{label:'Never',code:'NE'},{label:'1–2 times weekly',code:'W1'},{label:'3+ times weekly',code:'W3'}]" optionLabel="label" optionValue="code" formControlName="exerciseFrequency" placeholder="Select frequency" styleClass="w-full"></p-select></div>
+              <div class="pf-field"><label>Dietary Habits</label><textarea pTextarea rows="3" formControlName="dietaryHabits" class="w-full" placeholder="Describe dietary habits"></textarea></div>
             </div>
-          </p-tabPanel>
+          </p-tabpanel>
 
           <!-- Tab 5: Insurance -->
-          <p-tabPanel header="Insurance & Billing" leftIcon="pi pi-fw pi-shield" [headerStyleClass]="hasTabErrors(4) ? 'p-invalid-tab' : ''">
+          <p-tabpanel [value]="4">
             <p class="section-label">Primary Insurance</p>
             <div class="field-grid g2 mb-section">
 
               <div class="pf-field">
                 <label>Company</label>
-                <p-autoComplete
+                <p-autocomplete
                   formControlName="insuranceCompany"
                   [suggestions]="filteredInsuranceCompanies"
                   (completeMethod)="searchInsuranceCompanies($event)"
                   (onSelect)="onInsuranceCompanySelect($event)"
-                  field="label"
+                  optionLabel="label"
                   [dropdown]="true"
                   placeholder="Search insurance company..."
                   styleClass="w-full"
                   inputStyleClass="w-full">
-                </p-autoComplete>
+                </p-autocomplete>
               </div>
 
               <div class="pf-field">
@@ -419,55 +428,55 @@
 
               <div class="pf-field"><label>Group Number</label><input pInputText formControlName="insuranceGroupNumber" placeholder="Enter group number" /></div>
               <div class="pf-field"><label>Policy Holder Name</label><input pInputText formControlName="policyHolderName" placeholder="Enter policy holder name" /></div>
-              <div class="pf-field"><label>Relationship to Patient</label><p-dropdown [options]="[{label:'Self',code:'SE'},{label:'Spouse',code:'SP'},{label:'Parent',code:'PA'},{label:'Other',code:'OT'}]" optionLabel="label" optionValue="code" formControlName="insuranceRelationship" placeholder="Select relationship" styleClass="w-full"></p-dropdown></div>
+              <div class="pf-field"><label>Relationship to Patient</label><p-select [options]="[{label:'Self',code:'SE'},{label:'Spouse',code:'SP'},{label:'Parent',code:'PA'},{label:'Other',code:'OT'}]" optionLabel="label" optionValue="code" formControlName="insuranceRelationship" placeholder="Select relationship" styleClass="w-full"></p-select></div>
               <div class="pf-field"><label>Insurance Phone Number</label><input pInputText formControlName="insurancePhone" placeholder="Enter insurance phone number" /></div>
 
             </div>
             <p class="section-label">Secondary Insurance</p>
             <div class="field-grid g2 mb-section"><div class="pf-field"><label>Insurance Provider</label><input pInputText formControlName="secondaryInsuranceProvider" placeholder="Enter insurance provider" /></div><div class="pf-field"><label>Policy Number</label><input pInputText formControlName="secondaryInsurancePolicy" placeholder="Enter policy number" /></div></div>
             <p class="section-label">Billing Preferences</p>
-            <div class="field-grid g1 mb-section"><div class="pf-field"><label>Preferred Billing Method</label><p-dropdown [options]="[{label:'Insurance',code:'IN'},{label:'Self-pay',code:'SP'},{label:'Other',code:'OT'}]" optionLabel="label" optionValue="code" formControlName="billingMethod" placeholder="Select method" styleClass="w-full"></p-dropdown></div></div>
+            <div class="field-grid g1 mb-section"><div class="pf-field"><label>Preferred Billing Method</label><p-select [options]="[{label:'Insurance',code:'IN'},{label:'Self-pay',code:'SP'},{label:'Other',code:'OT'}]" optionLabel="label" optionValue="code" formControlName="billingMethod" placeholder="Select method" styleClass="w-full"></p-select></div></div>
             <div class="payment-preference-options"><label><input type="checkbox" formControlName="paymentCreditCard" /> Credit Card</label><label><input type="checkbox" formControlName="paymentDebitCard" /> Debit Card</label><label><input type="checkbox" formControlName="paymentCash" /> Cash</label><label><input type="checkbox" formControlName="paymentCheck" /> Check</label><label><input type="checkbox" formControlName="paymentOnline" /> Online Payment</label></div>
-          </p-tabPanel>
+          </p-tabpanel>
 
           <!-- Tab 6: Demographics -->
-          <p-tabPanel header="Demographics" leftIcon="pi pi-fw pi-globe" [headerStyleClass]="hasTabErrors(5) ? 'p-invalid-tab' : ''">
+          <p-tabpanel [value]="5">
             <div class="field-grid g3 mb-section">
 
               <div class="pf-field">
                 <label>Language</label>
-                <p-dropdown
+                <p-select
                   [options]="languages"
                   optionLabel="label"
                   optionValue="code"
                   formControlName="language"
                   placeholder="Select Language"
                   styleClass="w-full">
-                </p-dropdown>
+                </p-select>
               </div>
 
               <div class="pf-field">
                 <label>Religion</label>
-                <p-dropdown
+                <p-select
                   [options]="religions"
                   optionLabel="label"
                   optionValue="code"
                   formControlName="religion"
                   placeholder="Select Religion"
                   styleClass="w-full">
-                </p-dropdown>
+                </p-select>
               </div>
 
               <div class="pf-field">
                 <label>Occupation</label>
-                <p-dropdown
+                <p-select
                   [options]="occupations"
                   optionLabel="label"
                   optionValue="code"
                   formControlName="occupation"
                   placeholder="Select Occupation"
                   styleClass="w-full">
-                </p-dropdown>
+                </p-select>
               </div>
 
               <div class="pf-field">
@@ -482,32 +491,32 @@
 
               <div class="pf-field">
                 <label>Blood Group</label>
-                <p-dropdown
+                <p-select
                   [options]="bloodGroups"
                   optionLabel="label"
                   optionValue="code"
                   formControlName="bloodGroup"
                   placeholder="Select Blood Group"
                   styleClass="w-full">
-                </p-dropdown>
+                </p-select>
               </div>
 
               <div class="pf-field">
                 <label>DISC Profile</label>
-                <p-dropdown
+                <p-select
                   [options]="discProfiles"
                   optionLabel="label"
                   optionValue="code"
                   formControlName="discProfile"
                   placeholder="Select DISC Profile"
                   styleClass="w-full">
-                </p-dropdown>
+                </p-select>
               </div>
 
             </div>
-          </p-tabPanel>
+          </p-tabpanel>
 
-          <p-tabPanel header="Consent & Documents" leftIcon="pi pi-fw pi-file">
+          <p-tabpanel [value]="6">
             <p class="section-label">Required Consent Forms</p>
             <div class="consent-form-row" *ngFor="let consent of ['HIPAA Consent Form','Treatment Consent','Financial Agreement']"><div><strong>{{ consent }}</strong><small>{{ consent === 'HIPAA Consent Form' ? 'Patient consent for use and disclosure of health information' : consent === 'Treatment Consent' ? 'Consent to receive medical treatment' : 'Agreement to pay for services' }}</small></div><label class="choose-file-button">Upload<input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="onDocumentsSelected($event)" /></label></div>
             <p class="section-label">Communication Preferences</p>
@@ -558,15 +567,16 @@
                 </li>
               </ul>
             </section>
-          </p-tabPanel>
+          </p-tabpanel>
 
-          <p-tabPanel *ngIf="patientId" header="Appointments" leftIcon="pi pi-fw pi-calendar">
+          <p-tabpanel *ngIf="patientId" [value]="7">
             <section class="patient-appointments" aria-label="Patient visit history">
               <app-patient-visit-history class="history-inline" [inline]="true" [patientId]="patientId" [patientName]="patientDisplayName"></app-patient-visit-history>
             </section>
-          </p-tabPanel>
+          </p-tabpanel>
 
-        </p-tabView>
+        </p-tabpanels>
+        </p-tabs>
 
         <!-- Messages -->
         <small class="p-error" role="alert" *ngIf="validationAttempted && patientForm.invalid">Please complete all required fields marked with * before saving.</small>
@@ -579,30 +589,31 @@
           <button
             pButton
             type="button"
-            icon="pi pi-times"
-            label="Cancel"
+
+
             class="p-button-sm p-button-secondary"
-            (click)="onCancel()">
+            (click)="onCancel()"><i pButtonIcon class="pi pi-times" aria-hidden="true"></i><span pButtonLabel>Cancel</span>
           </button>
           <button
-            *ngIf="!isView && !isEdit"
+            *ngIf="!isView && (!isEdit || createdHere)"
             pButton
             type="button"
-            icon="pi pi-calendar-plus"
-            label="Create patient, then book appointment"
+
+
             class="p-button-sm p-button-help primary-action"
             (click)="bookAppointment()"
-            [loading]="loading">
+            [disabled]="creationUnconfirmed"
+            [loading]="loading"><i pButtonIcon class="pi pi-calendar-plus" aria-hidden="true"></i><span pButtonLabel>{{ patientId ? 'Book appointment' : 'Create patient, then book appointment' }}</span>
           </button>
           <button
             *ngIf="!isView"
             pButton
             type="submit"
-            icon="pi pi-check"
-            [label]="isEdit ? 'Update' : 'Create Patient'"
+
+
             class="p-button-sm pf-btn-primary"
             [loading]="loading"
-            [disabled]="loading">
+            [disabled]="loading || creationUnconfirmed"><i pButtonIcon class="pi pi-check" aria-hidden="true"></i><span pButtonLabel>{{ isEdit ? 'Update' : 'Create Patient' }}</span>
           </button>
         </div>
 
@@ -615,6 +626,7 @@
         [breakpoints]="{ '960px': '90vw', '640px': '98vw' }"
         [closable]="true">
         <app-appointment
+          *ngIf="appointmentDialogVisible"
           [patientId]="patientId"
           [patientName]="appointmentPatientName"
           [dialogMode]="true"

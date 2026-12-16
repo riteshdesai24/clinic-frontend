@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, TemplateRef, ViewChild } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { firstValueFrom } from 'rxjs';
@@ -21,30 +21,31 @@ const required = {
 const headerKey = (value: unknown) => String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-list-excel',
   standalone: true,
   imports: [CommonModule, ButtonModule, TooltipModule],
   template: `
     <div class="excel-actions" [class.excel-actions-compact]="compact">
       <input #fileInput type="file" accept=".xlsx,.xls" hidden (change)="prepareImport(fileInput)">
-      <button *ngIf="!templateOnly" pButton type="button" class="p-button-outlined" icon="pi pi-upload" [label]="compact ? '' : 'Upload Excel'"
+      <button *ngIf="!templateOnly" pButton type="button" class="p-button-outlined"
         aria-label="Upload Excel" [pTooltip]="compact ? 'Upload Excel' : ''"
-        [disabled]="busy" (click)="fileInput.click()"></button>
-      <button *ngIf="!templateOnly" pButton type="button" class="p-button-outlined" icon="pi pi-download" [label]="compact ? '' : 'Download Excel'"
+        [disabled]="busy" (click)="fileInput.click()"><i pButtonIcon class="pi pi-upload" aria-hidden="true"></i><span pButtonLabel>{{ compact ? '' : 'Upload Excel' }}</span></button>
+      <button *ngIf="!templateOnly" pButton type="button" class="p-button-outlined"
         aria-label="Download Excel" [pTooltip]="compact ? 'Download Excel' : ''"
-        [disabled]="busy" (click)="download()"></button>
+        [disabled]="busy" (click)="download()"><i pButtonIcon class="pi pi-download" aria-hidden="true"></i><span pButtonLabel>{{ compact ? '' : 'Download Excel' }}</span></button>
       <button pButton type="button" [class.p-button-outlined]="compact" [class.p-button-text]="!compact"
-        [icon]="compact ? 'pi pi-file-excel' : ''" [label]="compact ? '' : 'Template'"
+
         [pTooltip]="compact ? 'Download Excel template' : ''"
-        [attr.aria-label]="'Download Excel template for ' + kind" [disabled]="busy" (click)="download(true)"></button>
+        [attr.aria-label]="'Download Excel template for ' + kind" [disabled]="busy" (click)="download(true)"><i pButtonIcon [class]="compact ? 'pi pi-file-excel' : ''" aria-hidden="true"></i><span pButtonLabel>{{ compact ? '' : 'Template' }}</span></button>
     </div>
     <ng-container *ngIf="!compact" [ngTemplateOutlet]="feedback"></ng-container>
     <ng-template #feedback>
       <div *ngIf="pending.length || sourceWorkbook" class="excel-review">
         <span>{{ fileName }} · {{ sourceWorkbook ? sourceReady : pending.length }} {{ kind }} ready to import.</span>
         <span *ngIf="kind === 'doctors'">New doctors receive the usual welcome email.</span>
-        <button class="primary-action" pButton type="button" label="Import rows" [disabled]="busy" (click)="importRows()"></button>
-        <button pButton type="button" class="p-button-text" label="Cancel" [disabled]="busy" (click)="clearPending()"></button>
+        <button class="primary-action" pButton type="button" [disabled]="busy" (click)="importRows()"><span pButtonLabel>Import rows</span></button>
+        <button pButton type="button" class="p-button-text" [disabled]="busy" (click)="clearPending()"><span pButtonLabel>Cancel</span></button>
       </div>
       <div aria-live="polite">
         <div *ngIf="message || issues.length" class="excel-feedback" [class.excel-feedback-error]="failed">
@@ -56,8 +57,8 @@ const headerKey = (value: unknown) => String(value ?? '').trim().toLowerCase().r
               <ul><li *ngFor="let issue of issues">{{ issue }}</li></ul>
             </details>
           </div>
-          <button *ngIf="!busy" pButton type="button" class="p-button-text excel-dismiss" icon="pi pi-times"
-            aria-label="Dismiss Excel message" (click)="message = ''; issues = []; failed = false"></button>
+          <button *ngIf="!busy" pButton type="button" class="p-button-text excel-dismiss"
+            aria-label="Dismiss Excel message" (click)="message = ''; issues = []; failed = false"><i pButtonIcon class="pi pi-times" aria-hidden="true"></i></button>
         </div>
       </div>
     </ng-template>

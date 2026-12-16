@@ -1,29 +1,30 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, TemplateRef, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, TemplateRef, ViewChild, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-treatment-excel-upload',
   standalone: true,
   imports: [CommonModule, ButtonModule, TooltipModule],
   template: `
     <div class="excel-toolbar" role="group" aria-label="Excel actions">
       <input #picker type="file" accept=".xlsx" hidden (change)="selectFile(picker)" />
-      <button pButton type="button" icon="pi pi-upload" class="p-button-outlined"
-        aria-label="Upload Excel" pTooltip="Upload Excel" [disabled]="busy" (click)="picker.click()"></button>
-      <button *ngIf="categories" pButton type="button" icon="pi pi-download" class="p-button-outlined"
-        aria-label="Download Excel" pTooltip="Download Excel" [disabled]="busy" (click)="download(true)"></button>
-      <button pButton type="button" icon="pi pi-file-excel" class="p-button-outlined"
-        aria-label="Download Excel template" pTooltip="Download Excel template" [disabled]="busy" (click)="download()"></button>
+      <button pButton type="button" class="p-button-outlined"
+        aria-label="Upload Excel" pTooltip="Upload Excel" [disabled]="busy" (click)="picker.click()"><i pButtonIcon class="pi pi-upload" aria-hidden="true"></i></button>
+      <button *ngIf="categories" pButton type="button" class="p-button-outlined"
+        aria-label="Download Excel" pTooltip="Download Excel" [disabled]="busy" (click)="download(true)"><i pButtonIcon class="pi pi-download" aria-hidden="true"></i></button>
+      <button pButton type="button" class="p-button-outlined"
+        aria-label="Download Excel template" pTooltip="Download Excel template" [disabled]="busy" (click)="download()"><i pButtonIcon class="pi pi-file-excel" aria-hidden="true"></i></button>
     </div>
     <ng-template #feedback>
       <div *ngIf="file || message || errors.length" class="excel-feedback">
         <div *ngIf="file" class="excel-review">
           <span>{{ file.name }}</span>
-          <button pButton type="button" label="Import" class="primary-action" [disabled]="busy" (click)="upload()"></button>
-          <button pButton type="button" label="Cancel" class="p-button-text" [disabled]="busy" (click)="file = null"></button>
+          <button pButton type="button" class="primary-action" [disabled]="busy" (click)="upload()"><span pButtonLabel>Import</span></button>
+          <button pButton type="button" class="p-button-text" [disabled]="busy" (click)="file = null"><span pButtonLabel>Cancel</span></button>
         </div>
         <p *ngIf="message" role="status">{{ message }}</p>
         <details *ngIf="errors.length">
@@ -72,8 +73,11 @@ export class TreatmentExcelUploadComponent {
       next: result => {
         this.busy = false;
         this.file = null;
-        this.errors = result.errors;
-        this.message = `${result.created} added, ${result.skipped} duplicates skipped, ${result.errors.length - result.skipped} failed.`;
+        const errors = Array.isArray(result.errors) ? result.errors : [];
+        const skipped = Number(result.skipped || 0);
+        const failed = Math.max(0, errors.length - skipped);
+        this.errors = errors;
+        this.message = `${result.created || 0} added, ${skipped} duplicates skipped, ${failed} failed.`;
         if (result.created) this.imported.emit();
       },
       error: error => {

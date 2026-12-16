@@ -1,9 +1,12 @@
-import { Component } from '@angular/core';
+import { startSession } from '../core/session';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SuperAdminApiService } from './superadmin-api.service';
 
-@Component({ selector: 'app-superadmin-login', templateUrl: './superadmin-login.component.html', styleUrls: ['./superadmin.scss'] })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false, selector: 'app-superadmin-login', templateUrl: './superadmin-login.component.html', styleUrls: ['./superadmin.scss'] })
 export class SuperAdminLoginComponent {
   form: any;
   loading = false;
@@ -16,28 +19,21 @@ export class SuperAdminLoginComponent {
   }
 
   submit(): void {
+    if (this.loading) return;
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.loading = true;
     this.error = '';
-    this.api.login(this.form.value).subscribe({
+    const payload = { ...this.form.value, email: String(this.form.value?.email || '').trim() };
+    this.api.login(payload).subscribe({
       next: (response) => {
-        this.saveSession(response);
+        if (response?.user?.role !== 'SUPER_ADMIN' || !startSession(response)) {
+          this.error = 'Unable to start an administrator session.';
+          return;
+        }
         this.router.navigate(['/superadmin/clinics']);
       },
       error: (err) => { this.error = err?.error?.message || 'Login failed.'; this.loading = false; },
       complete: () => this.loading = false
     });
-  }
-
-  private saveSession(response: any): void {
-    if (response?.token) {
-      localStorage.setItem('token', response.token);
-      sessionStorage.setItem('token', response.token);
-    }
-    const user = response?.user || response?.admin;
-    if (user) {
-      localStorage.setItem('user', JSON.stringify(user));
-      sessionStorage.setItem('user', JSON.stringify(user));
-    }
   }
 }

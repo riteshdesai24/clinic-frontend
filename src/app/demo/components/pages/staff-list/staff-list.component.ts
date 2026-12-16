@@ -1,10 +1,12 @@
 import { Subscription } from 'rxjs';
-import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-staff-list',
   templateUrl: './staff-list.component.html',
   styleUrls: ['./staff-list.component.scss'],
@@ -53,12 +55,17 @@ export class StaffListComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.listRequest = this.authService.getTeamPage('staff', page, this.listPageSize, this.searchTerm).subscribe({
       next: response => {
-        const lastPage = Math.max(1, response.totalPages);
+        if (!Array.isArray(response?.data)) {
+          this.loading = false;
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Could not load the list. Please retry.' });
+          return;
+        }
+        const lastPage = Math.max(1, response.totalPages ?? 1);
         if (page > lastPage) { this.loadStaffList(lastPage); return; }
         this.page = page;
         this.staffList = response.data;
         this.filteredStaffList = response.data;
-        this.count = response.count;
+        this.count = response.count ?? response.data.length;
         this.loading = false;
       },
       error: () => {

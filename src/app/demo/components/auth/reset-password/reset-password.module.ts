@@ -1,3 +1,4 @@
+import { FieldFeedbackDirective } from 'src/app/shared/field-feedback.directive';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -12,7 +13,7 @@ import { PasswordModule } from 'primeng/password';
   declarations: [
     ResetPasswordComponent
   ],
-  imports: [
+  imports: [FieldFeedbackDirective,
     CommonModule,
     ResetPasswordRoutingModule,
     ReactiveFormsModule,

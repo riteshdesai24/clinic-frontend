@@ -1,0 +1,951 @@
+// Run against the compiled SPA. All API calls are intercepted, including writes.
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright-core');
+const origin = 'http://clinic.test';
+const dist = 'dist/clinic-frontend';
+const pages = fs.readFileSync('src/app/demo/components/pages/pages-routing.module.ts', 'utf8');
+const clinic = ['/', '/patient', '/patient-list',
+    ...Array.from(pages.matchAll(/path: '([\w-]+)'/g), match => '/pages/' + match[1]),
+];
+const admin = 'clinics countries states cities memberships treatmentmasters labmasters'.split(' ').map(x => '/superadmin/' + x);
+const publicPages = ['/landing', '/auth/login', '/auth/register', '/auth/error', '/auth/access', '/reset-password', '/notfound'];
+const account = { token: 'test-only', user: { profileRole: 'Owner', name: 'Dr. Owner', email: 'owner@clinic.test', _id: 'owner-1' },
+    clinic: { _id: 'clinic-1', clinicName: 'Smile Care Clinic', plan: 'PRO', planExpiresAt: '2099-01-01' } };
+const platform = { token: 'admin-test', user: { role: 'SUPER_ADMIN', email: 'super@clinic.test' } };
+const failures = [];
+let checks = 0;
+
+async function intercept(route) {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin === origin && (req.isNavigationRequest() || !url.pathname.startsWith('/api/'))) {
+        const file = dist + (req.isNavigationRequest() ? '/index.html' : url.pathname);
+        if (fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file });
+        return route.fulfill({ status: 404 });
+    }
+    if (!url.pathname.startsWith('/api/')) return route.abort();
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
+        'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ headers, status: 204 });
+    let json = { data: [], count: 0, totalPages: 1 };
+    if (req.frame().url().includes('malformed=1')) json = [];
+    if (url.pathname === '/api/auth/login') json = account;
+    if (url.pathname === '/api/super-admin/login') json = platform;
+    if (url.pathname === '/api/auth/forgot-password') json = { message: 'Test email queued' };
+    if (url.pathname.startsWith('/api/auth/reset-password/')) json = { message: 'Password updated' };
+    if (url.pathname === '/api/patients') {
+        if (req.headers().authorization !== 'Bearer test-only') failures.push('Patient API missing clinic token');
+        if (req.frame().url().includes('malformed=1')) return route.fulfill({ headers, json: {} });
+        if (req.method() === 'POST') return route.fulfill({ headers, status: 201, json: { data: { _id: 'new-record' } } });
+        json = { data: [{ _id: 'fixture', firstName: 'Example', lastName: 'Patient' }], count: 1, totalPages: 1 };
+    }
+    return route.fulfill({ headers, json });
+}
+
+function createStatefulApi() {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const localDate = (() => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    })();
+    let seq = 100;
+    const nextId = prefix => `${prefix}-${++seq}`;
+
+    const db = {
+        plans: [
+            { _id: 'plan-q', name: 'Quarterly', description: '3-month plan', price: 6999, durationMonths: 3, staffAllowed: false, features: ['Patient records', 'Appointments'] },
+            { _id: 'plan-h', name: 'Half-Yearly', description: '6-month plan', price: 9999, durationMonths: 6, staffAllowed: true, features: ['Patient records', 'Appointments', 'Billing'] },
+            { _id: 'plan-y', name: 'Yearly', description: '12-month plan', price: 14999, durationMonths: 12, staffAllowed: true, features: ['Patient records', 'Appointments', 'Billing'] }
+        ],
+        patients: [
+            { _id: 'pat-1', firstName: 'Asha', lastName: 'Rao', gender: 'MA', phone: '9876543210', email: 'asha@example.org', status: 'Active', dob: '1992-05-10', age: 34, medicalConditions: ['Hypertension'], dentalConditions: ['Caries'], doctorName: 'Dr. Arjun Verma' }
+        ],
+        doctors: [
+            { _id: 'doc-1', staffname: 'Dr. Arjun Verma', firstName: 'Arjun', lastName: 'Verma', email: 'arjun@clinic.test', phone: '9811122233', specialization: 'Orthodontics', registrationNumber: 'REG-101', role: 'DOCTOR' }
+        ],
+        staff: [
+            { _id: 'st-1', staffname: 'Neha Kulkarni', firstName: 'Neha', lastName: 'Kulkarni', email: 'neha@clinic.test', phone: '9822233344', role: 'STAFF', department: 'Front Desk', employeeId: 'EMP-10', employmentType: 'FT', employmentStatus: 'AC', accountStatus: 'AC', username: 'neha.k' }
+        ],
+        categories: [
+            { _id: 'cat-1', name: 'General Dentistry', codeType: 'SA', code: '9993', color: '#0d78ad', setAppointmentDuration: true, durationMinutes: 30 }
+        ],
+        treatments: [
+            { _id: 'trm-1', name: 'Dental Checkup', treatmentCategoryId: { _id: 'cat-1', name: 'General Dentistry' }, codeType: 'SA', code: '9993', price: 500, taxRate: 10, duration: 30, status: 'AC', usualSittings: 1 }
+        ],
+        appointments: [
+            { _id: 'appt-1', patientId: { _id: 'pat-1', firstName: 'Asha', lastName: 'Rao', phone: '9876543210' }, doctorId: { _id: 'doc-1', staffname: 'Dr. Arjun Verma' }, date: localDate, time: '10:30', status: 'CONFIRMED', type: 'CO', duration: 30, durationMinutes: 30, reason: 'Checkup' }
+        ],
+        treatmentRecords: [],
+        invoices: [
+            { _id: 'inv-1', invoiceNumber: 'INV-1001', patientId: { _id: 'pat-1', firstName: 'Asha', lastName: 'Rao', phone: '9876543210' }, doctorId: { _id: 'doc-1', staffname: 'Dr. Arjun Verma' }, appointmentId: 'appt-1', issuedAt: new Date().toISOString(), totalAmount: 1000, subtotal: 1000, amountPaid: 0, status: 'UNPAID', items: [{ description: 'Dental Checkup', quantity: 1, unitPrice: 1000, total: 1000 }] }
+        ],
+        insurances: [
+            { _id: 'ins-1', insuranceCompany: 'Star Health', companyName: 'Star Corp', policyNumber: 'POL-500', coverageType: 'HE', status: 'AC', startDate: '2026-01-01', endDate: '2026-12-31' }
+        ],
+        attendanceToday: null,
+        attendanceRecords: [
+            { _id: 'att-1', staffId: { staffname: 'Neha Kulkarni' }, date: todayIso, status: 'PRESENT', clockIn: new Date().toISOString(), durationMinutes: 480 }
+        ],
+        superadmin: {
+            clinics: [{ _id: 'cl-1', clinicName: 'Smile Care Clinic', email: 'owner@clinic.test', phone: '9876543210', plan: 'Yearly', isActive: true }],
+            countries: [{ _id: 'co-1', name: 'India', code: 'IN', isActive: true }],
+            states: [{ _id: 'st-m1', name: 'Maharashtra', country: { _id: 'co-1', name: 'India' }, isActive: true }],
+            cities: [{ _id: 'ci-1', name: 'Pune', state: { _id: 'st-m1', name: 'Maharashtra' }, isActive: true }],
+            memberships: [
+                { _id: 'plan-q', name: 'Quarterly', description: '3-month plan', price: 6999, durationMonths: 3, staffAllowed: false, features: ['Patient records'] },
+                { _id: 'plan-y', name: 'Yearly', description: '12-month plan', price: 14999, durationMonths: 12, staffAllowed: true, features: ['All features'] }
+            ],
+            treatmentmasters: [{ _id: 'tm-1', name: 'Scaling', description: 'Cleaning', duration: 30, price: 800, status: 'ACTIVE' }],
+            labmasters: [{ _id: 'lb-1', name: 'Apex Labs', code: 'APEX', email: 'lab@apex.test', phone: '9800011122', isActive: true }]
+        },
+        clinicProfile: { _id: 'owner-1', adminId: 'owner-1', clinicName: 'Smile Care Clinic', firstName: 'Dr.', lastName: 'Owner', email: 'owner@clinic.test', phone: '9876543210', role: 'ADMIN_DOCTOR', profileRole: 'Owner and Doctor', pincode: '411001', address: 'FC Road' },
+        staffProfile: { _id: 'st-1', staffname: 'Neha Kulkarni', firstName: 'Neha', lastName: 'Kulkarni', email: 'neha@clinic.test', phone: '9822233344', role: 'STAFF', department: 'Front Desk' }
+    };
+
+    return async function handleRoute(route) {
+        const req = route.request();
+        const url = new URL(req.url());
+        if (url.origin === origin && (req.isNavigationRequest() || !url.pathname.startsWith('/api/'))) {
+            const file = dist + (req.isNavigationRequest() ? '/index.html' : url.pathname);
+            if (fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file });
+            return route.fulfill({ status: 404 });
+        }
+        if (!url.pathname.startsWith('/api/')) return route.abort();
+        const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*',
+            'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS' };
+        if (req.method() === 'OPTIONS') return route.fulfill({ headers, status: 204 });
+
+        const path = url.pathname;
+        const method = req.method();
+        const body = (() => {
+            try { return req.postDataJSON() || {}; } catch {
+                const raw = req.postData() || '';
+                const form = {};
+                for (const match of raw.matchAll(/name="([^"]+)"\r?\n\r?\n([^\r\n-][^\r]*)/g)) {
+                    form[match[1]] = match[2];
+                }
+                return form;
+            }
+        })();
+
+        // Auth & Registration
+        if (path === '/api/admin/register' && method === 'POST') {
+            return route.fulfill({ headers, status: 201, json: {
+                token: 'new-clinic-token',
+                user: { _id: 'owner-new', firstName: body.firstName, lastName: body.lastName, profileRole: 'Owner', clinicName: body.clinicName },
+                clinic: { _id: 'clinic-new', clinicName: body.clinicName, plan: 'FREE' }
+            } });
+        }
+        if (path === '/api/auth/login' && method === 'POST') return route.fulfill({ headers, json: account });
+        if (path === '/api/auth/change-password') return route.fulfill({ headers, json: { message: 'Password updated' } });
+        if (path === '/api/super-admin/login') return route.fulfill({ headers, json: platform });
+        if (path === '/api/users/me') {
+            return route.fulfill({ headers, json: { user: { ...account.user, plan: 'Yearly', planExpiresAt: '2099-01-01' }, clinic: { ...account.clinic, plan: 'Yearly', planExpiresAt: '2099-01-01' } } });
+        }
+
+        // Plans & Payments
+        if (path === '/api/plans') return route.fulfill({ headers, json: { data: db.plans } });
+        if (path === '/api/payments/create-order' && method === 'POST') {
+            return route.fulfill({ headers, json: { keyId: 'rzp_test_key', order: { id: 'order_123', amount: body.amount, currency: 'INR' } } });
+        }
+        if (path === '/api/payments/verify' && method === 'POST') {
+            return route.fulfill({ headers, json: { success: true, verified: true, membership: { plan: 'Yearly', activatedAt: '2026-12-16T00:00:00Z', expiresAt: '2099-01-01T00:00:00Z' } } });
+        }
+
+        // Profiles
+        if (path === '/api/admin/profile' || path.startsWith('/api/admin/owner-')) {
+            if (method === 'PUT') Object.assign(db.clinicProfile, body || {});
+            return route.fulfill({ headers, json: { data: db.clinicProfile } });
+        }
+        if (path === '/api/profile') {
+            if (method === 'PUT') Object.assign(db.staffProfile, body || {});
+            return route.fulfill({ headers, json: { data: db.staffProfile } });
+        }
+
+        // Patients
+        if (path === '/api/patients/autocomplete') {
+            const q = (url.searchParams.get('search') || '').toLowerCase();
+            const list = db.patients.filter(p => `${p.firstName} ${p.lastName} ${p.phone}`.toLowerCase().includes(q));
+            return route.fulfill({ headers, json: { data: list } });
+        }
+        if (path === '/api/patients') {
+            if (method === 'POST') {
+                const created = { _id: nextId('pat'), status: 'Active', ...body };
+                db.patients.push(created);
+                return route.fulfill({ headers, status: 201, json: { data: created } });
+            }
+            const q = (url.searchParams.get('search') || '').toLowerCase();
+            const filtered = db.patients.filter(p => !q || `${p.firstName} ${p.lastName} ${p.phone}`.toLowerCase().includes(q));
+            return route.fulfill({ headers, json: { data: filtered, count: filtered.length, totalPages: 1, conditions: ['Hypertension', 'Diabetes'] } });
+        }
+        if (path.startsWith('/api/patients/')) {
+            const parts = path.split('/');
+            const id = parts[3];
+            if (parts[4] === 'attachments') return route.fulfill({ headers, json: { data: [] } });
+            const idx = db.patients.findIndex(p => p._id === id);
+            if (method === 'PUT' && idx >= 0) { db.patients[idx] = { ...db.patients[idx], ...body }; return route.fulfill({ headers, json: { data: db.patients[idx] } }); }
+            if (method === 'DELETE' && idx >= 0) { db.patients.splice(idx, 1); return route.fulfill({ headers, json: { message: 'Patient deleted' } }); }
+            return route.fulfill({ headers, json: { data: db.patients[idx] || db.patients[0] } });
+        }
+
+        // Doctors
+        if (path === '/api/doctors/autocomplete') {
+            const q = (url.searchParams.get('search') || '').toLowerCase();
+            const items = db.doctors.filter(d => d.staffname.toLowerCase().includes(q)).map(d => ({ label: d.staffname, value: d._id }));
+            return route.fulfill({ headers, json: { data: items } });
+        }
+        if (path === '/api/doctors') {
+            if (method === 'POST') {
+                const created = { _id: nextId('doc'), ...body };
+                db.doctors.push(created);
+                return route.fulfill({ headers, status: 201, json: { data: created } });
+            }
+            const q = (url.searchParams.get('search') || '').toLowerCase();
+            const list = db.doctors.filter(d => !q || `${d.staffname} ${d.email} ${d.phone}`.toLowerCase().includes(q));
+            return route.fulfill({ headers, json: { data: list, count: list.length, totalPages: 1 } });
+        }
+        if (path.startsWith('/api/doctors/')) {
+            const parts = path.split('/');
+            const id = parts[3];
+            if (parts[4] === 'attachments') return route.fulfill({ headers, json: { data: [] } });
+            const idx = db.doctors.findIndex(d => d._id === id);
+            if (method === 'PUT' && idx >= 0) { db.doctors[idx] = { ...db.doctors[idx], ...body }; return route.fulfill({ headers, json: { data: db.doctors[idx] } }); }
+            if (method === 'DELETE' && idx >= 0) { db.doctors.splice(idx, 1); return route.fulfill({ headers, json: { message: 'Doctor deleted' } }); }
+            return route.fulfill({ headers, json: { data: db.doctors[idx] || db.doctors[0] } });
+        }
+
+        // Staff
+        if (path === '/api/staff') {
+            if (method === 'POST') {
+                const created = { _id: nextId('st'), role: 'STAFF', ...body };
+                db.staff.push(created);
+                return route.fulfill({ headers, status: 201, json: { data: created } });
+            }
+            const q = (url.searchParams.get('search') || '').toLowerCase();
+            const list = db.staff.filter(s => !q || `${s.staffname} ${s.email} ${s.phone}`.toLowerCase().includes(q));
+            return route.fulfill({ headers, json: { data: list, count: list.length, totalPages: 1 } });
+        }
+        if (path.startsWith('/api/staff/')) {
+            const parts = path.split('/');
+            const id = parts[3];
+            if (parts[4] === 'attachments') return route.fulfill({ headers, json: { data: [] } });
+            const idx = db.staff.findIndex(s => s._id === id);
+            if (method === 'PUT' && idx >= 0) { db.staff[idx] = { ...db.staff[idx], ...body }; return route.fulfill({ headers, json: { data: db.staff[idx] } }); }
+            if (method === 'DELETE' && idx >= 0) { db.staff.splice(idx, 1); return route.fulfill({ headers, json: { message: 'Staff deleted' } }); }
+            return route.fulfill({ headers, json: { data: db.staff[idx] || db.staff[0] } });
+        }
+
+        // Categories & Treatment Masters
+        if (path === '/api/treatmentmaster/categories') {
+            if (method === 'POST') {
+                const created = { _id: nextId('cat'), ...body };
+                db.categories.push(created);
+                return route.fulfill({ headers, status: 201, json: { data: created } });
+            }
+            return route.fulfill({ headers, json: { data: db.categories, count: db.categories.length, totalPages: 1 } });
+        }
+        if (path.startsWith('/api/treatmentmaster/categories/')) {
+            const id = path.split('/')[4];
+            const idx = db.categories.findIndex(c => c._id === id);
+            if (method === 'PUT' && idx >= 0) { db.categories[idx] = { ...db.categories[idx], ...body }; return route.fulfill({ headers, json: { data: db.categories[idx] } }); }
+            return route.fulfill({ headers, json: { data: db.categories[0] } });
+        }
+        if (path === '/api/treatmentmaster') {
+            if (method === 'POST') {
+                const cat = db.categories.find(c => c._id === body.treatmentCategoryId) || db.categories[0];
+                const created = { _id: nextId('trm'), ...body, treatmentCategoryId: cat };
+                db.treatments.push(created);
+                return route.fulfill({ headers, status: 201, json: { data: created } });
+            }
+            const catFilter = url.searchParams.get('treatmentCategoryId');
+            const q = (url.searchParams.get('search') || '').toLowerCase();
+            const list = db.treatments.filter(t => (!catFilter || (t.treatmentCategoryId?._id || t.treatmentCategoryId) === catFilter) && (!q || t.name.toLowerCase().includes(q)));
+            return route.fulfill({ headers, json: { data: list, count: list.length, totalPages: 1, page: 1 } });
+        }
+        if (path.startsWith('/api/treatmentmaster/')) {
+            const id = path.split('/')[3];
+            const idx = db.treatments.findIndex(t => t._id === id);
+            if (method === 'PUT' && idx >= 0) { db.treatments[idx] = { ...db.treatments[idx], ...body }; return route.fulfill({ headers, json: { data: db.treatments[idx] } }); }
+            if (method === 'DELETE' && idx >= 0) { db.treatments.splice(idx, 1); return route.fulfill({ headers, json: { message: 'Deleted' } }); }
+            return route.fulfill({ headers, json: { data: db.treatments[idx] || db.treatments[0] } });
+        }
+
+        // Appointments & Calendar & Dashboard
+        if (path === '/api/dashboard/appointments') {
+            const byStatus = {
+                PENDING: db.appointments.filter(a => a.status === 'PENDING').length,
+                CONFIRMED: db.appointments.filter(a => a.status === 'CONFIRMED').length,
+                COMPLETED: db.appointments.filter(a => a.status === 'COMPLETED').length,
+                CANCELLED: db.appointments.filter(a => a.status === 'CANCELLED').length
+            };
+            return route.fulfill({ headers, json: { total: db.appointments.length, byStatus } });
+        }
+        if (path === '/api/appointments/calendar') {
+            return route.fulfill({ headers, json: { data: db.appointments } });
+        }
+        if (path === '/api/appointments') {
+            if (method === 'POST') {
+                const pat = db.patients.find(p => p._id === body.patientId) || db.patients[0];
+                const doc = db.doctors.find(d => d._id === body.doctorId) || db.doctors[0];
+                const created = {
+                    _id: nextId('appt'),
+                    patientId: pat,
+                    doctorId: doc,
+                    date: typeof body.date === 'string' ? body.date.slice(0, 10) : localDate,
+                    time: body.time || '11:00',
+                    status: body.status === 'CF' ? 'CONFIRMED' : body.status === 'CO' ? 'COMPLETED' : 'PENDING',
+                    type: body.type || 'CO',
+                    duration: body.durationMinutes || 30,
+                    durationMinutes: body.durationMinutes || 30,
+                    reason: body.reason || ''
+                };
+                db.appointments.push(created);
+                return route.fulfill({ headers, status: 201, json: { data: created } });
+            }
+            const status = url.searchParams.get('status');
+            const q = (url.searchParams.get('search') || '').toLowerCase();
+            const list = db.appointments.filter(a => (!status || a.status === status) && (!q || `${a.patientId?.firstName} ${a.patientId?.lastName} ${a.doctorId?.staffname}`.toLowerCase().includes(q)));
+            return route.fulfill({ headers, json: { data: list, count: list.length, totalPages: 1 } });
+        }
+        if (path.startsWith('/api/appointments/')) {
+            const id = path.split('/')[3];
+            const idx = db.appointments.findIndex(a => a._id === id);
+            if (method === 'PUT' && idx >= 0) { db.appointments[idx] = { ...db.appointments[idx], ...body }; return route.fulfill({ headers, json: { data: db.appointments[idx] } }); }
+            if (method === 'DELETE' && idx >= 0) { db.appointments[idx].status = 'CANCELLED'; return route.fulfill({ headers, json: { message: 'Cancelled' } }); }
+            return route.fulfill({ headers, json: { data: { appointment: db.appointments[idx] || db.appointments[0] } } });
+        }
+
+        // Treatment records
+        if (path === '/api/treatments') {
+            if (method === 'POST') {
+                const created = { _id: nextId('tr'), ...body };
+                db.treatmentRecords.push(created);
+                const appt = db.appointments.find(a => a._id === body.appointmentId);
+                if (appt) appt.treatmentId = created._id;
+                return route.fulfill({ headers, status: 201, json: { data: created } });
+            }
+            return route.fulfill({ headers, json: { data: db.treatmentRecords, count: db.treatmentRecords.length, totalPages: 1 } });
+        }
+
+        // Invoices & Payments
+        if (path === '/api/invoices' && method === 'POST') {
+            const pat = db.patients.find(p => p._id === body.patientId) || db.patients[0];
+            const total = Number(body.subtotal || 500) - Number(body.discountAmount || 0);
+            const created = {
+                _id: nextId('inv'),
+                invoiceNumber: 'INV-' + (1000 + db.invoices.length + 1),
+                patientId: pat,
+                doctorId: db.doctors[0],
+                appointmentId: body.appointmentId,
+                issuedAt: new Date().toISOString(),
+                totalAmount: total,
+                subtotal: body.subtotal || total,
+                amountPaid: 0,
+                status: 'UNPAID',
+                items: body.items || [{ description: 'Dental Checkup', quantity: 1, unitPrice: total, total }]
+            };
+            db.invoices.unshift(created);
+            return route.fulfill({ headers, status: 201, json: { data: created } });
+        }
+        if (path === '/api/invoices' && method === 'GET') {
+            const state = url.searchParams.get('paymentState');
+            const list = db.invoices.filter(i => !state || state === 'ALL' || i.status === state);
+            return route.fulfill({ headers, json: { data: list, count: list.length, totalPages: 1 } });
+        }
+        if (path.endsWith('/payments') && method === 'POST') {
+            const id = path.split('/')[3];
+            const inv = db.invoices.find(i => i._id === id);
+            if (inv) {
+                inv.amountPaid = Number(inv.amountPaid || 0) + Number(body.amount || 0);
+                inv.paymentMethod = body.method;
+                inv.status = inv.amountPaid >= inv.totalAmount ? 'PAID' : 'PARTIALLY_PAID';
+            }
+            return route.fulfill({ headers, json: { data: inv } });
+        }
+
+        // Insurances
+        if (path === '/api/insurances') {
+            if (method === 'POST') {
+                const created = { _id: nextId('ins'), ...body };
+                db.insurances.push(created);
+                return route.fulfill({ headers, status: 201, json: { data: created } });
+            }
+            const q = (url.searchParams.get('search') || '').toLowerCase();
+            const list = db.insurances.filter(i => !q || `${i.insuranceCompany} ${i.policyNumber}`.toLowerCase().includes(q));
+            return route.fulfill({ headers, json: { data: list, count: list.length, totalPages: 1 } });
+        }
+        if (path.startsWith('/api/insurances/')) {
+            const id = path.split('/')[3];
+            const idx = db.insurances.findIndex(i => i._id === id);
+            if (method === 'PUT' && idx >= 0) { db.insurances[idx] = { ...db.insurances[idx], ...body }; return route.fulfill({ headers, json: { data: db.insurances[idx] } }); }
+            if (method === 'DELETE' && idx >= 0) { db.insurances.splice(idx, 1); return route.fulfill({ headers, json: { message: 'Deleted' } }); }
+            return route.fulfill({ headers, json: { data: db.insurances[idx] || db.insurances[0] } });
+        }
+
+        // Attendance
+        if (path === '/api/attendance/me/today') return route.fulfill({ headers, json: { data: db.attendanceToday } });
+        if (path === '/api/attendance/clock-in' && method === 'POST') {
+            db.attendanceToday = { status: 'PRESENT', clockIn: new Date().toISOString() };
+            return route.fulfill({ headers, json: { message: 'Clocked in' } });
+        }
+        if (path === '/api/attendance/clock-out' && method === 'POST') {
+            db.attendanceToday = { ...(db.attendanceToday || {}), status: 'PRESENT', clockOut: new Date().toISOString() };
+            return route.fulfill({ headers, json: { message: 'Clocked out' } });
+        }
+        if (path === '/api/attendance/me' || path === '/api/attendance') {
+            return route.fulfill({ headers, json: { data: db.attendanceRecords, count: db.attendanceRecords.length, totalPages: 1 } });
+        }
+        if (path === '/api/attendance/summary') {
+            return route.fulfill({ headers, json: { data: [{ staffname: 'Neha Kulkarni', role: 'STAFF', present: 20, absent: 0, late: 0, totalHours: 160 }] } });
+        }
+
+        // Conditions
+        if (path === '/api/conditions') {
+            return route.fulfill({ headers, json: { data: [{ name: 'Hypertension', status: 'AC' }, { name: 'Caries', status: 'AC' }] } });
+        }
+
+        // Superadmin resources
+        if (path.startsWith('/api/super-admin/')) {
+            const parts = path.split('/');
+            const resource = parts[3];
+            const id = parts[4];
+            if (db.superadmin[resource]) {
+                if (method === 'POST') {
+                    const created = { _id: nextId(resource.slice(0, 2)), isActive: true, ...body };
+                    if (resource === 'states') {
+                        const country = db.superadmin.countries.find(c => c._id === body.country);
+                        if (country) created.country = country;
+                    }
+                    db.superadmin[resource].push(created);
+                    return route.fulfill({ headers, status: 201, json: { data: created } });
+                }
+                if (method === 'PUT' && id) {
+                    const idx = db.superadmin[resource].findIndex(r => r._id === id);
+                    if (idx >= 0) db.superadmin[resource][idx] = { ...db.superadmin[resource][idx], ...body };
+                    return route.fulfill({ headers, json: { data: db.superadmin[resource][idx] || {} } });
+                }
+                if (method === 'DELETE' && id) {
+                    const idx = db.superadmin[resource].findIndex(r => r._id === id);
+                    if (idx >= 0) db.superadmin[resource].splice(idx, 1);
+                    return route.fulfill({ headers, json: { message: 'Deleted' } });
+                }
+                return route.fulfill({ headers, json: { data: db.superadmin[resource] } });
+            }
+        }
+
+        return route.fulfill({ headers, json: { data: [], count: 0, totalPages: 1 } });
+    };
+}
+
+async function visit(page, path, expected = path, mode) {
+    await page.goto(origin + '/?case=' + (++checks) + (mode === 'malformed' ? '&malformed=1' : '') + '#' + path);
+    await page.waitForURL(url => url.hash === '#' + expected);
+    await page.waitForFunction(() => document.querySelector('app-root')?.innerText.trim().length > 0);
+    await page.waitForLoadState('networkidle');
+    assert.equal(new URL(page.url()).hash, '#' + expected);
+    if (process.env.CLINIC_SCREENSHOTS && mode === 'mobile') {
+        await page.screenshot({ path: process.env.CLINIC_SCREENSHOTS + '/' + path.replaceAll('/', '_') + '.png' });
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.equal(overflow, 0, 'horizontal overflow by ' + overflow + 'px');
+}
+
+async function run(browser, mode, cases, session) {
+    const context = await browser.newContext({ serviceWorkers: 'block', viewport: mode === 'mobile'
+        ? { width: 360, height: 800 } : mode === 'tablet' ? { width: 768, height: 1024 } : { width: 1440, height: 900 } });
+    await context.route('**/*', intercept);
+    if (session) await context.addInitScript(data => {
+        if (window !== window.top) return;
+        sessionStorage.setItem('token', data.token);
+        sessionStorage.setItem('user', JSON.stringify(data.user));
+        if (data.clinic) sessionStorage.setItem('clinic', JSON.stringify(data.clinic));
+    }, session);
+    const before = checks;
+    await Promise.all(Array.from({ length: Math.min(4, cases.length) }, async () => {
+        const page = await context.newPage();
+        page.setDefaultTimeout(8000);
+        page.on('pageerror', err => failures.push(page.url() + ' ' + err.message));
+        page.on('console', msg => {
+            if (msg.type() === 'error' && msg.text().startsWith('ERROR')) failures.push(page.url() + ' ' + msg.text().slice(0, 150));
+        });
+        while (cases.length) {
+            const [path, expected, action] = cases.shift();
+            try {
+                await visit(page, path, expected, mode);
+                if (action) await action(page);
+            } catch (error) {
+                console.error(mode, path, error.message.slice(0, 320));
+                failures.push(mode + ' ' + path + ' ' + error.message.slice(0, 250));
+            }
+        }
+    }));
+    await context.close();
+    console.log(mode, checks - before);
+}
+
+async function login(page, adminLogin = false) {
+    const submit = page.locator('button[type=submit]').first();
+    if (!adminLogin) {
+        assert(await submit.isDisabled());
+        await page.getByText('Forgot password?').click();
+        await page.getByLabel('Email address').fill('test@example.org');
+        await page.getByText('Send Reset Link').click();
+        await page.getByText('Test email queued').first().waitFor();
+        await page.getByText('Back to login', { exact: false }).click();
+    }
+    await page.locator('input[formcontrolname=email]').fill('test@example.org');
+    await page.locator('input[type=password]').fill('Example123!');
+    await submit.click();
+    await page.waitForURL(url => url.hash === (adminLogin ? '#/superadmin/clinics' : '#/'));
+    assert.equal(await page.evaluate(() => localStorage.getItem('token')), null);
+    if (!adminLogin) {
+        await page.goto(origin + '/#/pages/patient-list');
+        await page.locator('.patient-name-button').filter({ hasText: 'Example' }).waitFor();
+    }
+}
+
+async function patientEntry(page) {
+    await page.getByRole('button', { name: 'Add Patient' }).click();
+    const field = name => page.locator('input[formcontrolname=' + name + ']');
+    const submit = page.locator('button[type=submit]').first();
+    await submit.click();
+    await page.getByText('First name is required.').waitFor();
+    await field('firstName').fill('Example');
+    await field('lastName').fill('Patient');
+    await page.locator('p-select[formcontrolname=gender]').click();
+    await page.getByRole('option', { name: 'Male', exact: true }).click();
+    await submit.click();
+    await page.getByText('Phone is required.').waitFor();
+    await field('phone').fill('123');
+    await field('email').fill('invalid@');
+    await submit.click();
+    await page.getByText('Enter a valid email address.').waitFor();
+    await field('phone').fill('9123456789');
+    await field('email').fill('example@test.invalid');
+    const posted = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/patients'));
+    await submit.click();
+    const data = (await posted).postDataJSON();
+    assert.equal(data.firstName, 'Example');
+    assert.equal(data.phone, '9123456789');
+    await page.waitForURL(url => url.hash === '#/pages/patient-list');
+}
+
+async function invalidPhone(page) {
+    const phone = page.locator('input[formcontrolname=phone]').first();
+    await phone.fill('abc');
+    await phone.blur();
+    await page.locator('.clinic-field-error').filter({ hasText: 'phone number' }).first().waitFor();
+    await phone.fill('9123456789');
+    await phone.blur();
+    await page.locator('.clinic-field-error').filter({ hasText: 'phone number' }).first().waitFor({ state: 'hidden' });
+}
+
+async function runManualQaJourneys(browser) {
+    const trackPage = async (context) => {
+        const page = await context.newPage();
+        page.setDefaultTimeout(10000);
+        page.on('pageerror', err => failures.push('qa ' + page.url() + ' ' + err.message));
+        page.on('console', msg => {
+            if (msg.type() === 'error' && msg.text().startsWith('ERROR')) failures.push('qa ' + page.url() + ' ' + msg.text().slice(0, 150));
+        });
+        return page;
+    };
+
+    // Journey A: Guest -> Landing -> Registration -> Membership Checkout -> Dashboard -> Profile -> Logout
+    {
+        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
+        await context.route('**/*', createStatefulApi());
+        await context.addInitScript(() => {
+            window.Razorpay = class {
+                constructor(opts) { this.opts = opts; }
+                on() {}
+                open() {
+                    setTimeout(() => this.opts.handler({
+                        razorpay_order_id: this.opts.order_id,
+                        razorpay_payment_id: 'pay_test_1',
+                        razorpay_signature: 'sig_test_1'
+                    }), 20);
+                }
+            };
+        });
+        const page = await trackPage(context);
+
+        await page.goto(origin + '/#/landing');
+        await page.locator('a.nav-login').click();
+        await page.waitForURL(u => u.hash === '#/auth/login');
+        await page.getByRole('link', { name: 'Create an account' }).click();
+        await page.waitForURL(u => u.hash === '#/auth/register');
+
+        await page.locator('#firstName').fill('Kiran');
+        await page.locator('#lastName').fill('Mehta');
+        await page.locator('#clinicName').fill('Sunrise Dental');
+        await page.locator('#email').fill('kiran@sunrise.test');
+        await page.locator('#phone').fill('9876501234');
+        await page.locator('p-password[formcontrolname=password] input').fill('Clinic@123');
+        await page.locator('p-password[formcontrolname=confirmPassword] input').fill('Clinic@123');
+        await page.locator('button[type=submit]').click();
+        await page.waitForURL(u => u.hash === '#/pages/membership');
+        checks++;
+
+        // Membership locked layout & checkout flow
+        await page.locator('.layout-wrapper.membership-only').waitFor();
+        await page.getByRole('button', { name: 'Buy 1 Year membership' }).click();
+        await page.waitForURL(u => u.hash === '#/');
+        await page.locator('.welcome-card h1').waitFor();
+        checks++;
+
+        // Unknown route shows cleaned 404 page
+        await page.goto(origin + '/#/does-not-exist');
+        await page.waitForURL(u => u.hash === '#/notfound');
+        const notFoundText = await page.locator('body').innerText();
+        assert(!notFoundText.includes('Ultricies') && !notFoundText.includes('Sakai'), '404 still contains template text');
+        await page.getByRole('link', { name: /Clinic Dashboard/i }).click();
+        await page.waitForURL(u => u.hash === '#/');
+        checks++;
+
+        await context.close();
+    }
+
+    // Journey B: Full Clinic Owner End-to-End Workflows (Patients, Staff, Doctors, Categories, Treatments, Appointments, Calendar, Invoices, Insurance, Profile)
+    {
+        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
+        await context.route('**/*', createStatefulApi());
+        await context.addInitScript(data => {
+            if (window !== window.top) return;
+            sessionStorage.setItem('token', data.token);
+            sessionStorage.setItem('user', JSON.stringify(data.user));
+            sessionStorage.setItem('clinic', JSON.stringify(data.clinic));
+        }, account);
+        const page = await trackPage(context);
+
+        // 1. Dashboard populated activity & period toggles
+        await page.goto(origin + '/#/');
+        await page.locator('.activity-row').filter({ hasText: 'Asha Rao' }).waitFor();
+        await page.getByRole('button', { name: 'Today', exact: true }).click();
+        await page.getByRole('button', { name: 'Month', exact: true }).click();
+        await page.getByRole('button', { name: 'All years' }).click();
+        checks++;
+
+        // 2. Patient CRUD + Book Appointment Dialog + ConfirmDialog Delete
+        await page.goto(origin + '/#/pages/patient-list');
+        await page.locator('.patient-name-button').filter({ hasText: 'Asha Rao' }).waitFor();
+        await page.getByRole('button', { name: 'Add Patient' }).click();
+        await page.waitForURL(u => u.hash === '#/pages/patient');
+
+        // Verify normalized default radio ('PH') is checked on Contact tab
+        await page.getByRole('tab', { name: /Contact/i }).click();
+        assert.equal(await page.locator('input[formcontrolname="preferredContactMethod"][value="PH"]').isChecked(), true);
+        await page.getByRole('tab', { name: /Personal Information/i }).click();
+
+        await page.locator('input[formcontrolname=firstName]').fill('Vikram');
+        await page.locator('input[formcontrolname=lastName]').fill('Desai');
+        await page.locator('p-select[formcontrolname=gender]').click();
+        await page.getByRole('option', { name: 'Male', exact: true }).click();
+        await page.getByRole('tab', { name: /Contact/i }).click();
+        await page.locator('input[formcontrolname=phone]').fill('9898989898');
+        await page.getByRole('button', { name: /Create patient, then book appointment/i }).click();
+
+        // Book Appointment dialog should preselect and lock Vikram Desai
+        const apptDialog = page.locator('.p-dialog').filter({ hasText: 'Book Appointment' });
+        await apptDialog.waitFor();
+        assert.equal(await apptDialog.locator('p-autocomplete[formcontrolname=patientName] input').inputValue(), 'Vikram Desai');
+        assert.equal(await apptDialog.locator('p-autocomplete[formcontrolname=patientName] input').isDisabled(), true);
+        await apptDialog.locator('.p-dialog-close-button').click();
+        checks++;
+
+        // Delete Vikram Desai via PrimeNG ConfirmDialog on Patient List
+        await page.goto(origin + '/#/pages/patient-list');
+        const vikramRow = page.locator('tr').filter({ hasText: 'Vikram Desai' });
+        await vikramRow.waitFor();
+        await vikramRow.getByRole('button', { name: 'Delete patient' }).click();
+        await page.locator('.p-confirmdialog').waitFor();
+        await page.locator('.p-confirmdialog-accept-button').click();
+        await vikramRow.waitFor({ state: 'detached' });
+        checks++;
+
+        // 3. Staff & Doctor Lists + ConfirmDialog Delete
+        await page.goto(origin + '/#/pages/staff-list');
+        await page.locator('tr').filter({ hasText: 'Neha Kulkarni' }).waitFor();
+        await page.getByRole('button', { name: 'Edit staff' }).first().click();
+        await page.waitForURL(u => u.hash.startsWith('#/pages/staff'));
+        await page.getByRole('tab', { name: 'Employment' }).click();
+        assert.equal(await page.locator('input[formcontrolname=employeeId]').inputValue(), 'EMP-10');
+        await page.goto(origin + '/#/pages/staff-list');
+        await page.locator('tr').filter({ hasText: 'Neha Kulkarni' }).getByRole('button', { name: 'Delete staff' }).click();
+        await page.locator('.p-confirmdialog-accept-button').click();
+        await page.locator('tr').filter({ hasText: 'Neha Kulkarni' }).waitFor({ state: 'detached' });
+        checks++;
+
+        // 4. Treatment Categories & Treatment List + ConfirmDialog Delete
+        await page.goto(origin + '/#/pages/treatment-categories');
+        await page.locator('td').filter({ hasText: 'General Dentistry' }).waitFor();
+        await page.getByRole('button', { name: 'Add Category' }).click();
+        await page.locator('.p-dialog input[formcontrolname=name]').fill('Orthodontics');
+        await page.getByRole('button', { name: 'Save Category' }).click();
+        await page.locator('td').filter({ hasText: 'Orthodontics' }).waitFor();
+
+        await page.goto(origin + '/#/pages/treatment-list');
+        await page.locator('tr').filter({ hasText: 'Dental Checkup' }).waitFor();
+        await page.locator('tr').filter({ hasText: 'Dental Checkup' }).getByRole('button', { name: 'Delete treatment' }).click();
+        await page.locator('.p-confirmdialog-accept-button').click();
+        await page.locator('tr').filter({ hasText: 'Dental Checkup' }).waitFor({ state: 'detached' });
+
+        // Create a new treatment via Treatment Form
+        await page.getByRole('button', { name: 'Add Treatment' }).click();
+        await page.waitForURL(u => u.hash === '#/pages/treatment');
+        await page.locator('#treatment-name').fill('Root Canal');
+        await page.locator('#treatment-category').click();
+        await page.getByRole('option', { name: 'General Dentistry' }).click();
+        await page.locator('#treatment-price').fill('1200');
+        await page.locator('#treatment-tax').fill('10');
+        assert.equal(await page.locator('#treatment-total').inputValue(), '1,320.00');
+        await page.getByRole('button', { name: 'Create Treatment' }).click();
+        await page.waitForURL(u => u.hash === '#/pages/treatment-list');
+        await page.locator('tr').filter({ hasText: 'Root Canal' }).waitFor();
+        checks++;
+
+        // 5. Appointment Calendar & Appointment List + Record Treatment + Cancel Appointment ConfirmDialog
+        await page.goto(origin + '/#/pages/appointment-calendar');
+        await page.locator('.clinic-calendar-event').filter({ hasText: 'Asha Rao' }).waitFor();
+        await page.getByRole('button', { name: 'Week', exact: true }).click();
+        await page.getByRole('button', { name: 'Month', exact: true }).click();
+        await page.getByRole('button', { name: 'Day', exact: true }).click();
+
+        await page.goto(origin + '/#/pages/appointment-list');
+        // Schedule a new appointment with the Time Picker dialog
+        await page.getByRole('button', { name: 'New Appointment' }).click();
+        await page.waitForURL(u => u.hash.startsWith('#/pages/appointment'));
+        await page.locator('p-autocomplete[formcontrolname=patientName] input').fill('Asha');
+        await page.getByRole('option', { name: /Asha Rao/i }).click();
+        await page.locator('p-autocomplete[formcontrolname=doctorId] input').fill('Arjun');
+        await page.getByRole('option', { name: /Dr\. Arjun Verma/i }).click();
+        await page.locator('#appointment-date').click();
+        await page.locator('.p-datepicker-today .p-datepicker-day').click();
+        await page.locator('#appointment-time').click();
+        await page.getByRole('button', { name: 'Type time' }).click();
+        await page.locator('#appointment-keyboard-time').fill('11:30');
+        await page.getByRole('button', { name: 'OK' }).click();
+        await page.getByRole('button', { name: 'Schedule Appointment' }).click();
+        await page.waitForURL(u => u.hash === '#/pages/appointment-list');
+
+        const apptRow = page.locator('tr').filter({ hasText: 'Asha Rao' }).first();
+        await apptRow.waitFor();
+        await apptRow.getByRole('button', { name: 'Cancel appointment' }).click();
+        await page.locator('.p-confirmdialog-accept-button').click();
+        const cancelDialog = page.locator('.p-dialog').filter({ hasText: 'Cancellation reason' });
+        await cancelDialog.waitFor();
+        await cancelDialog.locator('textarea').fill('Patient rescheduled');
+        await cancelDialog.getByRole('button', { name: 'Confirm cancellation' }).click();
+        await cancelDialog.waitFor({ state: 'detached' });
+        checks++;
+
+        // 5b. Record Treatment -> Auto-issues Invoice & opens Invoice List
+        await page.locator('tr').filter({ hasText: 'Asha Rao' }).nth(1).getByRole('button', { name: 'Record treatment' }).click();
+        await page.waitForURL(u => u.hash.startsWith('#/pages/treatment-record'));
+        await page.locator('#diagnosis').fill('Cavity filling');
+        await page.locator('#treatment-category-0').click();
+        await page.getByRole('option', { name: 'General Dentistry' }).click();
+        await page.locator('#treatment-name-0').click();
+        await page.getByRole('option', { name: /Root Canal/i }).click();
+        await page.locator('#treatment-discount-0').fill('200');
+        await page.getByRole('button', { name: 'Save treatment and issue invoice' }).click();
+        await page.waitForURL(u => u.hash === '#/pages/invoice-list');
+        await page.locator('tr').filter({ hasText: 'INV-1002' }).waitFor();
+        checks++;
+
+        // 5c. Manual Invoice Create flow
+        await page.goto(origin + '/#/pages/invoice-create');
+        await page.locator('aside p-autocomplete input').fill('Asha');
+        await page.getByRole('option', { name: /Asha Rao/i }).click();
+        await page.locator('.items-table p-autocomplete input').first().fill('Root Canal');
+        await page.getByRole('option', { name: /Root Canal/i }).click();
+        await page.getByRole('button', { name: 'Create Invoice' }).click();
+        await page.waitForURL(u => u.hash === '#/pages/invoice-list');
+        await page.locator('tr').filter({ hasText: 'INV-1003' }).waitFor();
+        checks++;
+
+        // 6. Invoice Creation + Partial Payment + Preview Modal
+        await page.goto(origin + '/#/pages/invoice-list');
+        const invRow = page.locator('tr').filter({ hasText: 'INV-1001' });
+        await invRow.waitFor();
+        await invRow.getByRole('button', { name: 'Actions for invoice INV-1001' }).click();
+        await page.getByRole('button', { name: 'View invoice' }).click();
+        await page.locator('.invoice-preview-shell').waitFor();
+        await page.getByRole('button', { name: 'Close invoice preview' }).click();
+
+        await invRow.getByRole('button', { name: 'Actions for invoice INV-1001' }).click();
+        await page.getByRole('button', { name: 'Record payment' }).click();
+        const payRow = page.locator('tr.payment-row');
+        await payRow.locator('input[name=amount]').fill('400');
+        await payRow.locator('input[name=reference]').fill('UPI-4001');
+        await payRow.getByRole('button', { name: 'Save payment' }).click();
+        await invRow.locator('.status').filter({ hasText: 'Partially Paid' }).waitFor();
+        checks++;
+
+        // 7. Insurance List ConfirmDialog Delete
+        await page.goto(origin + '/#/pages/insurance-list');
+        const insRow = page.locator('tr').filter({ hasText: 'Star Health' });
+        await insRow.waitFor();
+        await insRow.getByRole('button', { name: 'Delete insurance' }).click();
+        await page.locator('.p-confirmdialog-accept-button').click();
+        await insRow.waitFor({ state: 'detached' });
+        checks++;
+
+        // 8. Admin Profile tabs & Clinic edit + Logout via topbar
+        await page.goto(origin + '/#/pages/profile');
+        await page.getByRole('button', { name: 'Working hours' }).click();
+        await page.getByRole('button', { name: 'Access' }).click();
+        await page.getByRole('button', { name: 'Edit Clinic' }).click();
+        await page.locator('#clinicName').fill('Smile Care Plus');
+        await page.getByRole('button', { name: 'Save Clinic' }).click();
+        await page.locator('.clinic-details-list').filter({ hasText: 'Smile Care Plus' }).waitFor();
+
+        await page.getByRole('button', { name: 'Profile', exact: true }).click();
+        await page.getByText('LogOut').click();
+        await page.waitForURL(u => u.hash === '#/auth/login');
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('token')), null);
+        checks++;
+
+        await context.close();
+    }
+
+    // Journey C: Doctor & Staff Role Restrictions + Attendance Clock-In/Out
+    {
+        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
+        await context.route('**/*', createStatefulApi());
+        await context.addInitScript(data => {
+            if (window !== window.top) return;
+            sessionStorage.setItem('token', data.token);
+            sessionStorage.setItem('user', JSON.stringify(data.user));
+            sessionStorage.setItem('clinic', JSON.stringify(data.clinic));
+        }, { ...account, user: { profileRole: 'Staff', name: 'Neha Kulkarni', _id: 'st-1' } });
+        const page = await trackPage(context);
+
+        await page.goto(origin + '/#/pages/attendance');
+        await page.getByRole('button', { name: 'Clock in' }).click();
+        await page.locator('button:has-text("Clock out"):not([disabled])').waitFor();
+        await page.getByRole('button', { name: 'Clock out' }).click();
+        await page.locator('button:has-text("Clock out")[disabled]').waitFor();
+        checks++;
+
+        // Doctor calendar hides + New button
+        await page.evaluate(() => sessionStorage.setItem('user', JSON.stringify({ profileRole: 'Doctor', name: 'Dr. Arjun Verma', _id: 'doc-1' })));
+        await page.goto(origin + '/#/pages/appointment-calendar');
+        assert.equal(await page.locator('.calendar-new-button').count(), 0);
+        assert.equal(await page.locator('.calendar-doctor-filter').count(), 0);
+        checks++;
+
+        await context.close();
+    }
+
+    // Journey D: Superadmin End-to-End CRUD & In-Page Delete Modal
+    {
+        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
+        await context.route('**/*', createStatefulApi());
+        await context.addInitScript(data => {
+            if (window !== window.top) return;
+            sessionStorage.setItem('token', data.token);
+            sessionStorage.setItem('user', JSON.stringify(data.user));
+        }, platform);
+        const page = await trackPage(context);
+
+        await page.goto(origin + '/#/superadmin/clinics');
+        await page.locator('td').filter({ hasText: 'Smile Care Clinic' }).waitFor();
+        await page.getByRole('button', { name: 'Add Clinic' }).click();
+        await page.locator('.sa-modal').getByLabel('Clinic name').fill('Apollo Dental');
+        await page.locator('.sa-modal').getByLabel('Email').fill('apollo@clinic.test');
+        await page.locator('.sa-modal').getByLabel(/Initial password/i).fill('Admin@123');
+        await page.locator('.sa-modal select').selectOption('Yearly');
+        await page.getByRole('button', { name: 'Create Clinic' }).click();
+        const apolloRow = page.locator('tr').filter({ hasText: 'Apollo Dental' });
+        await apolloRow.waitFor();
+
+        // In-page alertdialog confirmation + Escape cancel + Confirm delete
+        await apolloRow.getByRole('button', { name: 'Delete record' }).click();
+        await page.locator('[role="alertdialog"]').waitFor();
+        await page.keyboard.press('Escape');
+        await page.locator('[role="alertdialog"]').waitFor({ state: 'detached' });
+
+        await apolloRow.getByRole('button', { name: 'Delete record' }).click();
+        await page.getByRole('button', { name: 'Delete Clinic' }).click();
+        await apolloRow.waitFor({ state: 'detached' });
+        checks++;
+
+        await page.getByRole('button', { name: 'Sign out' }).click();
+        await page.waitForURL(u => u.hash === '#/superadmin/login');
+        checks++;
+
+        await context.close();
+    }
+}
+
+async function main() {
+    const browser = await chromium.launch({ channel: 'chrome' });
+    try {
+        await run(browser, 'mobile', [['/pages/patient-list', undefined, patientEntry],
+            ['/pages/staff', undefined, invalidPhone], ['/pages/staff?isUser=Doctor', undefined, invalidPhone]], account);
+        await run(browser, 'mobile', [
+            ['/pages/patient-list', undefined, async page => {
+                const toggle = page.getByRole('button', { name: 'Toggle navigation' });
+                await toggle.click();
+                await page.locator('.layout-mobile-active').waitFor();
+                await page.keyboard.press('Escape');
+                await page.locator('.layout-mobile-active').waitFor({ state: 'detached' });
+                await page.getByRole('button', { name: 'Filters' }).click();
+                await page.getByRole('button', { name: 'Close filters' }).click();
+            }],
+            ['/pages/insurance', undefined, async page => {
+                const company = page.locator('input[formcontrolname=insuranceCompany]');
+                await company.fill('   ');
+                await company.blur();
+                await page.getByText('This field is required.').first().waitFor();
+                await company.fill('Test Insurance');
+                await page.locator('input[formcontrolname=premiumAmount]').fill('-1');
+                await page.locator('input[formcontrolname=premiumAmount]').blur();
+                assert(await page.locator('button[type=submit]').isDisabled());
+            }],
+            ['/pages/treatment', undefined, async page => {
+                await page.locator('#treatment-tax').fill('101');
+                await page.locator('#treatment-tax').blur();
+                await page.getByText('Maximum value is 100.').waitFor();
+            }],
+            ['/pages/treatment-record', undefined, async page => {
+                await page.locator('#diagnosis').fill('   ');
+                await page.locator('#diagnosis').blur();
+                await page.getByText('This field is required.').first().waitFor();
+            }]
+        ], account);
+        await run(browser, 'registration', [['/auth/register', undefined, invalidPhone]]);
+        await run(browser, 'guest', [...clinic.map(p => [p, '/landing']), ...admin.map(p => [p, '/superadmin/login']),
+            ...publicPages.map(p => [p]), ['/unknown', '/notfound'], ['/superadmin/register', '/superadmin/login']]);
+        await run(browser, 'expired', [['/', '/pages/membership'], ['/patient', '/pages/membership']],
+            { ...account, clinic: { plan: 'PRO', planExpiresAt: '2020-01-01' } });
+        await run(browser, 'clinic', [...clinic.map(p => [p, p]),
+            ...admin.map(p => [p, '/superadmin/login'])], account);
+        for (const profileRole of ['Doctor', 'Staff']) {
+            await run(browser, profileRole, [['/'], ['/pages/appointment-list'], ['/pages/attendance', undefined,
+                page => page.locator('.today-panel').waitFor()]], { ...account, user: { profileRole } });
+        }
+        await run(browser, 'admin', [...admin.map(p => [p]), ['/patient', '/superadmin/clinics']], platform);
+        for (const size of ['mobile', 'tablet']) {
+            await run(browser, size, [...publicPages, '/superadmin/login'].map(p => [p]));
+            await run(browser, size, clinic.map(p => [p]), account);
+            await run(browser, size, admin.map(p => [p]), platform);
+        }
+        await run(browser, 'malformed', ['/pages/patient-list', '/pages/staff-list', '/pages/doctor-list', '/pages/treatment', '/pages/treatment-categories'].map(p => [p]), account);
+        await run(browser, 'forms', [['/auth/login', undefined, login],
+            ['/superadmin/login', undefined, page => login(page, true)],
+            ['/reset-password/test', undefined, async page => {
+                for (const input of await page.locator('input[type=password]').all()) await input.fill('Example123!');
+                await page.locator('button[type=submit]').click();
+                await page.getByText('Password updated').first().waitFor();
+            }]]);
+        await runManualQaJourneys(browser);
+    } finally {
+        await browser.close();
+    }
+    console.log(checks, 'browser scenarios');
+    assert.deepEqual(failures, []);
+}
+main().catch(err => { console.error(err); process.exitCode = 1; });

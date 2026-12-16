@@ -1,10 +1,12 @@
 import { Subscription } from 'rxjs';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-insurance-list',
   templateUrl: './insurance-list.component.html',
   styleUrls: ['./insurance-list.component.scss']
@@ -48,11 +50,11 @@ export class InsuranceListComponent implements OnInit, OnDestroy {
     const params = { page, limit: this.pageSize, search: this.searchTerm };
     this.listRequest = this.api.getInsuranceList(params).subscribe({
       next: res => {
-        const lastPage = Math.max(1, res.totalPages);
+        const lastPage = Math.max(1, res.totalPages ?? 1);
         if (page > lastPage) { this.loadInsurances(lastPage); return; }
         const data = res.data?.insurances ?? res.data ?? [];
         this.insuranceList = this.filteredInsuranceList = data.map((item: any) => this.toInsuranceListItem(item));
-        this.totalRecords = res.count;
+        this.totalRecords = res.count ?? data.length;
         this.page = page;
         this.loading = false;
       },

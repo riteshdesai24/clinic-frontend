@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-reset-password',
   standalone: false,
   templateUrl: './reset-password.component.html',
@@ -27,7 +28,7 @@ export class ResetPasswordComponent implements OnInit {
     // ✅ Get token from URL
     this.token = this.route.snapshot.paramMap.get('token') || this.route.snapshot.queryParamMap.get('token') || '';
 
-    // ✅ Form
+    if (!this.token) this.error = 'This link is incomplete. Request a new password reset email.';
     this.form = this.fb.group({
       password: ['', [Validators.required, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/)]],
       confirmPassword: ['', Validators.required]
@@ -36,7 +37,11 @@ export class ResetPasswordComponent implements OnInit {
 
   // ✅ Submit
   onSubmit(): void {
-  if (!this.token || this.form.invalid) return;
+  if (this.message || this.loading || !this.token) return;
+  if (this.form.invalid) {
+    this.form.markAllAsTouched();
+    return;
+  }
 
   const { password, confirmPassword } = this.form.value;
 

@@ -56,7 +56,7 @@
       <span>Doctor</span>
       <select [value]="selectedDoctorId" (change)="setDoctor($any($event.target).value)">
         <option value="">All doctors</option>
-        <option *ngFor="let doctor of doctors" [value]="doctor._id">{{ doctor.label }}</option>
+        <option *ngFor="let doctor of doctors" [value]="doctor._id">{{ doctor.staffname }}</option>
       </select>
     </label>
   </section>
@@ -161,7 +161,7 @@
         <div><span class="panel-kicker">Collected payments by month</span><h2>Monthly Financials · {{ selectedIncomeYearLabel }}</h2></div>
         <div class="income-year-filter">
           <label for="income-year-picker">Year</label>
-          <p-calendar inputId="income-year-picker" [ngModel]="incomeYearDate" (onSelect)="onIncomeYearChange($event)" view="year" dateFormat="yy" [readonlyInput]="true" [showIcon]="true" styleClass="income-year-picker"></p-calendar>
+          <p-datepicker inputId="income-year-picker" [ngModel]="incomeYearDate" (onSelect)="onIncomeYearChange($event)" view="year" dateFormat="yy" [readonlyInput]="true" [showIcon]="true" styleClass="income-year-picker"></p-datepicker>
           <button type="button" class="all-years-button" [class.active]="selectedIncomeYear === 'ALL'" (click)="showAllIncomeYears()">All years</button>
         </div>
       </div>

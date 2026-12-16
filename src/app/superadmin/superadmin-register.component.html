@@ -13,7 +13,7 @@
       <label>Confirm password<input pInputText type="password" formControlName="confirmPassword" autocomplete="new-password" /></label>
       <p class="sa-error" *ngIf="form.hasError('passwordMismatch') && form.get('confirmPassword')?.touched">Passwords do not match.</p>
       <p class="sa-error" *ngIf="error">{{ error }}</p>
-      <button pButton type="submit" [disabled]="loading" [label]="loading ? 'Please wait…' : 'Create account'"></button>
+      <button pButton type="submit" [disabled]="loading"><span pButtonLabel>{{ loading ? 'Please wait…' : 'Create account' }}</span></button>
     </form>
     <p class="sa-switch">Already have an account? <a routerLink="/superadmin/login">Sign in</a></p>
   </section>

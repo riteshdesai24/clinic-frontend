@@ -6,7 +6,6 @@ enum BlockView {
 }
 
 @Component({
-    // eslint-disable-next-line @angular-eslint/component-selector
     selector: 'block-viewer',
     template: `
     <div class="block-section">

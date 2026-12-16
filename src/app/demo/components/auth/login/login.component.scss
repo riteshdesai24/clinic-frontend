@@ -369,3 +369,24 @@ label {
     margin-bottom: .7rem;
   }
 }
+
+button.link-btn {
+  background: transparent;
+  border: 0;
+  padding: .5rem 0;
+}
+.link-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.auth-left button.link-btn {
+  background: transparent !important;
+  color: #075985 !important;
+  min-height: 40px;
+}
+@media (max-width: 768px) {
+  .auth-bg { padding: 1rem; }
+  .auth-container { height: auto; min-height: 0; overflow: visible; }
+  .auth-left { border-radius: 1rem; padding: 1.5rem; overflow: visible; }
+}

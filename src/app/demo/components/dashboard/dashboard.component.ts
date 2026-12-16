@@ -1,4 +1,5 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { clinicViewRole } from 'src/app/core/session';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/demo/service/auth.service';
 import { MembershipAccessService } from 'src/app/core/membership-access.service';
@@ -16,6 +17,8 @@ interface AppointmentSummary {
 type AppointmentSummaryPeriod = 'today' | 'week' | 'month';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
@@ -76,6 +79,7 @@ export class DashboardComponent implements OnInit {
   appointmentStatusChartOptions: any;
   private treatmentNameByAppointment = new Map<string, string>();
   private patientById = new Map<string, any>();
+  private todayCompletedOverride: number | null = null;
   invoiceLoading = false;
   invoiceError = '';
   weeklyInvoices: any[] = [];
@@ -129,7 +133,7 @@ export class DashboardComponent implements OnInit {
       const user = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
       this.clinicName = clinic.clinicName || user.clinicName || '';
       this.userName = user.staffname || user.name || user.firstName || '';
-      this.role = String(user.role || '').toUpperCase();
+      this.role = clinicViewRole(user);
       const doctorIdentity = user.doctorId || user.staffId || user._id || user.id || user.userId || '';
       this.currentDoctorId = typeof doctorIdentity === 'object'
         ? String(doctorIdentity._id || doctorIdentity.id || '')
@@ -259,6 +263,7 @@ export class DashboardComponent implements OnInit {
   loadAppointments(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.todayCompletedOverride = null;
     this.loadTodayCompletedCount();
     const periods: AppointmentSummaryPeriod[] = ['today', 'week', 'month'];
     let remaining = periods.length;
@@ -269,7 +274,9 @@ export class DashboardComponent implements OnInit {
           all: Number(response?.total || 0),
           pending: Number(counts.PENDING || 0),
           confirmed: Number(counts.CONFIRMED || 0),
-          completed: Number(counts.COMPLETED || 0),
+          completed: period === 'today' && this.todayCompletedOverride !== null
+            ? this.todayCompletedOverride
+            : Number(counts.COMPLETED || 0),
           cancelled: Number(counts.CANCELLED || 0)
         };
         if (period === 'month') this.refreshAppointmentStatusChart();
@@ -302,6 +309,7 @@ export class DashboardComponent implements OnInit {
     this.api.getAppointmentList(params).subscribe({
       next: (response: any) => {
         const count = Number(response?.count ?? response?.data?.count ?? 0);
+        this.todayCompletedOverride = count;
         this.appointmentSummaries.today = { ...this.appointmentSummaries.today, completed: count };
       }
     });
@@ -357,7 +365,6 @@ export class DashboardComponent implements OnInit {
         this.doctors = records.map((doctor: any) => ({
           _id: String(doctor._id || doctor.id || ''),
           staffname: doctor.staffname || doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') || 'Doctor',
-          label: doctor.staffname || doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(' ') || 'Doctor',
           code: 'DR'
         })).filter((doctor: any) => doctor._id);
       }
@@ -430,7 +437,7 @@ export class DashboardComponent implements OnInit {
           .sort((a: any, b: any) => this.invoiceTimestamp(b) - this.invoiceTimestamp(a));
         this.invoicePage = 1;
         this.weeklyInvoiceTotal = this.weeklyInvoices.reduce((sum, invoice) => sum + this.invoiceAmount(invoice), 0);
-        this.weeklyInvoicePaid = this.weeklyInvoices.reduce((sum, invoice) => sum + Number(invoice.amountPaid || 0), 0);
+        this.weeklyInvoicePaid = this.weeklyInvoices.reduce((sum, invoice) => sum + this.invoicePaidAmount(invoice), 0);
         this.weeklyInvoiceOutstanding = Math.max(0, this.weeklyInvoiceTotal - this.weeklyInvoicePaid);
         this.invoiceLoading = false;
       },
@@ -610,7 +617,7 @@ export class DashboardComponent implements OnInit {
   }
 
   private loadPatientNames(): void {
-    this.api.getPatientList().subscribe({
+    this.api.getPatientList(1, 1000).subscribe({
       next: (response: any) => {
         const patients = Array.isArray(response?.data) ? response.data : response?.data?.patients || [];
         this.overviewPatientCount = Number(response?.count ?? patients.length);

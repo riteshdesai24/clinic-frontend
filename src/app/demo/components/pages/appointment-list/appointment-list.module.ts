@@ -12,10 +12,10 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { DialogModule } from 'primeng/dialog';
-import { InputTextareaModule } from 'primeng/inputtextarea';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
+import { TextareaModule } from 'primeng/textarea';
+import { PopoverModule } from 'primeng/popover';
 
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 
 @NgModule({
   declarations: [AppointmentListComponent],
@@ -30,9 +30,9 @@ import { ConfirmationService, MessageService } from 'primeng/api';
     ConfirmDialogModule,
     ToastModule,
     DialogModule,
-    InputTextareaModule,
-    OverlayPanelModule
+    TextareaModule,
+    PopoverModule
   ],
-  providers: [ConfirmationService, MessageService]
+  providers: [ConfirmationService]
 })
 export class AppointmentListModule { }

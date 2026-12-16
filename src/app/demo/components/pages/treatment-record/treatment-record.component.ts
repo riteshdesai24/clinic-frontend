@@ -1,4 +1,5 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { validateFields } from 'src/app/shared/validation';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -7,6 +8,8 @@ import { EMPTY, expand, reduce } from 'rxjs';
 import { AuthService, TreatmentCategory } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-treatment-record',
   templateUrl: './treatment-record.component.html',
   styleUrls: ['./treatment-record.component.scss']
@@ -55,6 +58,7 @@ export class TreatmentRecordComponent implements OnInit {
       notes: [''],
       followUpDate: ['']
     });
+    validateFields(this.form);
     this.loadAppointments();
     this.loadTreatmentCategories();
   }
@@ -76,7 +80,7 @@ export class TreatmentRecordComponent implements OnInit {
         if (group.get('duration')?.value !== 'CU') return null;
         const minutes = group.get('customDurationMinutes')?.value;
         return Number.isSafeInteger(minutes) && minutes > 0 ? null : { invalidCustomDuration: true };
-      }, group => (group.get('discount')?.value ?? 0) > (group.get('cost')?.value ?? 0)
+      }, group => Number(group.get('discount')?.value ?? 0) > Number(group.get('cost')?.value ?? 0)
         ? { discountExceedsCost: true }
         : null],
     });
@@ -119,6 +123,7 @@ export class TreatmentRecordComponent implements OnInit {
   }
 
   save(): void {
+    if (this.saving || this.treatmentSaved) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -201,7 +206,8 @@ export class TreatmentRecordComponent implements OnInit {
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
         const data = response?.data;
-        const records = appointmentId ? (data ? [data] : []) : (Array.isArray(data) ? data : []);
+        const single = data?.appointment || data;
+        const records = appointmentId ? (single ? [single] : []) : (Array.isArray(data) ? data : []);
         this.appointments = records.filter(item => !item.treatmentId && item.status !== 'CANCELLED').map(item => {
           const patient = item.patientId && typeof item.patientId === 'object' ? item.patientId : {};
           const name = item.patientName || patient.name || [patient.firstName, patient.lastName].filter(Boolean).join(' ') || 'Patient';

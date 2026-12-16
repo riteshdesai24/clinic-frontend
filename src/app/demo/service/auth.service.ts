@@ -494,9 +494,6 @@ export class AuthService {
     razorpay_order_id: string;
     razorpay_payment_id: string;
     razorpay_signature: string;
-    plan?: string;
-    planActivatedAt?: string;
-    planExpiresAt?: string;
   }): Observable<any> {
     return this.http.post(`${environment.apiUrl}/api/payments/verify`, data);
   }

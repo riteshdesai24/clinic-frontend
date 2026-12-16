@@ -1,9 +1,11 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { SuperAdminApiService } from './superadmin-api.service';
 
-@Component({ selector: 'app-superadmin-register', templateUrl: './superadmin-register.component.html', styleUrls: ['./superadmin.scss'] })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false, selector: 'app-superadmin-register', templateUrl: './superadmin-register.component.html', styleUrls: ['./superadmin.scss'] })
 export class SuperAdminRegisterComponent {
   form: FormGroup;
   loading = false;
@@ -28,16 +30,7 @@ export class SuperAdminRegisterComponent {
     this.error = '';
     const { name, email, password } = this.form.value;
     this.api.register({ name, email, password }).subscribe({
-      next: (response) => {
-        if (response?.token) {
-          localStorage.setItem('token', response.token);
-          sessionStorage.setItem('token', response.token);
-        }
-        const user = response?.user || response?.admin;
-        if (user) {
-          localStorage.setItem('user', JSON.stringify(user));
-          sessionStorage.setItem('user', JSON.stringify(user));
-        }
+      next: () => {
         this.router.navigate(['/superadmin/login'], { queryParams: { registered: '1' } });
       },
       error: (err) => { this.error = err?.error?.message || 'Registration failed.'; this.loading = false; },

@@ -27,14 +27,14 @@
                 <button type="button" [class.active]="activeView === 'dayGridMonth'" (click)="setCalendarView('dayGridMonth')">Month</button>
             </div>
             <div class="calendar-filter-actions">
-                <p-autoComplete class="calendar-doctor-filter" [(ngModel)]="doctorFilter"
+                <p-autocomplete *ngIf="!isDoctor" class="calendar-doctor-filter" [(ngModel)]="doctorFilter"
                     [suggestions]="doctorOptions" (completeMethod)="searchDoctors($event.query)"
                     (onSelect)="setDoctorFilter($event.value.value)" (onClear)="setDoctorFilter('')"
                     (ngModelChange)="$event == null && setDoctorFilter('')"
-                    field="label" [dropdown]="true" [showClear]="true" [forceSelection]="true"
+                    optionLabel="label" [dropdown]="true" [showClear]="true" [forceSelection]="true"
                     [emptyMessage]="doctorSearchMessage" ariaLabel="Filter appointments by doctor"
-                    placeholder="All Doctors" styleClass="w-full" inputStyleClass="w-full"></p-autoComplete>
-                <button type="button" class="calendar-new-button" (click)="openNewAppointment()"><i class="pi pi-plus"></i> New</button>
+                    placeholder="All Doctors" styleClass="w-full" inputStyleClass="w-full"></p-autocomplete>
+                <button *ngIf="!isDoctor" type="button" class="calendar-new-button" (click)="openNewAppointment()"><i class="pi pi-plus"></i> New</button>
             </div>
         </div>
 

@@ -1,6 +1,6 @@
 <header class="pl-page-heading">
   <div><h1>Treatments</h1><p>Manage your treatment catalog.</p></div>
-  <button class="pl-primary primary-action" type="button" pButton icon="pi pi-plus" label="Add Treatment" (click)="addTreatment()"></button>
+  <button class="pl-primary primary-action" type="button" pButton (click)="addTreatment()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Treatment</span></button>
 </header>
 <section class="pl-card">
   <header class="pl-card-heading">
@@ -14,8 +14,8 @@
         <label>Category<select class="p-inputtext" name="category" [(ngModel)]="categoryId">
           <option value="">All categories</option><option *ngFor="let category of categories" [value]="category._id">{{ category.name }}</option>
         </select></label>
-        <button pButton type="submit" label="View" [disabled]="loading"></button>
-        <button pButton type="button" class="p-button-outlined" label="Reset" (click)="resetFilters()"></button>
+        <button pButton type="submit" [disabled]="loading"><span pButtonLabel>View</span></button>
+        <button pButton type="button" class="p-button-outlined" (click)="resetFilters()"><span pButtonLabel>Reset</span></button>
       </form>
       <app-treatment-excel-upload #treatmentExcel (imported)="loadTreatments(1)"></app-treatment-excel-upload>
     </div>
@@ -24,7 +24,7 @@
 
   <p *ngIf="error" class="p-error" role="alert">{{ error }}</p>
   <p-table [value]="treatments" [loading]="loading" [paginator]="false" responsiveLayout="scroll" styleClass="pl-table">
-    <ng-template pTemplate="header">
+    <ng-template #header>
       <tr>
         <th scope="col" [attr.aria-sort]="sortBy === 'category' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
           <button type="button" class="sort-heading" (click)="sort('category')">Treatment Category <i class="pi pi-sort-alt" aria-hidden="true"></i></button>
@@ -38,7 +38,7 @@
         <th scope="col" class="actions">Actions</th>
       </tr>
     </ng-template>
-    <ng-template pTemplate="body" let-treatment>
+    <ng-template #body let-treatment>
       <tr>
         <td>{{ categoryName(treatment) }}</td><td><strong>{{ treatment.name || treatment.treatmentName }}</strong></td>
         <td><span class="flag" [class.flag-yes]="treatment.smsEnabled">{{ treatment.smsEnabled ? 'Yes' : 'No' }}</span></td>
@@ -50,12 +50,13 @@
         <td>{{ treatment.treatmentCode || '—' }}</td>
         <td><span class="flag" [class.flag-yes]="treatment.status !== 'INACTIVE' && treatment.status !== 'IN'">{{ treatment.status === 'INACTIVE' || treatment.status === 'IN' ? 'No' : 'Yes' }}</span></td>
         <td class="actions"><div class="action-row">
-          <button pButton type="button" icon="pi pi-pencil" class="action-btn action-edit" aria-label="Edit treatment" pTooltip="Edit" (click)="editTreatment(treatment)"></button>
-          <button pButton type="button" icon="pi pi-trash" class="action-btn action-delete" aria-label="Delete treatment" pTooltip="Delete" (click)="deleteTreatment(treatment)"></button>
+          <button pButton type="button" class="action-btn action-edit" aria-label="Edit treatment" pTooltip="Edit" (click)="editTreatment(treatment)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i></button>
+          <button pButton type="button" class="action-btn action-delete" aria-label="Delete treatment" pTooltip="Delete" (click)="deleteTreatment(treatment)"><i pButtonIcon class="pi pi-trash" aria-hidden="true"></i></button>
         </div></td>
       </tr>
     </ng-template>
-    <ng-template pTemplate="emptymessage"><tr><td colspan="11" class="empty">No treatments match these filters.</td></tr></ng-template>
+    <ng-template #emptymessage><tr><td colspan="11" class="empty">No treatments match these filters.</td></tr></ng-template>
   </p-table>
   <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
 </section>
+<p-confirmdialog></p-confirmdialog>

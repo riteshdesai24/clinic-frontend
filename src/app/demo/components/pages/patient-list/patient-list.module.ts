@@ -15,12 +15,12 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { TagModule } from 'primeng/tag';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
-import { DropdownModule } from 'primeng/dropdown';
+import { PopoverModule } from 'primeng/popover';
+import { SelectModule } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
 
 // Services
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 
 @NgModule({
   declarations: [
@@ -43,13 +43,12 @@ import { ConfirmationService, MessageService } from 'primeng/api';
     ConfirmDialogModule,
     ToastModule,
     TagModule,
-    OverlayPanelModule,
-    DropdownModule
+    PopoverModule,
+    SelectModule
   ],
 
   providers: [
-    ConfirmationService,
-    MessageService
+    ConfirmationService
   ]
 })
 export class PatientListModule { }

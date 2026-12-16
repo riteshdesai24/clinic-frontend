@@ -1,18 +1,20 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { EMPTY, Subscription, expand, firstValueFrom, of, reduce, switchMap, timer } from 'rxjs';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { OverlayPanel } from 'primeng/overlaypanel';
+import { Popover } from 'primeng/popover';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-patient-list',
   templateUrl: './patient-list.component.html',
   styleUrls: ['./patient-list.component.scss']
 })
 export class PatientListComponent implements OnInit, OnDestroy {
 
-  @ViewChild('filterPanel') filterPanel!: OverlayPanel;
+  @ViewChild('filterPanel') filterPanel!: Popover;
 
   patientList: any[] = [];
   totalRecords = 0;
@@ -81,7 +83,14 @@ export class PatientListComponent implements OnInit, OnDestroy {
       })),
     ).subscribe({
       next: response => {
-        const lastPage = Math.max(1, response.totalPages);
+        if (!Array.isArray(response?.data)) {
+          this.patientList = [];
+          this.totalRecords = 0;
+          this.loading = false;
+          this.msg.add({ severity: 'error', summary: 'Patients unavailable', detail: 'Could not load patient records. Please retry.' });
+          return;
+        }
+        const lastPage = Math.max(1, response.totalPages ?? 1);
         if (page > lastPage) {
           this.loadPatients(lastPage);
           return;

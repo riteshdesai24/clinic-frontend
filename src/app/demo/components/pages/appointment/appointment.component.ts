@@ -1,6 +1,7 @@
+import { clinicViewRole } from 'src/app/core/session';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, map, of, pairwise, startWith, switchMap } from 'rxjs';
-import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { Subject, catchError, map, of, switchMap } from 'rxjs';
+import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import {
     AbstractControl,
     FormBuilder,
@@ -14,6 +15,8 @@ import { MessageService } from 'primeng/api';
 import { AuthService, TreatmentCategory } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     selector: 'app-appointment',
     templateUrl: './appointment.component.html',
     styleUrls: ['./appointment.component.scss'],
@@ -182,7 +185,7 @@ export class AppointmentComponent implements OnInit {
                     sessionStorage.getItem('user') ||
                     '{}',
             );
-            const role = String(user.role || '').toUpperCase();
+            const role = clinicViewRole(user);
             this.isDoctor = role === 'DOCTOR' || role === 'DR';
         } catch {
             this.isDoctor = false;
@@ -211,11 +214,12 @@ export class AppointmentComponent implements OnInit {
         this.appointmentForm = this.fb.group({
             patientName: [
                 { value: null, disabled: !!this.patientName },
-                Validators.required,
+                [Validators.required, (control: AbstractControl) =>
+                    control.value && !this.selectedOptionId(control.value) ? { patientSelection: true } : null],
             ],
             patientId: [this.patientId || ''],
             doctorId: [null, [Validators.required, (control: AbstractControl) =>
-                control.value && !control.value.value ? { doctorSelection: true } : null]],
+                control.value && !this.selectedOptionId(control.value) ? { doctorSelection: true } : null]],
             appointmentType: ['CO'],
             treatmentCategoryId: [null],
             durationMinutes: [30],
@@ -229,19 +233,6 @@ export class AppointmentComponent implements OnInit {
         this.api.getTreatmentCategories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
             next: ({ data }) => this.treatmentCategories = data,
             error: () => this.treatmentCategoriesError = 'Could not load treatment categories.',
-        });
-
-        const dateControl = this.appointmentForm.controls['date'];
-        dateControl.valueChanges.pipe(
-            startWith(dateControl.value),
-            map((value) => {
-                const date = this.toCalendarDate(value);
-                return date ? this.dateAtMidnight(date).getTime() : null;
-            }),
-            pairwise(),
-            takeUntilDestroyed(this.destroyRef),
-        ).subscribe(([previousDay, selectedDay]) => {
-            if (previousDay !== selectedDay) this.appointmentForm.controls['time'].reset();
         });
 
         this.doctorQueries.pipe(
@@ -384,7 +375,7 @@ export class AppointmentComponent implements OnInit {
     }
 
     onSubmit(): void {
-        if (this.isDoctor) return;
+        if (this.isDoctor || this.loading) return;
         this.refreshAppointmentDateLimit();
         if (this.appointmentForm.invalid) {
             this.appointmentForm.markAllAsTouched();
@@ -403,9 +394,9 @@ export class AppointmentComponent implements OnInit {
 
         const raw = this.appointmentForm.getRawValue();
         const data: any = {
-            doctorId: raw.doctorId?.value || '',
+            doctorId: this.selectedOptionId(raw.doctorId),
             patientId:
-                this.patientId || raw.patientName?.value || raw.patientId,
+                this.patientId || this.selectedOptionId(raw.patientName) || raw.patientId,
             date: raw.date,
             time: this.formatTime(raw.time),
             status: raw.status === 'WL' ? 'PE' : raw.status,
@@ -441,8 +432,8 @@ export class AppointmentComponent implements OnInit {
 
         const raw = this.appointmentForm.getRawValue();
         const data: any = {
-            doctorId: raw.doctorId?.value || '',
-            patientId: raw.patientName?.value || raw.patientId,
+            doctorId: this.selectedOptionId(raw.doctorId),
+            patientId: this.selectedOptionId(raw.patientName) || raw.patientId,
             date: raw.date,
             time: this.formatTime(raw.time),
             status: raw.status === 'WL' ? 'PE' : raw.status,
@@ -555,7 +546,7 @@ export class AppointmentComponent implements OnInit {
     }
 
     loadPatients(onLoaded?: () => void): void {
-        this.api.getPatientList().subscribe({
+        this.api.getPatientList(1, 1000).subscribe({
             next: (res: any) => {
                 const patients = res.data || res || [];
                 this.patients = patients.map((p: any) => ({
@@ -594,6 +585,12 @@ export class AppointmentComponent implements OnInit {
             return;
         }
         this.returnToSource();
+    }
+
+    private selectedOptionId(value: any): string {
+        if (typeof value === 'string') return value.trim();
+        if (value && typeof value === 'object') return String(value.value ?? value._id ?? value.id ?? '').trim();
+        return '';
     }
 
     private returnToSource(): void {

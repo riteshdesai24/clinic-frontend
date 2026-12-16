@@ -1,3 +1,4 @@
+import { FieldFeedbackDirective } from 'src/app/shared/field-feedback.directive';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -5,24 +6,24 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { InsuranceRoutingModule } from './insurance-routing.module';
 import { InsuranceComponent } from './insurance.component';
 
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
-import { CalendarModule } from 'primeng/calendar';
-import { InputTextareaModule } from 'primeng/inputtextarea';
+import { DatePickerModule } from 'primeng/datepicker';
+import { TextareaModule } from 'primeng/textarea';
 
 @NgModule({
   declarations: [InsuranceComponent],
-  imports: [
+  imports: [FieldFeedbackDirective,
     CommonModule,
     InsuranceRoutingModule,
     FormsModule,
     ReactiveFormsModule,
-    DropdownModule,
+    SelectModule,
     InputTextModule,
     ButtonModule,
-    CalendarModule,
-    InputTextareaModule
+    DatePickerModule,
+    TextareaModule
   ]
 })
 export class InsuranceModule { }

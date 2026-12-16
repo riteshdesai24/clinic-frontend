@@ -1,37 +1,20 @@
 import { RouterModule } from '@angular/router';
 import { NgModule } from '@angular/core';
 import { NotfoundComponent } from './demo/components/notfound/notfound.component';
-import { AppLayoutComponent } from "./layout/app.layout.component";
 import { AuthGuard } from './guards/auth.guard';
 
 @NgModule({
     imports: [
         RouterModule.forRoot([
-            {
-                path: '',
-                component: AppLayoutComponent,
-                canActivate: [AuthGuard],
-                canActivateChild: [AuthGuard], // 🔥 IMPORTANT
-                children: [
-                    { path: '', loadChildren: () => import('./demo/components/dashboard/dashboard.module').then(m => m.DashboardModule) },
-                    { path: 'patient-list', loadChildren: () => import('./demo/components/pages/patient-list/patient-list.module').then(m => m.PatientListModule) },
-                    { path: 'uikit', loadChildren: () => import('./demo/components/uikit/uikit.module').then(m => m.UIkitModule) },
-                    { path: 'utilities', loadChildren: () => import('./demo/components/utilities/utilities.module').then(m => m.UtilitiesModule) },
-                    { path: 'documentation', loadChildren: () => import('./demo/components/documentation/documentation.module').then(m => m.DocumentationModule) },
-                    { path: 'blocks', loadChildren: () => import('./demo/components/primeblocks/primeblocks.module').then(m => m.PrimeBlocksModule) },
-                    { path: 'pages', loadChildren: () => import('./demo/components/pages/pages.module').then(m => m.PagesModule) }
-                ]
-            },
-
-            // ✅ PUBLIC ROUTES (NO GUARD)
             { path: 'auth', loadChildren: () => import('./demo/components/auth/auth.module').then(m => m.AuthModule) },
             { path: 'reset-password', loadChildren: () => import('./demo/components/auth/reset-password/reset-password.module').then(m => m.ResetPasswordModule) },
 
             { path: 'landing', loadChildren: () => import('./demo/components/landing/landing.module').then(m => m.LandingModule) },
             { path: 'notfound', component: NotfoundComponent },
-            { path: 'patient', loadChildren: () => import('./demo/components/pages/patient/patient.module').then(m => m.PatientModule) },
+            { path: 'patient', canActivate: [AuthGuard], loadChildren: () => import('./demo/components/pages/patient/patient.module').then(m => m.PatientModule) },
             { path: 'superadmin', loadChildren: () => import('./superadmin/superadmin.module').then(m => m.SuperAdminModule) },
 
+            { path: '', loadChildren: () => import('./layout/app.layout.module').then(m => m.AppLayoutModule) },
             { path: '**', redirectTo: '/notfound' },
         ], {
             scrollPositionRestoration: 'enabled',

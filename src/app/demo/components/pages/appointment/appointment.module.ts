@@ -4,11 +4,11 @@ import { CommonModule } from '@angular/common';
 import { AppointmentRoutingModule } from './appointment-routing.module';
 import { AppointmentSharedModule } from './shared/appointment-shared.module';
 import { ButtonModule } from 'primeng/button';
-import { InputTextareaModule } from 'primeng/inputtextarea';
-import { CalendarModule } from 'primeng/calendar';
+import { TextareaModule } from 'primeng/textarea';
+import { DatePickerModule } from 'primeng/datepicker';
 import { InputTextModule } from 'primeng/inputtext';
 import { AutoCompleteModule } from 'primeng/autocomplete';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 
 @NgModule({
   imports: [
@@ -19,9 +19,9 @@ import { DropdownModule } from 'primeng/dropdown';
     AutoCompleteModule,
     ButtonModule,
     InputTextModule,
-    CalendarModule,
-    DropdownModule,
-    InputTextareaModule
+    DatePickerModule,
+    SelectModule,
+    TextareaModule
   ]
 })
 export class AppointmentModule { }

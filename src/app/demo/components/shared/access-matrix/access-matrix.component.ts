@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
 interface Permission {
   scope: string;
@@ -10,6 +10,7 @@ interface Permission {
 export type AccessMatrix = Record<string, Record<string, Permission>>;
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-access-matrix',
   standalone: true,
   imports: [CommonModule, FormsModule],

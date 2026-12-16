@@ -33,7 +33,7 @@
       <div><h2>{{ selectedStatus === 'ALL' ? 'All Invoices' : selectedStatus === 'UNPAID' ? 'Unpaid Invoices' : selectedStatus === 'PAID' ? 'Paid Invoices' : 'Partially Paid Invoices' }}</h2><p>Showing {{ selectedStatus === 'ALL' ? 'all ' : '' }}{{ filteredInvoices.length }} {{ filteredInvoices.length === 1 ? 'invoice' : 'invoices' }}.</p></div>
       <label class="invoice-sort"><span class="sr-only">Sort invoices</span><select aria-label="Sort invoices" [value]="sortOrder" (change)="onSortChange($event)"><option value="NEWEST">Newest First</option><option value="OLDEST">Oldest First</option></select><i class="pi pi-chevron-down" aria-hidden="true"></i></label>
     </div>
-    <div class="empty-state" *ngIf="filteredInvoices.length === 0"><i class="pi pi-file"></i><h2>{{ invoices.length ? 'No invoices for this doctor' : 'No invoices yet' }}</h2><p *ngIf="!invoices.length">Complete a treatment record to issue its invoice.</p></div>
+    <div class="empty-state" *ngIf="filteredInvoices.length === 0"><i class="pi pi-file"></i><h2>{{ (searchQuery || selectedDoctorId || selectedStatus !== 'ALL') ? 'No matching invoices' : 'No invoices yet' }}</h2><p *ngIf="!searchQuery && !selectedDoctorId && selectedStatus === 'ALL'">Complete a treatment record to issue its invoice.</p></div>
     <div class="table-wrap" *ngIf="filteredInvoices.length">
       <table>
         <thead><tr><th>Invoice #</th><th>Patient</th><th>Date</th><th>Amount</th><th>Balance</th><th>Status</th><th>Insurance</th><th class="actions-heading">Actions</th></tr></thead>
@@ -49,12 +49,12 @@
               <td><span class="claim-status" [ngClass]="'claim-' + insuranceClaimClass(invoice)">{{ insuranceClaimStatus(invoice) }}</span></td>
               <td class="invoice-actions-cell">
                 <button type="button" class="invoice-more-button" aria-haspopup="dialog"
-                  [attr.aria-expanded]="invoiceActions.overlayVisible"
+                  [attr.aria-expanded]="invoiceActions.overlayVisible()"
                   [attr.aria-label]="'Actions for invoice ' + invoice.invoiceNumber"
                   (click)="invoiceActions.toggle($event)">
                   <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
                 </button>
-                <p-overlayPanel #invoiceActions appendTo="body" ariaLabel="Invoice actions">
+                <p-popover #invoiceActions appendTo="body" ariaLabel="Invoice actions">
                   <div class="invoice-action-menu">
                     <button type="button" (click)="invoiceActions.hide(); viewPdf(invoice)">
                       <i class="pi pi-file-pdf" aria-hidden="true"></i> View invoice
@@ -64,20 +64,20 @@
                       <i aria-hidden="true">₹</i> Record payment
                     </button>
                   </div>
-                </p-overlayPanel>
+                </p-popover>
               </td>
             </tr>
             <tr *ngIf="selectedInvoiceId === invoice._id" class="payment-row">
               <td colspan="8">
-                <form class="payment-form" (ngSubmit)="savePayment()">
+                <form class="payment-form" (ngSubmit)="savePayment(invoice)">
                   <label>Amount
-                    <input type="text" [value]="paymentDraft.amount | currency:'INR':'symbol':'1.2-2':'en-IN'" disabled />
+                    <input type="number" name="amount" min="0.01" [max]="balance(invoice)" step="0.01" [(ngModel)]="paymentDraft.amount" [disabled]="savingPayment" required />
                   </label>
                   <label>Discount
                     <input type="text" [value]="invoiceDiscount(invoice) > 0 ? (invoiceDiscount(invoice) | currency:'INR':'symbol':'1.2-2':'en-IN') : ''" disabled />
                   </label>
                   <label>Method<select name="method" [(ngModel)]="paymentDraft.method" [disabled]="savingPayment"><option *ngFor="let method of paymentMethods" [value]="method.code">{{ method.label }}</option></select></label>
-                  <label>Reference (optional)<input type="text" disabled /></label>
+                  <label>Reference (optional)<input type="text" name="reference" maxlength="100" [(ngModel)]="paymentDraft.reference" [disabled]="savingPayment" placeholder="UPI / transaction / cheque ref" /></label>
                   <div class="payment-actions"><button type="button" class="cancel-button" (click)="cancelPayment()" [disabled]="savingPayment">Cancel</button><button type="submit" class="record-button primary" [disabled]="savingPayment"><i *ngIf="savingPayment" class="pi pi-spin pi-spinner" aria-hidden="true"></i> {{ savingPayment ? "Saving…" : "Save payment" }}</button></div>
                 </form>
               </td>

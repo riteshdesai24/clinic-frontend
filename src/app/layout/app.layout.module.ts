@@ -1,29 +1,22 @@
+import { AuthGuard } from '../guards/auth.guard';
 import { NgModule } from '@angular/core';
-import { BrowserModule } from '@angular/platform-browser';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClientModule } from '@angular/common/http';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { InputTextModule } from 'primeng/inputtext';
-import { SidebarModule } from 'primeng/sidebar';
+import { DrawerModule } from 'primeng/drawer';
 import { BadgeModule } from 'primeng/badge';
 import { RadioButtonModule } from 'primeng/radiobutton';
-import { InputSwitchModule } from 'primeng/inputswitch';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { RippleModule } from 'primeng/ripple';
 import { AppMenuComponent } from './app.menu.component';
 import { AppMenuitemComponent } from './app.menuitem.component';
 import { RouterModule } from '@angular/router';
 import { AppTopBarComponent } from './app.topbar.component';
 import { AppFooterComponent } from './app.footer.component';
-import { AppConfigModule } from './config/config.module';
 import { AppSidebarComponent } from "./app.sidebar.component";
 import { AppLayoutComponent } from "./app.layout.component";
 import { MenuModule } from 'primeng/menu';
-import { MenubarModule } from 'primeng/menubar';
-import { StepsModule } from 'primeng/steps';
-import { TabMenuModule } from 'primeng/tabmenu';
-import { TieredMenuModule } from 'primeng/tieredmenu';
-import { MenusModule } from '../demo/components/uikit/menus/menus.module';
-import { OverlayPanelModule } from 'primeng/overlaypanel';
+import { PopoverModule } from 'primeng/popover';
 
 @NgModule({
     declarations: [
@@ -35,25 +28,29 @@ import { OverlayPanelModule } from 'primeng/overlaypanel';
         AppLayoutComponent,
     ],
     imports: [
-        BrowserModule,
+        CommonModule,
         FormsModule,
-        HttpClientModule,
-        BrowserAnimationsModule,
         InputTextModule,
-        SidebarModule,
+        DrawerModule,
         BadgeModule,
         RadioButtonModule,
-        InputSwitchModule,
+        ToggleSwitchModule,
         RippleModule,
-        RouterModule,
-        AppConfigModule,
-        MenusModule,
-        MenubarModule,
-        TabMenuModule,
-        StepsModule,
-        TieredMenuModule,
+        RouterModule.forChild([
+            {
+                path: '',
+                component: AppLayoutComponent,
+                canActivate: [AuthGuard],
+                canActivateChild: [AuthGuard],
+                children: [
+                    { path: '', loadChildren: () => import('../demo/components/dashboard/dashboard.module').then(m => m.DashboardModule) },
+                    { path: 'patient-list', loadChildren: () => import('../demo/components/pages/patient-list/patient-list.module').then(m => m.PatientListModule) },
+                    { path: 'pages', loadChildren: () => import('../demo/components/pages/pages.module').then(m => m.PagesModule) }
+                ]
+            },
+        ]),
         MenuModule,
-        OverlayPanelModule
+        PopoverModule
     ],
     exports: [AppLayoutComponent]
 })

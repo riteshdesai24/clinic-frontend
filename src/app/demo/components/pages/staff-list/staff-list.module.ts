@@ -8,9 +8,8 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 
 @NgModule({
     imports: [
@@ -22,10 +21,9 @@ import { ConfirmationService, MessageService } from 'primeng/api';
         InputTextModule,
         TagModule,
         ConfirmDialogModule,
-        ToastModule,
         TooltipModule
     ],
     declarations: [StaffListComponent],
-    providers: [ConfirmationService, MessageService]
+    providers: [ConfirmationService]
 })
 export class StaffListModule { }

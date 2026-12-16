@@ -1,14 +1,17 @@
-import { Component, OnInit } from '@angular/core';
+import { validateFields } from 'src/app/shared/validation';
+import { clearSession } from '../core/session';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import * as XLSX from 'xlsx';
 import { catchError, concatMap, map, toArray } from 'rxjs/operators';
 import { firstValueFrom, from, of } from 'rxjs';
 import { AdminResource, SuperAdminApiService } from './superadmin-api.service';
 
 interface ResourceField { key: string; label: string; type?: string; required?: boolean; }
 interface ResourceConfig { title: string; singular: string; description: string; columns: string[]; fields: ResourceField[]; }
-@Component({ selector: 'app-superadmin-dashboard', templateUrl: './superadmin-dashboard.component.html', styleUrls: ['./superadmin.scss'] })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false, selector: 'app-superadmin-dashboard', templateUrl: './superadmin-dashboard.component.html', styleUrls: ['./superadmin.scss'] })
 export class SuperAdminDashboardComponent implements OnInit {
   readonly resources: Record<AdminResource, ResourceConfig> = {
     clinics: { title: 'Clinic management', singular: 'Clinic', description: 'Review clinic accounts and update their contact information.', columns: ['clinicName', 'email', 'phone', 'plan', 'isActive'], fields: [{ key: 'clinicName', label: 'Clinic name', required: true }, { key: 'email', label: 'Email', type: 'email', required: true }, { key: 'password', label: 'Initial password (required when creating)', type: 'password' }, { key: 'phone', label: 'Phone' }, { key: 'plan', label: 'Membership plan', type: 'select', required: true }] },
@@ -37,6 +40,7 @@ export class SuperAdminDashboardComponent implements OnInit {
   referenceOptionsLoading = false;
   error = '';
   notice = '';
+  pendingDeleteRow: any = null;
   constructor(private api: SuperAdminApiService, private fb: FormBuilder, private router: Router, private route: ActivatedRoute) { this.form = this.fb.group({}); }
   ngOnInit(): void {
     this.route.data.subscribe(data => {
@@ -66,7 +70,7 @@ export class SuperAdminDashboardComponent implements OnInit {
     if (this.selected === 'clinics') this.loadMembershipOptions();
     this.api.list(this.selected).subscribe({
       next: (response) => { const data = response?.data ?? response?.items ?? response; this.rows = Array.isArray(data) ? data : (data ? [data] : []); },
-      error: (err) => { this.rows = []; this.error = err?.error?.message || `Could not load ${this.title.toLowerCase()}.`; },
+      error: (err) => { this.loading = false; this.rows = []; this.error = err?.error?.message || `Could not load ${this.title.toLowerCase()}.`; },
       complete: () => this.loading = false
     });
   }
@@ -90,12 +94,25 @@ export class SuperAdminDashboardComponent implements OnInit {
       if (this.selected === 'states' && field.key === 'country') value = this.findMasterOption(this.countryOptions, value) || value;
       if (this.selected === 'cities' && field.key === 'state') value = this.findMasterOption(this.stateOptions, value) || value;
       const validators = field.required && (field.key !== 'password' || !this.editingId) ? [Validators.required] : [];
+      if (field.key === 'password') {
+        if (!this.editingId) validators.push(Validators.required);
+        validators.push(Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$/));
+      }
       controls[field.key] = [value, validators];
     });
-    return this.fb.group(controls);
+    const form = this.fb.group(controls);
+    validateFields(form);
+    return form;
   }
   save(): void {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.loading) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error = this.form.get('password')?.invalid
+        ? 'Use at least eight characters with uppercase, lowercase, a number and a symbol.'
+        : 'Complete the required fields and correct invalid entries.';
+      return;
+    }
     const payload = { ...this.form.value };
     if (this.selected === 'states') payload.country = this.referenceId(payload.country);
     if (this.selected === 'cities') payload.state = this.referenceId(payload.state);
@@ -121,7 +138,10 @@ export class SuperAdminDashboardComponent implements OnInit {
     this.importing = true;
     this.importProgress = 'Reading workbook…';
     try {
-      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      if (!/\.(xlsx?|csv)$/i.test(file.name)) throw new Error('Select an Excel or CSV file.');
+      if (file.size > 2 * 1024 * 1024) throw new Error('Select a file up to 2 MB.');
+      const XLSX = await import('xlsx');
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', sheets: 0 });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
       const rawRows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: '' });
       const rows = rawRows.map(row => this.normalizeImportRow(row)).filter(row => Object.values(row).some(value => value !== '' && value !== undefined));
@@ -198,9 +218,36 @@ export class SuperAdminDashboardComponent implements OnInit {
   remove(row: any): void {
     const id = String(row?._id || row?.id || '');
     if (!id) { this.error = 'This record has no id and cannot be deleted.'; return; }
-    if (!window.confirm(`Delete this ${this.config.singular.toLowerCase()}?`)) return;
+    this.pendingDeleteRow = row;
+  }
+
+  cancelDelete(): void {
+    if (!this.loading) this.pendingDeleteRow = null;
+  }
+
+  confirmDelete(): void {
+    const row = this.pendingDeleteRow;
+    const id = String(row?._id || row?.id || '');
+    if (!id || this.loading) return;
     this.loading = true;
-    this.api.delete(this.selected, id).subscribe({ next: () => { this.notice = `${this.config.singular} deleted.`; this.load(); }, error: (err) => { this.error = err?.error?.message || `Could not delete ${this.config.singular.toLowerCase()}.`; this.loading = false; } });
+    this.api.delete(this.selected, id).subscribe({
+      next: () => {
+        this.pendingDeleteRow = null;
+        this.notice = `${this.config.singular} deleted.`;
+        this.load();
+      },
+      error: (err) => {
+        this.pendingDeleteRow = null;
+        this.error = err?.error?.message || `Could not delete ${this.config.singular.toLowerCase()}.`;
+        this.loading = false;
+      }
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.pendingDeleteRow) this.cancelDelete();
+    else if (this.showForm && !this.loading) this.closeForm();
   }
   closeForm(): void { this.showForm = false; this.editingId = ''; }
   value(row: any, column: string): string { const value = row?.[column]; return Array.isArray(value) ? value.join(', ') : (value && typeof value === 'object' ? String(value.name ?? value.label ?? value._id ?? value.id ?? '—') : String(value ?? '—')); }
@@ -241,5 +288,5 @@ export class SuperAdminDashboardComponent implements OnInit {
     const match = this.findMasterOption(options, value);
     return String(match?._id ?? match?.id ?? value ?? '');
   }
-  logout(): void { localStorage.removeItem('token'); sessionStorage.removeItem('token'); localStorage.removeItem('user'); sessionStorage.removeItem('user'); this.router.navigate(['/superadmin/login']); }
+  logout(): void { clearSession(); this.router.navigate(['/superadmin/login']); }
 }

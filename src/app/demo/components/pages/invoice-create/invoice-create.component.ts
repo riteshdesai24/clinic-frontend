@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { validAmount } from 'src/app/shared/validation';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
@@ -9,6 +10,8 @@ interface InvoiceLine {
 }
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-invoice-create',
   templateUrl: './invoice-create.component.html',
   styleUrls: ['./invoice-create.component.scss']
@@ -16,6 +19,8 @@ interface InvoiceLine {
 export class InvoiceCreateComponent implements OnInit {
   readonly Number = Number;
   filteredPatients: any[] = [];
+  private searchVersion = 0;
+  private patientVersion = 0;
   filteredAppointments: any[] = [];
   appointmentsForPatient: any[] = [];
   treatments: any[] = [];
@@ -23,7 +28,12 @@ export class InvoiceCreateComponent implements OnInit {
   selectedPatient: any = null;
   selectedAppointment: any = null;
   invoiceType = 'ST';
-  invoiceDate = new Date().toISOString().slice(0, 10);
+  invoiceDate = this.localDate();
+
+  private localDate(): string {
+    const date = new Date();
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
   lines: InvoiceLine[] = [{ treatment: null, price: 0 }];
   saving = false;
 
@@ -43,7 +53,7 @@ export class InvoiceCreateComponent implements OnInit {
     });
   }
 
-  get subtotal(): number { return this.lines.reduce((sum, line) => sum + Math.max(0, Number(line.price) || 0), 0); }
+  get subtotal(): number { return this.lines.reduce((sum, line) => sum + (validAmount(line.price) ? Math.round(Number(line.price) * 100) : 0), 0) / 100; }
 
   patientName(patient: any): string {
     return patient?.name || patient?.label || [patient?.firstName, patient?.middleName, patient?.lastName].filter(Boolean).join(' ') || 'Patient';
@@ -51,21 +61,24 @@ export class InvoiceCreateComponent implements OnInit {
 
   searchPatients(event: any): void {
     const query = String(event.query || '').trim();
+    const version = ++this.searchVersion;
     const request = query ? this.api.getPatientAutocomplete(query) : this.api.getPatientList();
     request.subscribe({
       next: (response: any) => {
+        if (version !== this.searchVersion) return;
         const data = response?.data;
         const records = Array.isArray(data) ? data : data?.patients || data?.results || response?.patients || response?.results || [];
         this.filteredPatients = records.filter((patient: any) => this.patientId(patient))
           .map((patient: any) => ({ ...patient, label: this.patientName(patient) }));
       },
-      error: () => { this.filteredPatients = []; }
+      error: () => { if (version === this.searchVersion) this.filteredPatients = []; }
     });
   }
 
   patientId(patient: any): string { return String(patient?._id || patient?.id || patient?.patientId || ''); }
 
   onPatientSelected(patient: any): void {
+    const version = ++this.patientVersion;
     this.selectedPatient = patient;
     this.selectedAppointment = null;
     this.filteredAppointments = [];
@@ -74,6 +87,7 @@ export class InvoiceCreateComponent implements OnInit {
     if (!patientId) return;
     this.api.getAppointmentList({ patientId, limit: 100 }).subscribe({
       next: (response: any) => {
+        if (version !== this.patientVersion) return;
         const data = response?.data;
         const records = Array.isArray(data) ? data : data?.appointments || response?.appointments || [];
         const patientAppointments = records.filter((appointment: any) => {
@@ -84,6 +98,7 @@ export class InvoiceCreateComponent implements OnInit {
         const patientAppointmentIds = new Set<string>(patientAppointments.map((appointment: any) => this.appointmentIdentity(appointment)));
         this.api.getInvoices({ patientId, page: 1, limit: 500 }).subscribe({
           next: (invoiceResponse: any) => {
+            if (version !== this.patientVersion) return;
             const invoiceData = invoiceResponse?.data;
             const invoices = Array.isArray(invoiceData) ? invoiceData : invoiceData?.invoices || invoiceResponse?.invoices || [];
             const pendingAppointmentIds = new Set<string>(invoices.filter((invoice: any) => {
@@ -92,10 +107,12 @@ export class InvoiceCreateComponent implements OnInit {
             }).map((invoice: any) => this.appointmentIdentity(invoice.appointmentId || invoice.appointment)));
             this.setEligibleAppointments(patientAppointments, patientAppointmentIds, pendingAppointmentIds);
           },
-          error: () => this.setEligibleAppointments(patientAppointments, patientAppointmentIds, new Set<string>())
+          error: () => {
+            if (version === this.patientVersion) this.setEligibleAppointments(patientAppointments, patientAppointmentIds, new Set<string>());
+          }
         });
       },
-      error: () => { this.filteredAppointments = []; }
+      error: () => { if (version === this.patientVersion) this.filteredAppointments = []; }
     });
   }
 
@@ -172,8 +189,18 @@ export class InvoiceCreateComponent implements OnInit {
       this.messages.add({ severity: 'warn', summary: 'Select a patient', detail: 'Search for and select a patient from the patient records.' });
       return;
     }
-    if (!this.lines.some(line => line.treatment && Number(line.price) > 0)) {
-      this.messages.add({ severity: 'warn', summary: 'Add a treatment', detail: 'Select at least one treatment and enter a price greater than zero.' });
+    if (this.selectedAppointment && (!this.appointmentIdentity(this.selectedAppointment) ||
+        !this.appointmentsForPatient.some(item => this.appointmentIdentity(item) === this.appointmentIdentity(this.selectedAppointment)))) {
+      this.messages.add({ severity: 'warn', summary: 'Check appointment', detail: 'Select an appointment for this patient or clear the selection.' });
+      return;
+    }
+    if (!this.invoiceDate || !Number.isFinite(Date.parse(this.invoiceDate))) {
+      this.messages.add({ severity: 'warn', summary: 'Invoice date required', detail: 'Enter a valid invoice date.' });
+      return;
+    }
+    if (!this.lines.length || this.lines.some(line => !(line.treatment?._id || line.treatment?.id) ||
+        !validAmount(line.price) || Number(line.price) <= 0)) {
+      this.messages.add({ severity: 'warn', summary: 'Check invoice items', detail: 'Select a treatment and enter a positive price with up to two decimal places on every row.' });
       return;
     }
     const items = this.lines.filter(line => line.treatment).map(line => ({

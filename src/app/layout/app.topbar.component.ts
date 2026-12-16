@@ -1,9 +1,12 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { clearSession } from '../core/session';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 import { LayoutService } from "./service/app.layout.service";
 import { Router } from '@angular/router';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     selector: 'app-topbar',
     templateUrl: './app.topbar.component.html',
     styles: [`
@@ -61,17 +64,24 @@ export class AppTopBarComponent implements OnInit {
 
     @HostListener('window:clinic-profile-updated')
     loadClinicBranding() {
-        this.userData = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
-        this.clinicData = JSON.parse(localStorage.getItem('clinic') || sessionStorage.getItem('clinic') || '{}');
+        this.userData = this.readStoredObject('user');
+        this.clinicData = this.readStoredObject('clinic');
         this.clinicName = this.clinicData.clinicName || this.userData.clinicName || 'My Clinic';
         this.clinicLogo = this.clinicData.clinicLogo || this.clinicData.logoUrl || this.clinicData.logo
             || this.userData.clinicLogo || this.userData.logoUrl || this.userData.logo || '';
     }
 
+    private readStoredObject(key: string): any {
+        try {
+            return JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || '{}') || {};
+        } catch {
+            return {};
+        }
+    }
+
     logout() {
         // Clear storage (important)
-        localStorage.clear();
-        sessionStorage.clear();
+        clearSession();
 
         // Navigate to login page
         this.router.navigate(['/auth/login']);

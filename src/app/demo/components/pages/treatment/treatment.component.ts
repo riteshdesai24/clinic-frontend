@@ -1,9 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { validateFields } from 'src/app/shared/validation';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, TreatmentCategory } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-treatment',
   templateUrl: './treatment.component.html',
   styleUrls: ['./treatment.component.scss']
@@ -26,7 +29,11 @@ export class TreatmentComponent implements OnInit {
   constructor(private fb: FormBuilder, private route: ActivatedRoute, private router: Router, private api: AuthService) {}
 
   ngOnInit(): void {
-    this.clinicData = JSON.parse(localStorage.getItem('clinic') || sessionStorage.getItem('clinic') || '{}');
+    try {
+      this.clinicData = JSON.parse(localStorage.getItem('clinic') || sessionStorage.getItem('clinic') || '{}') || {};
+    } catch {
+      this.clinicData = {};
+    }
     this.treatmentId = this.route.snapshot.queryParamMap.get('id');
     this.isEdit = !!this.treatmentId;
     this.form = this.fb.group({
@@ -46,8 +53,12 @@ export class TreatmentComponent implements OnInit {
       price: [null, [Validators.min(0)]],
       status: ['AC', Validators.required]
     });
+    validateFields(this.form);
     this.api.getTreatmentCategories().subscribe({
-      next: response => this.categories = response.data,
+      next: response => {
+        this.categories = Array.isArray(response?.data) ? response.data : [];
+        if (!Array.isArray(response?.data)) this.categoryError = 'Could not load treatment categories.';
+      },
       error: () => this.categoryError = 'Could not load treatment categories.',
     });
     if (this.treatmentId) this.loadTreatment();
@@ -66,6 +77,7 @@ export class TreatmentComponent implements OnInit {
   }
 
   save(): void {
+    if (this.loading) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

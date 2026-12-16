@@ -22,7 +22,7 @@
             <input id="firstName" pInputText formControlName="firstName"
               placeholder="First name" autocomplete="given-name" class="full-input" />
             <div class="error-text" *ngIf="f['firstName'].touched && f['firstName'].invalid">
-              <span *ngIf="f['firstName'].errors?.required">First name is required.</span>
+              <span *ngIf="f['firstName'].errors?.['required']">First name is required.</span>
             </div>
           </div>
 
@@ -31,7 +31,7 @@
             <input id="lastName" pInputText formControlName="lastName"
               placeholder="Last name" autocomplete="family-name" class="full-input" />
             <div class="error-text" *ngIf="f['lastName'].touched && f['lastName'].invalid">
-              <span *ngIf="f['lastName'].errors?.required">Last name is required.</span>
+              <span *ngIf="f['lastName'].errors?.['required']">Last name is required.</span>
             </div>
           </div>
 
@@ -40,8 +40,8 @@
             <input id="clinicName" pInputText formControlName="clinicName"
               placeholder="Clinic name" class="full-input" />
             <div class="error-text" *ngIf="f['clinicName'].touched && f['clinicName'].invalid">
-              <span *ngIf="f['clinicName'].errors?.required">Clinic name is required.</span>
-              <span *ngIf="f['clinicName'].errors?.minlength">Min {{ f['clinicName'].errors?.minlength.requiredLength }} characters.</span>
+              <span *ngIf="f['clinicName'].errors?.['required']">Clinic name is required.</span>
+              <span *ngIf="f['clinicName'].errors?.['minlength']">Min {{ f['clinicName'].errors?.['minlength'].requiredLength }} characters.</span>
             </div>
           </div>
 
@@ -50,8 +50,7 @@
             <input id="email" type="email" pInputText formControlName="email"
               placeholder="Email address" autocomplete="email" class="full-input" />
             <div class="error-text" *ngIf="f['email'].touched && f['email'].invalid">
-              <span *ngIf="f['email'].errors?.required">Email is required.</span>
-              <span *ngIf="f['email'].errors?.email">Enter a valid email address.</span>
+              <span *ngIf="f['email'].errors?.['required']">Email is required.</span>
             </div>
           </div>
 
@@ -60,25 +59,25 @@
             <input id="phone" type="tel" pInputText formControlName="phone"
               placeholder="Phone number" autocomplete="tel" class="full-input" />
             <div class="error-text" *ngIf="f['phone'].touched && f['phone'].invalid">
-              <span *ngIf="f['phone'].errors?.required">Phone number is required.</span>
+              <span *ngIf="f['phone'].errors?.['required']">Phone number is required.</span>
             </div>
           </div>
 
           <div class="field">
             <label for="password">Password</label>
-            <p-password id="password" formControlName="password"
+            <p-password autocomplete="new-password" inputId="password" formControlName="password"
               placeholder="Password" [toggleMask]="true" [feedback]="false"
               styleClass="w-full" inputStyleClass="w-full full-input">
             </p-password>
             <div class="error-text" *ngIf="f['password'].touched && f['password'].invalid">
-              <span *ngIf="f['password'].errors?.required">Password is required.</span>
-              <span *ngIf="f['password'].errors?.pattern">Use 8+ characters with uppercase, lowercase, number and a special character.</span>
+              <span *ngIf="f['password'].errors?.['required']">Password is required.</span>
+              <span *ngIf="f['password'].errors?.['pattern']">Use 8+ characters with uppercase, lowercase, number and a special character.</span>
             </div>
           </div>
 
           <div class="field">
             <label for="confirmPassword">Confirm Password</label>
-            <p-password id="confirmPassword" formControlName="confirmPassword"
+            <p-password autocomplete="new-password" inputId="confirmPassword" formControlName="confirmPassword"
               placeholder="Confirm password" [toggleMask]="true" [feedback]="false"
               styleClass="w-full" inputStyleClass="w-full full-input">
             </p-password>
@@ -122,13 +121,9 @@
           <li><i class="pi pi-check-circle"></i> Manage patients, appointments & staff</li>
           <li><i class="pi pi-check-circle"></i> Track attendance & work hours</li>
           <li><i class="pi pi-check-circle"></i> Billing, payments & treatment records</li>
-          <li><i class="pi pi-check-circle"></i> Secure & HIPAA-ready infrastructure</li>
+          <li><i class="pi pi-check-circle"></i> Manage clinic profiles and staff access</li>
         </ul>
-        <div class="stats-row">
-          <div class="stat"><div class="stat-num">500+</div><div class="stat-lbl">Clinics</div></div>
-          <div class="stat"><div class="stat-num">50k+</div><div class="stat-lbl">Patients</div></div>
-          <div class="stat"><div class="stat-num">99.9%</div><div class="stat-lbl">Uptime</div></div>
-        </div>
+
       </div>
     </div>
 

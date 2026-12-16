@@ -1,9 +1,12 @@
 import { Subscription } from 'rxjs';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { AuthService, TreatmentCategory } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-treatment-list',
   templateUrl: './treatment-list.component.html',
   styleUrls: ['./treatment-list.component.scss']
@@ -24,7 +27,7 @@ export class TreatmentListComponent implements OnInit, OnDestroy {
   readonly pageSize = 10;
   changePage(page: number): void { this.loadTreatments(page); }
 
-  constructor(private api: AuthService, private router: Router) {}
+  constructor(private api: AuthService, private router: Router, private confirm: ConfirmationService, private messages: MessageService) {}
 
   private listRequest?: Subscription;
 
@@ -50,11 +53,11 @@ export class TreatmentListComponent implements OnInit, OnDestroy {
     };
     this.listRequest = this.api.getTreatmentList(params).subscribe({
       next: res => {
-        const lastPage = Math.max(1, res.totalPages);
+        const lastPage = Math.max(1, res.totalPages ?? 1);
         if (page > lastPage) { this.loadTreatments(lastPage); return; }
         const data = res.data?.treatments ?? res.data ?? [];
         this.treatments = data;
-        this.totalRecords = res.count;
+        this.totalRecords = res.count ?? data.length;
         this.page = page;
         this.loading = false;
       },
@@ -102,7 +105,24 @@ export class TreatmentListComponent implements OnInit, OnDestroy {
 
   deleteTreatment(treatment: any): void {
     const id = treatment._id || treatment.id;
-    if (!id || !confirm(`Delete ${treatment.name || treatment.treatmentName || 'this treatment'}?`)) return;
-    this.api.deleteTreatment(id).subscribe({ next: () => this.loadTreatments() });
+    if (!id) return;
+    const label = treatment.name || treatment.treatmentName || 'this treatment';
+    this.confirm.confirm({
+      message: `Delete ${label}?`,
+      header: 'Confirm Delete',
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        this.api.deleteTreatment(id).subscribe({
+          next: () => {
+            this.messages.add({ severity: 'success', summary: 'Deleted', detail: `${label} deleted` });
+            this.loadTreatments();
+          },
+          error: () => {
+            this.error = 'Could not delete the treatment.';
+            this.messages.add({ severity: 'error', summary: 'Error', detail: 'Could not delete the treatment.' });
+          }
+        });
+      }
+    });
   }
 }

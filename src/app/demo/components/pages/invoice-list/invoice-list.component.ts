@@ -1,6 +1,8 @@
+import { clinicViewRole } from 'src/app/core/session';
+import { validAmount } from 'src/app/shared/validation';
 import { readAllListPages } from 'src/app/shared/read-all-list-pages';
 import { Subscription } from 'rxjs';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { MessageService } from 'primeng/api';
 import { Router } from '@angular/router';
@@ -9,9 +11,12 @@ import { AuthService } from 'src/app/demo/service/auth.service';
 interface InvoicePaymentDraft {
   amount: number;
   method: string;
+  reference: string;
 }
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-invoice-list',
   templateUrl: './invoice-list.component.html',
   styleUrls: ['./invoice-list.component.scss']
@@ -45,7 +50,7 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
     { label: 'Online', code: 'ON' },
     { label: 'Other', code: 'OT' }
   ];
-  paymentDraft: InvoicePaymentDraft = { amount: 0, method: 'CA' };
+  paymentDraft: InvoicePaymentDraft = { amount: 0, method: 'CA', reference: '' };
   pdfLoadingId = '';
   pdfError = '';
   pdfUrl = '';
@@ -65,7 +70,7 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     try {
       this.currentUser = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
-      const role = String(this.currentUser.role || '').toUpperCase();
+      const role = clinicViewRole(this.currentUser);
       this.isAdmin = role === 'ADMIN';
       this.isDoctor = role === 'DOCTOR' || role === 'DR';
       [this.currentUser.doctorId, this.currentUser.staffId, this.currentUser._id, this.currentUser.id, this.currentUser.userId]
@@ -279,11 +284,11 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
     const params = this.listParams(page, this.invoicePageSize);
     this.listRequest = this.api.getInvoices(params).subscribe({
       next: response => {
-        const lastPage = Math.max(1, response.totalPages);
+        const lastPage = Math.max(1, response.totalPages ?? 1);
         if (page > lastPage) { this.loadInvoices(lastPage); return; }
         const records = Array.isArray(response.data) ? response.data : response.data?.invoices || [];
         this.invoices = this.filteredInvoices = records.map((invoice: any) => this.toListItem(invoice));
-        this.totalRecords = response.count;
+        this.totalRecords = response.count ?? records.length;
         this.invoicePage = page;
         this.loading = false;
       },
@@ -356,7 +361,8 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
     this.selectedInvoiceId = invoice._id;
     this.paymentDraft = {
       amount: this.balance(invoice),
-      method: 'CA'
+      method: 'CA',
+      reference: ''
     };
   }
 
@@ -364,13 +370,24 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
     this.selectedInvoiceId = '';
   }
 
-  savePayment(): void {
+  savePayment(invoice?: any): void {
     const amount = Number(this.paymentDraft.amount);
-    if (this.savingPayment || !this.selectedInvoiceId || !Number.isFinite(amount) || amount <= 0) return;
+    const remaining = invoice ? this.balance(invoice) : amount;
+    if (this.savingPayment || !this.selectedInvoiceId) return;
+    if (!validAmount(amount) || amount <= 0) {
+      this.messages.add({ severity: 'warn', summary: 'Invalid amount', detail: 'Enter a positive payment amount with up to two decimal places.' });
+      return;
+    }
+    if (Math.round(amount * 100) > Math.round(remaining * 100)) {
+      this.messages.add({ severity: 'warn', summary: 'Amount exceeds balance', detail: 'Payment cannot exceed the remaining invoice balance.' });
+      return;
+    }
+    const reference = this.paymentDraft.reference.trim();
     this.savingPayment = true;
     this.api.recordInvoicePayment(this.selectedInvoiceId, {
       amount,
-      method: this.paymentDraft.method
+      method: this.paymentDraft.method,
+      ...(reference ? { reference } : {})
     }).subscribe({
       next: () => {
         this.savingPayment = false;

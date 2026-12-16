@@ -4,14 +4,12 @@ $gutter: 1rem; //for primeflex grid system
 @import "assets/layout/styles/layout/layout.scss";
 
 /* PrimeNG */
-@import "../node_modules/primeng/resources/primeng.min.css";
+// Generate base utilities once. Only the responsive variants used by the clinic are included below.
+$breakpoints: ();
+$colorShades: 400, 500;
 @import "../node_modules/primeflex/primeflex.scss";
 @import "../node_modules/primeicons/primeicons.css";
 
-/* Demos */
-@import "assets/demo/styles/flags/flags.css";
-@import "assets/demo/styles/badges.scss";
-@import "assets/demo/styles/code.scss";
 
 /* Clinic theme: blue primary with cool neutral surfaces. */
 html:root {
@@ -155,8 +153,8 @@ body .pf-card .field-grid.g2 {
 body .pf-card .pf-field,
 body .pf-card .pf-field > *,
 body .pf-card .pf-field .p-inputtext,
-body .pf-card .pf-field .p-dropdown,
-body .pf-card .pf-field .p-calendar,
+body .pf-card .pf-field .p-select,
+body .pf-card .pf-field .p-datepicker,
 body .pf-card .pf-field .p-autocomplete {
     min-width: 0;
     max-width: 100%;
@@ -644,7 +642,7 @@ body :is(.profile-card, .record-card, .attendance-card) h2 {
     color: #171717 !important;
 }
 
-body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .p-inputtext, .p-dropdown, .p-calendar .p-inputtext, .p-multiselect) {
+body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .p-inputtext, .p-select, .p-datepicker .p-inputtext, .p-multiselect) {
     border-color: #e5e7eb !important;
     border-radius: 6px !important;
     background-color: #fff !important;
@@ -652,11 +650,11 @@ body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, .p-
     box-shadow: none;
 }
 
-body :is(input:not([type="checkbox"]):not([type="radio"]), select, .p-inputtext, .p-dropdown, .p-calendar .p-inputtext, .p-multiselect) {
+body :is(input:not([type="checkbox"]):not([type="radio"]), select, .p-inputtext, .p-select, .p-datepicker .p-inputtext, .p-multiselect) {
     min-height: 38px;
 }
 
-body :is(input, select, textarea, .p-inputtext, .p-dropdown, .p-calendar .p-inputtext):focus {
+body :is(input, select, textarea, .p-inputtext, .p-select, .p-datepicker .p-inputtext):focus {
     border-color: #737373 !important;
     box-shadow: 0 0 0 2px rgb(23 23 23 / 8%) !important;
     outline: 0;
@@ -763,7 +761,7 @@ body .pl-card .spec-badge {
 body .pl-card .pl-search input,
 body .il-card .il-search input,
 body .pf-card .pf-field .p-inputtext,
-body .pf-card .pf-field .p-dropdown,
+body .pf-card .pf-field .p-select,
 body .pf-card .pf-field textarea {
     background: #fff !important;
 }
@@ -815,4 +813,63 @@ body :is(button, .p-button, .logo-upload-button, .photo-upload-button, .sa-impor
     padding-inline-start: 2rem;
     text-align: end;
   }
+}
+
+// PrimeFlex responsive classes used by clinic templates.
+@media (min-width: 576px) {
+    .sm\:px-8 { padding-inline: 5rem !important; }
+    .sm\:w-auto { width: auto !important; }
+}
+@media (min-width: 768px) {
+    .md\:col-6 { flex: 0 0 auto; padding: 1rem; width: 50%; }
+    .md\:mt-0 { margin-top: 0 !important; }
+    .md\:flex-row { flex-direction: row !important; }
+    .md\:justify-content-between { justify-content: space-between !important; }
+    .md\:align-items-center { align-items: center !important; }
+}
+@media (min-width: 992px) {
+    .lg\:text-xl { font-size: 1.25rem !important; }
+    .lg\:text-5xl { font-size: 3rem !important; }
+}
+
+body {
+    --p-primary-color: #096893;
+    --p-tabs-tab-active-color: #075985;
+    --p-tabs-active-bar-background: #096893;
+    --p-tabs-tab-active-border-color: #096893;
+}
+.p-input-icon-left {
+    position: relative;
+    display: block;
+    min-width: 0;
+    > .pi:first-child { position: absolute; inset: 50% auto auto .8rem; transform: translateY(-50%); margin: 0; pointer-events: none; z-index: 1; }
+    > .pi:first-child + input { padding-left: 2.45rem !important; }
+}
+body .layout-topbar button.p-link { border: 0; background: transparent; min-width: 44px; min-height: 44px; }
+body :is(button, a, input, textarea, select, [role=combobox]):focus-visible {
+    outline: 2px solid #096893 !important;
+    outline-offset: 2px;
+}
+body .clinic-field-error, body .p-error { color: #ac2633; line-height: 1.45; font-size: .86rem; }
+.clinic-field-error:not([hidden]) { display: block; margin-top: .3rem; }
+body :is(input, textarea, .p-select, .p-datepicker, .p-autocomplete).ng-touched.ng-invalid {
+    border-color: #b42335 !important;
+}
+body :is(.p-select, .p-datepicker, .p-autocomplete, .p-password, .p-multiselect, .pf-field, .field) {
+    min-width: 0; max-width: 100%;
+}
+body .p-datatable-table-container { overflow-x: auto; }
+@media (max-width: 640px) {
+    body :is(input, textarea, select, .p-select-label, .p-autocomplete-input) { font-size: 16px !important; }
+    body :is(.p-button, .action-btn, .p-tab) { min-height: 42px; }
+    .p-dialog { max-width: calc(100vw - 1.5rem); max-height: 90dvh; }
+    .p-toast { max-width: calc(100vw - 2rem); }
+    .pf-btn-row { flex-wrap: wrap; }
+    .pf-btn-row > button { flex: 1 1 auto; }
+    body .pl-primary { white-space: nowrap; }
+}
+body .pl-page-heading .pl-primary { flex: 0 0 auto; padding-inline: .9rem !important; }
+@media (max-width: 400px) {
+    .pl-page-heading { flex-wrap: wrap; gap: .75rem; }
+    .pl-page-heading > div { flex: 1 1 10rem; }
 }

@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { validateFields } from 'src/app/shared/validation';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,6 +8,8 @@ import { HttpEventType } from '@angular/common/http';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-patient',
   templateUrl: './patient.component.html',
   styleUrls: ['./patient.component.scss']
@@ -22,6 +25,8 @@ export class PatientComponent implements OnInit, OnDestroy {
 
 
   isEdit = false;
+  creationUnconfirmed = false;
+  createdHere = false;
   isView = false;
 
   patientId: string | null = null;
@@ -44,6 +49,7 @@ export class PatientComponent implements OnInit, OnDestroy {
   previewingDocument: any = null;
   previewBlob: Blob | null = null;
   private previewObjectUrl: string | null = null;
+  private afterSaveTimer?: ReturnType<typeof setTimeout>;
 
   // ---------- Personal Info ----------
   titles = [
@@ -131,11 +137,12 @@ export class PatientComponent implements OnInit, OnDestroy {
   activeTab: number = 0;
 
   private readonly requiredControlsByTab = [
-    ['firstName', 'lastName', 'gender'],
-    ['phone'],
+    ['firstName', 'lastName', 'gender', 'dob'],
+    ['phone', 'email', 'alternatePhone', 'whatsappNumber', 'otherMobile', 'workEmail', 'landlineNumber',
+        'emergencyContactNumber', 'emergencyContactEmail', 'spouseContactNumber'],
     [],
-    [],
-    [],
+    ['height', 'weight'],
+    ['insurancePhone'],
     []
   ];
 
@@ -160,7 +167,10 @@ export class PatientComponent implements OnInit, OnDestroy {
     private sanitizer: DomSanitizer
   ) {}
 
-  ngOnDestroy(): void { this.revokePreviewUrl(); }
+  ngOnDestroy(): void {
+    this.revokePreviewUrl();
+    if (this.afterSaveTimer) clearTimeout(this.afterSaveTimer);
+  }
 
   // ======================
   // INIT
@@ -192,7 +202,7 @@ export class PatientComponent implements OnInit, OnDestroy {
       phone:              ['', Validators.required],
       email:              [''],
       alternatePhone:     [''],
-      preferredContactMethod: ['PHONE'],
+      preferredContactMethod: ['PH'],
       whatsappNumber:     [''],
       otherMobile:        [''],
       workEmail:          [''],
@@ -241,7 +251,7 @@ export class PatientComponent implements OnInit, OnDestroy {
       insuranceIdNumber:   [''],
       insuranceGroupNumber: [''],
       policyHolderName:    [''],
-      insuranceRelationship: ['SELF'],
+      insuranceRelationship: ['SE'],
       insurancePhone:      [''],
       secondaryInsuranceProvider: [''],
       secondaryInsurancePolicy: [''],
@@ -257,15 +267,17 @@ export class PatientComponent implements OnInit, OnDestroy {
       communicationNewsletter: [false],
 
       // Demographics
-      language:    ['ENGLISH'],
-      religion:    ['UNKNOWN'],
-      occupation:  ['UNKNOWN'],
+      language:    ['EN'],
+      religion:    ['UN'],
+      occupation:  ['UN'],
       ethnicGroup: [''],
       race:        [''],
       bloodGroup:  [''],
       discProfile: ['']
     });
 
+    validateFields(this.patientForm);
+    this.patientForm.get('dob')?.valueChanges.subscribe(date => this.onDobSelect(date));
     this.loadConditionOptions('MEDICAL');
     this.loadConditionOptions('DENTAL');
 
@@ -380,12 +392,6 @@ export class PatientComponent implements OnInit, OnDestroy {
   }
 
   // ======================
-  // TAB CHANGE
-  // ======================
-  onTabChange(event: any): void {
-    this.activeTab = event.index;
-  }
-
   hasTabErrors(tabIndex: number): boolean {
     return this.validationAttempted && this.requiredControlsByTab[tabIndex]
       .some(controlName => this.patientForm.get(controlName)?.invalid);
@@ -394,8 +400,10 @@ export class PatientComponent implements OnInit, OnDestroy {
   // ======================
   // DOB → AGE
   // ======================
-  onDobSelect(date: Date): void {
-    if (!date) {
+  readonly today = new Date();
+
+  onDobSelect(date: Date | null): void {
+    if (!(date instanceof Date) || !Number.isFinite(date.getTime()) || date > new Date()) {
       this.patientForm.patchValue({ age: null });
       return;
     }
@@ -415,6 +423,7 @@ export class PatientComponent implements OnInit, OnDestroy {
   // SUBMIT
   // ======================
   onSubmit(): void {
+    if (this.loading || this.isView || this.creationUnconfirmed) return;
     if (!this.validateRequiredFields()) return;
     this.isEdit ? this.updatePatient() : this.createPatient();
   }
@@ -433,35 +442,20 @@ export class PatientComponent implements OnInit, OnDestroy {
   }
 
   bookAppointment(): void {
-    if (this.patientId) {
-      this.openAppointmentDialog();
+    if (this.loading || this.isView || this.creationUnconfirmed) return;
+    if (!this.patientId) {
+      this.createPatient(true);
       return;
     }
+    this.finishBookingRequest(this.patientId);
+  }
 
-    if (!this.validateRequiredFields()) return;
-
+  private finishBookingRequest(patientId: string): void {
     this.loading = true;
-    const data = this.toPatientPayload();
-
-    this.api.createPatient(data).subscribe({
-      next: (res: any) => {
-        this.patientId = res.data?.patient?._id || res.data?._id || null;
-        this.success = 'Patient created successfully';
-        this.msg.add({ severity: 'success', summary: 'Success', detail: this.success });
-        if (this.patientId && this.selectedDocuments.length) {
-          this.savePatientDocuments(this.patientId, () => {
-            this.loading = false;
-            this.openAppointmentDialog();
-          });
-        } else if (this.selectedDocuments.length) {
-          this.loading = false;
-          this.error = 'Patient saved, but the server did not return a patient ID for document upload.';
-        } else {
-          this.loading = false;
-          this.openAppointmentDialog();
-        }
-      },
-      error: err => this.handleError(err)
+    this.error = null;
+    this.savePatientDocuments(patientId, () => {
+      this.loading = false;
+      this.openAppointmentDialog();
     });
   }
 
@@ -572,8 +566,15 @@ export class PatientComponent implements OnInit, OnDestroy {
     this.api.downloadPatientAttachment(this.patientId, id).subscribe({
       next: blob => {
         this.previewBlob = blob; this.previewKind = this.documentPreviewKind(file, blob.type); this.revokePreviewUrl();
+        // Never let an attachment filename alone authorize an iframe document.
+        if (this.previewKind === 'pdf' && blob.type.split(';')[0] !== 'application/pdf') {
+          this.previewKind = 'other';
+        }
         this.previewObjectUrl = URL.createObjectURL(blob); this.previewImageUrl = this.previewObjectUrl;
-        this.previewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl); this.previewLoading = false;
+        if (this.previewKind === 'pdf') {
+          this.previewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl);
+        }
+        this.previewLoading = false;
       },
       error: () => { this.previewLoading = false; this.previewError = 'Could not open this document. Try downloading it instead.'; }
     });
@@ -627,42 +628,40 @@ export class PatientComponent implements OnInit, OnDestroy {
   // ======================
   // CREATE
   // ======================
-  createPatient(): void {
-    if (!this.validateRequiredFields()) return;
+  createPatient(bookAfterSave = false): void {
+    if (this.loading || this.creationUnconfirmed || this.patientId || !this.validateRequiredFields()) return;
     this.loading = true;
-
-    // Patient records are independent; appointment booking is a separate optional flow.
-    const data = this.toPatientPayload();
-
-    this.api.createPatient(data).subscribe({
-      next: (res: any) => {
-        this.patientId = this.patientId || res?.data?.patient?._id || res?.data?._id || res?.patient?._id || null;
-        if (!this.patientId && this.selectedDocuments.length) {
+    this.error = null;
+    this.api.createPatient(this.toPatientPayload()).subscribe({
+      next: res => {
+        const id = res?.data?.patient?._id || res?.data?._id || res?.patient?._id;
+        if (!id) {
+          this.creationUnconfirmed = true;
           this.loading = false;
-          this.error = 'Patient saved, but the server did not return a patient ID for document upload.';
+          this.error = 'No patient ID was returned. Check the patient list before trying again.';
           return;
         }
-        if (this.patientId) {
-          this.savePatientDocuments(this.patientId, () => {
-            this.success = 'Patient created successfully';
-            this.msg.add({ severity: 'success', summary: 'Success', detail: this.success });
-            this.afterSave();
-          });
+        // A failed attachment upload must never repeat patient creation.
+        this.patientId = id;
+        this.createdHere = true;
+        this.isEdit = true;
+        if (bookAfterSave) {
+          this.finishBookingRequest(id);
           return;
         }
-        this.success = 'Patient created successfully';
-        this.msg.add({ severity: 'success', summary: 'Success', detail: this.success });
-        this.afterSave();
+        this.savePatientDocuments(id, () => {
+          this.success = 'Patient created successfully';
+          this.msg.add({ severity: 'success', summary: 'Success', detail: this.success });
+          this.afterSave();
+        });
       },
       error: err => this.handleError(err)
     });
   }
 
-  // ======================
-  // UPDATE
-  // ======================
   updatePatient(): void {
-    if (!this.validateRequiredFields()) return;
+    if (this.loading || !this.validateRequiredFields()) return;
+    this.error = null;
     if (!this.patientId) return;
     this.loading = true;
 
@@ -799,7 +798,8 @@ export class PatientComponent implements OnInit, OnDestroy {
   // ======================
   afterSave(): void {
     this.loading = false;
-    setTimeout(() => this.router.navigate(['/pages/patient-list']), 1000);
+    if (this.afterSaveTimer) clearTimeout(this.afterSaveTimer);
+    this.afterSaveTimer = setTimeout(() => this.router.navigate(['/pages/patient-list']), 1000);
   }
 
   handleError(err: any): void {

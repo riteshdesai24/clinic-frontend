@@ -1,4 +1,5 @@
-import { Component, HostListener, OnDestroy, Renderer2, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, Renderer2, ViewChild } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { LayoutService } from "./service/app.layout.service";
@@ -7,12 +8,11 @@ import { AppTopBarComponent } from './app.topbar.component';
 import { MembershipAccessService } from 'src/app/core/membership-access.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     selector: 'app-layout',
     templateUrl: './app.layout.component.html',
     styles: [`
-        :host ::ng-deep .layout-wrapper {
-            padding-top: 60px;
-        }
         :host ::ng-deep .layout-topbar {
             position: fixed;
             top: 0;
@@ -22,7 +22,7 @@ import { MembershipAccessService } from 'src/app/core/membership-access.service'
             height: 60px;
         }
         :host ::ng-deep .layout-sidebar {
-            margin-top: 16px;
+            margin-top: 0;
         }
         :host ::ng-deep .layout-main-container {
             margin-top: 0;
@@ -93,7 +93,7 @@ export class AppLayoutComponent implements OnDestroy {
             }
         });
 
-        this.router.events.pipe(filter(event => event instanceof NavigationEnd))
+        this.router.events.pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed())
             .subscribe(() => {
                 this.refreshMembershipState();
                 this.hideMenu();
@@ -104,6 +104,15 @@ export class AppLayoutComponent implements OnDestroy {
     @HostListener('window:clinic-membership-updated')
     refreshMembershipState(): void {
         this.hasActiveMembership = this.membershipAccess.hasActivePlan();
+    }
+
+    @HostListener('document:keydown.escape')
+    closeNavigation(): void {
+        if (this.layoutService.state.staticMenuMobileActive || this.layoutService.state.overlayMenuActive) {
+            this.hideMenu();
+            this.appTopbar.menuButton.nativeElement.focus();
+        }
+        if (this.layoutService.state.profileSidebarVisible) this.hideProfileMenu();
     }
 
     hideMenu() {
@@ -158,13 +167,9 @@ export class AppLayoutComponent implements OnDestroy {
         }
     }
 
-    ngOnDestroy() {
-        if (this.overlayMenuOpenSubscription) {
-            this.overlayMenuOpenSubscription.unsubscribe();
-        }
-
-        if (this.menuOutsideClickListener) {
-            this.menuOutsideClickListener();
-        }
+    ngOnDestroy(): void {
+        this.overlayMenuOpenSubscription.unsubscribe();
+        this.hideMenu();
+        this.hideProfileMenu();
     }
 }

@@ -1,24 +1,24 @@
 <div class="layout-topbar">
-    <a class="layout-topbar-logo">
+    <a class="layout-topbar-logo" routerLink="/" aria-label="Clinic dashboard home">
         <img *ngIf="clinicLogo" class="clinic-nav-logo" [src]="clinicLogo" [alt]="clinicName + ' logo'">
         <span *ngIf="!clinicLogo">{{clinicName}}</span>
     </a>
-    <button #menubutton class="p-link layout-menu-button layout-topbar-button" aria-label="Toggle navigation"
+    <button #menubutton type="button" class="p-link layout-menu-button layout-topbar-button" aria-label="Toggle navigation"
         (click)="layoutService.onMenuToggle()">
         <i class="pi pi-bars"></i>
     </button>
 
-    <button #topbarmenubutton class="p-link layout-topbar-menu-button layout-topbar-button"
+    <button type="button" aria-label="Open account menu" #topbarmenubutton class="p-link layout-topbar-menu-button layout-topbar-button"
         (click)="layoutService.showProfileSidebar()">
         <i class="pi pi-ellipsis-v"></i>
     </button>
 
     <div #topbarmenu class="layout-topbar-menu"
         [ngClass]="{'layout-topbar-menu-mobile-active': layoutService.state.profileSidebarVisible}">
-        <button class="p-link layout-topbar-button" (click)="menu.toggle($event)">
+        <button type="button" aria-label="Profile" class="p-link layout-topbar-button" (click)="menu.toggle($event)">
             <i class="pi pi-user"></i>
             <span>Profile</span>
         </button>
-        <p-menu #menu [popup]="true" [model]="menuItems"></p-menu>
+        <p-menu #menu [popup]="true" [model]="menuItems" appendTo="body"></p-menu>
     </div>
 </div>

@@ -1,6 +1,6 @@
 <header class="pl-page-heading">
   <div><h1 id="treatment-categories-title">Treatment Categories</h1><p>Manage category codes and appointment defaults.</p></div>
-  <button pButton type="button" label="Add Category" icon="pi pi-plus" class="pl-primary primary-action" (click)="open()"></button>
+  <button pButton type="button" class="pl-primary primary-action" (click)="open()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Category</span></button>
 </header>
 <section class="pl-card" aria-labelledby="treatment-categories-title">
   <header class="pl-card-heading">
@@ -12,21 +12,21 @@
   <ng-container [ngTemplateOutlet]="categoryExcel.feedback"></ng-container>
   <p *ngIf="listError" class="p-error" role="alert">{{ listError }}</p>
   <p-table [value]="categories" [loading]="loading" [paginator]="false" responsiveLayout="scroll" styleClass="pl-table">
-    <ng-template pTemplate="header">
+    <ng-template #header>
       <tr><th scope="col">Category</th><th scope="col">Code</th><th scope="col">Default appointment duration</th><th scope="col" class="category-actions">Actions</th></tr>
     </ng-template>
-    <ng-template pTemplate="body" let-category>
+    <ng-template #body let-category>
       <tr>
         <td><span class="category-swatch" [style.background-color]="category.color"></span><strong>{{ category.name }}</strong></td>
         <td>{{ category.codeType === 'HS' ? 'HSN' : 'SAC' }}{{ category.code ? ' · ' + category.code : '' }}</td>
         <td>{{ category.setAppointmentDuration ? category.durationMinutes + ' min' : 'Disabled' }}</td>
         <td><div class="action-row">
-          <button pButton type="button" icon="pi pi-pencil" class="action-btn action-edit"
-            [attr.aria-label]="'Edit ' + category.name" (click)="open(category)"></button>
+          <button pButton type="button" class="action-btn action-edit"
+            [attr.aria-label]="'Edit ' + category.name" (click)="open(category)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i></button>
         </div></td>
       </tr>
     </ng-template>
-    <ng-template pTemplate="emptymessage">
+    <ng-template #emptymessage>
       <tr *ngIf="!listError"><td colspan="4" class="category-empty">No treatment categories yet.</td></tr>
     </ng-template>
   </p-table>
@@ -68,8 +68,8 @@
     </fieldset>
     <p *ngIf="error" class="p-error wide" role="alert">{{ error }}</p>
     <footer class="wide">
-      <button pButton type="button" class="p-button-outlined" label="Cancel" [disabled]="saving" (click)="visible = false"></button>
-      <button pButton type="submit" label="Save Category" [loading]="saving" [disabled]="saving"></button>
+      <button pButton type="button" class="p-button-outlined" [disabled]="saving" (click)="visible = false"><span pButtonLabel>Cancel</span></button>
+      <button pButton type="submit" [loading]="saving" [disabled]="saving"><span pButtonLabel>Save Category</span></button>
     </footer>
   </form>
 </p-dialog>

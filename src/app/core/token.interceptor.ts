@@ -1,3 +1,6 @@
+import { environment } from 'src/environments/environment';
+import { Router } from '@angular/router';
+import { clearSession, sessionRole } from './session';
 import { Injectable } from '@angular/core';
 import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpResponse } from '@angular/common/http';
 import { MessageService } from 'primeng/api';
@@ -6,10 +9,15 @@ import { catchError, tap } from 'rxjs/operators';
 
 @Injectable()
 export class TokenInterceptor implements HttpInterceptor {
-    constructor(private messageService: MessageService) {}
+    constructor(private messageService: MessageService, private router: Router) {}
 
     intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-        const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+        const url = new URL(req.url, document.baseURI);
+        if (url.origin !== new URL(environment.apiUrl).origin || !url.pathname.startsWith('/api/')) {
+            return next.handle(req);
+        }
+        const publicRequest = /^\/api\/(auth|super-admin)\/(login|register|forgot-password|reset-password)(\/|$)/.test(url.pathname);
+        const token = publicRequest ? null : sessionStorage.getItem('token');
         const request = token
             ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
             : req;
@@ -28,6 +36,11 @@ export class TokenInterceptor implements HttpInterceptor {
                 }
             }),
             catchError((error: HttpErrorResponse) => {
+                if (error.status === 401 && token && token === sessionStorage.getItem('token')) {
+                    const login = sessionRole() === 'SUPER_ADMIN' ? '/superadmin/login' : '/auth/login';
+                    clearSession();
+                    void this.router.navigateByUrl(login, { replaceUrl: true });
+                }
                 this.messageService.add({
                     severity: 'error',
                     summary: 'Error',
@@ -43,12 +56,13 @@ export class TokenInterceptor implements HttpInterceptor {
     }
 
     private getErrorMessage(error: HttpErrorResponse): string {
+        if (!error.status) return 'Unable to reach the server. Check your connection and try again.';
+        if (error.status >= 500) return 'The service is temporarily unavailable. Please try again.';
         const body = error.error;
         return this.asMessage(body?.message)
             || this.asMessage(body?.error?.message)
             || this.asMessage(body?.error)
             || this.asMessage(body?.errors)
-            || error.message
             || 'The request could not be completed.';
     }
 

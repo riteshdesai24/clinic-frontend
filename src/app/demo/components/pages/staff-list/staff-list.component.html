@@ -15,10 +15,10 @@
         </div>
         <button
           pButton
-          icon="pi pi-plus"
-          label="Add Staff"
+
+
           class="pl-add-btn"
-          (click)="createNewStaff()">
+          (click)="createNewStaff()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Staff</span>
         </button>
       </div>
 
@@ -29,6 +29,7 @@
           <input
             pInputText
             type="text"
+            aria-label="Search staff"
             (input)="onStaffSearch($event)"
             placeholder="Search by name, phone or email..." />
         </span>
@@ -44,7 +45,7 @@
         styleClass="pl-table">
 
         <!-- Header -->
-        <ng-template pTemplate="header">
+        <ng-template #header>
           <tr>
             <th>Staff</th>
             <th>Phone</th>
@@ -55,7 +56,7 @@
         </ng-template>
 
         <!-- Body -->
-        <ng-template pTemplate="body" let-staff>
+        <ng-template #body let-staff>
           <tr>
             <td>
               <div class="patient-cell">
@@ -85,24 +86,27 @@
               <div class="action-row">
                 <button
                   pButton
-                  icon="pi pi-eye"
+                  type="button"
                   class="action-btn action-view"
                   pTooltip="View"
-                  (click)="viewStaff(staff)">
+                  aria-label="View staff"
+                  (click)="viewStaff(staff)"><i pButtonIcon class="pi pi-eye" aria-hidden="true"></i>
                 </button>
                 <button
                   pButton
-                  icon="pi pi-pencil"
+                  type="button"
                   class="action-btn action-edit"
                   pTooltip="Edit"
-                  (click)="editStaff(staff)">
+                  aria-label="Edit staff"
+                  (click)="editStaff(staff)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i>
                 </button>
                 <button
                   pButton
-                  icon="pi pi-trash"
+                  type="button"
                   class="action-btn action-delete"
                   pTooltip="Delete"
-                  (click)="deleteStaff(staff)">
+                  aria-label="Delete staff"
+                  (click)="deleteStaff(staff)"><i pButtonIcon class="pi pi-trash" aria-hidden="true"></i>
                 </button>
               </div>
             </td>
@@ -110,7 +114,7 @@
         </ng-template>
 
         <!-- Empty -->
-        <ng-template pTemplate="emptymessage">
+        <ng-template #emptymessage>
           <tr>
             <td colspan="5">
               <div class="empty-state">
@@ -127,6 +131,5 @@
     </div>
   </div>
 
-  <p-confirmDialog></p-confirmDialog>
-  <p-toast></p-toast>
+  <p-confirmdialog></p-confirmdialog>
 </div>

@@ -1,4 +1,4 @@
-<main class="appointment-page">
+<main class="appointment-page" *ngIf="appointmentForm">
   <header class="appointment-page-heading" *ngIf="!dialogMode">
     <button type="button" class="appointment-back-button" (click)="onCancel()" aria-label="Back to appointments"><i class="pi pi-arrow-left"></i></button>
     <div>
@@ -17,21 +17,21 @@
       <div class="appointment-main-fields">
         <div class="pf-field">
           <label>Appointment Type</label>
-          <p-dropdown [options]="appointmentTypes" optionLabel="label" optionValue="code" formControlName="appointmentType" placeholder="Select appointment type" styleClass="w-full"></p-dropdown>
+          <p-select [options]="appointmentTypes" optionLabel="label" optionValue="code" formControlName="appointmentType" placeholder="Select appointment type" styleClass="w-full"></p-select>
         </div>
 
         <div class="pf-field">
           <label for="appointment-treatment-category">Treatment Category</label>
-          <p-dropdown inputId="appointment-treatment-category" [options]="treatmentCategories" optionLabel="name"
+          <p-select inputId="appointment-treatment-category" [options]="treatmentCategories" optionLabel="name"
             optionValue="_id" formControlName="treatmentCategoryId" [showClear]="true" [filter]="true"
-            placeholder="Select a category" styleClass="w-full" (onChange)="applyCategoryDuration($event.value)"></p-dropdown>
+            placeholder="Select a category" styleClass="w-full" (onChange)="applyCategoryDuration($event.value)"></p-select>
           <small *ngIf="treatmentCategoriesError" class="p-error" role="status">{{ treatmentCategoriesError }}</small>
         </div>
 
         <div class="appointment-date-time">
           <div class="pf-field">
             <label for="appointment-date">Date <span class="req">*</span></label>
-            <p-calendar inputId="appointment-date" formControlName="date" [showIcon]="true" dateFormat="dd/mm/yy" placeholder="Select date" [minDate]="minAppointmentDate" [selectOtherMonths]="true" [defaultDate]="minAppointmentDate" (onShow)="refreshAppointmentDateLimit()" [readonlyInput]="true" styleClass="w-full" inputStyleClass="w-full"></p-calendar>
+            <p-datepicker inputId="appointment-date" formControlName="date" [showIcon]="true" dateFormat="dd/mm/yy" placeholder="Select date" [minDate]="minAppointmentDate" [selectOtherMonths]="true" [defaultDate]="minAppointmentDate" (onShow)="refreshAppointmentDateLimit()" [readonlyInput]="true" styleClass="w-full" inputStyleClass="w-full"></p-datepicker>
             <small class="p-error" *ngIf="appointmentForm.get('date')?.touched && appointmentForm.get('date')?.hasError('pastDate')">Choose today or a later date.</small>
           </div>
 
@@ -49,12 +49,12 @@
 
         <div class="pf-field">
           <label>Duration (minutes)</label>
-          <p-dropdown [options]="appointmentDurations" optionLabel="label" optionValue="code" formControlName="durationMinutes" styleClass="w-full"></p-dropdown>
+          <p-select [options]="appointmentDurations" optionLabel="label" optionValue="code" formControlName="durationMinutes" styleClass="w-full"></p-select>
         </div>
 
         <div class="pf-field">
           <label>Reason for Visit</label>
-          <textarea pInputTextarea rows="3" formControlName="reason" class="w-full" placeholder="Enter the reason for the appointment"></textarea>
+          <textarea pTextarea rows="3" formControlName="reason" class="w-full" placeholder="Enter the reason for the appointment"></textarea>
         </div>
       </div>
 
@@ -64,6 +64,7 @@
         <label><input type="radio" formControlName="status" value="CF" /> Scheduled</label>
         <label><input type="radio" formControlName="status" value="PE" /> Tentative (Pending Confirmation)</label>
         <label><input type="radio" formControlName="status" value="WL" /> Add to Waitlist</label>
+        <label *ngIf="isEdit || isView"><input type="radio" formControlName="status" value="CO" /> Completed</label>
       </section>
 
       <div class="appointment-section-divider"></div>
@@ -71,7 +72,7 @@
         <h3>Additional Information</h3>
         <div class="pf-field">
           <label>Notes for Staff</label>
-          <textarea pInputTextarea rows="3" formControlName="notes" class="w-full" placeholder="Enter any additional notes for staff"></textarea>
+          <textarea pTextarea rows="3" formControlName="notes" class="w-full" placeholder="Enter any additional notes for staff"></textarea>
         </div>
       </section>
 
@@ -95,7 +96,7 @@
         </header>
         <div class="pf-field">
           <label class="visually-hidden">Patient</label>
-          <p-autoComplete formControlName="patientName" [suggestions]="filteredPatients" (completeMethod)="searchPatients($event)" field="label" [dropdown]="true" placeholder="Search patients..." styleClass="w-full" inputStyleClass="w-full"></p-autoComplete>
+          <p-autocomplete formControlName="patientName" [forceSelection]="true" [suggestions]="filteredPatients" (completeMethod)="searchPatients($event)" optionLabel="label" [dropdown]="true" placeholder="Search patients..." styleClass="w-full" inputStyleClass="w-full"></p-autocomplete>
         </div>
         <button *ngIf="!isView" type="button" class="appointment-register-patient" (click)="registerNewPatient()">Register New Patient</button>
       </section>
@@ -107,7 +108,7 @@
         </header>
         <div class="pf-field">
           <label for="appointment-doctor" class="visually-hidden">Doctor</label>
-          <p-autoComplete inputId="appointment-doctor" formControlName="doctorId" [forceSelection]="true" [emptyMessage]="doctorSearchMessage" [suggestions]="filteredDoctors" (completeMethod)="searchDoctors($event)" field="label" [dropdown]="true" placeholder="Select a doctor" styleClass="w-full" inputStyleClass="w-full"></p-autoComplete>
+          <p-autocomplete inputId="appointment-doctor" formControlName="doctorId" [forceSelection]="true" [emptyMessage]="doctorSearchMessage" [suggestions]="filteredDoctors" (completeMethod)="searchDoctors($event)" optionLabel="label" [dropdown]="true" placeholder="Select a doctor" styleClass="w-full" inputStyleClass="w-full"></p-autocomplete>
         </div>
       </section>
     </aside>
@@ -154,13 +155,13 @@
     Choose a time between 9:00 AM and 8:30 PM.
   </small>
 
-  <ng-template pTemplate="footer">
+  <ng-template #footer>
     <div class="appointment-clock-actions">
-      <button pButton type="button" class="p-button-text" [icon]="keyboardTimeEntry ? 'pi pi-clock' : 'pi pi-pencil'"
-        [label]="keyboardTimeEntry ? 'Use clock' : 'Type time'" (click)="keyboardTimeEntry = !keyboardTimeEntry"></button>
+      <button pButton type="button" class="p-button-text"
+        (click)="keyboardTimeEntry = !keyboardTimeEntry"><i pButtonIcon [class]="keyboardTimeEntry ? 'pi pi-clock' : 'pi pi-pencil'" aria-hidden="true"></i><span pButtonLabel>{{ keyboardTimeEntry ? 'Use clock' : 'Type time' }}</span></button>
       <div>
-        <button pButton type="button" class="p-button-text" label="Cancel" (click)="timePickerOpen = false"></button>
-        <button class="primary-action" pButton type="button" label="OK" [disabled]="!draftTimeAllowed" (click)="confirmTime()"></button>
+        <button pButton type="button" class="p-button-text" (click)="timePickerOpen = false"><span pButtonLabel>Cancel</span></button>
+        <button class="primary-action" pButton type="button" [disabled]="!draftTimeAllowed" (click)="confirmTime()"><span pButtonLabel>OK</span></button>
       </div>
     </div>
   </ng-template>

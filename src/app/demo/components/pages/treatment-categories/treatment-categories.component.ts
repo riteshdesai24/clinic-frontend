@@ -1,8 +1,9 @@
+import { FieldFeedbackDirective } from 'src/app/shared/field-feedback.directive';
 import { TableModule } from 'primeng/table';
 import { TreatmentExcelUploadComponent } from 'src/app/shared/treatment-excel-upload.component';
 import { ListPaginationComponent } from '../../../../shared/list-pagination.component';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -10,9 +11,10 @@ import { InputTextModule } from 'primeng/inputtext';
 import { AuthService, TreatmentCategory } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-treatment-categories',
   standalone: true,
-  imports: [CommonModule, TableModule, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, ListPaginationComponent, TreatmentExcelUploadComponent],
+  imports: [FieldFeedbackDirective,CommonModule, TableModule, ReactiveFormsModule, ButtonModule, DialogModule, InputTextModule, ListPaginationComponent, TreatmentExcelUploadComponent],
   templateUrl: './treatment-categories.component.html',
   styleUrls: ['./treatment-categories.component.scss']
 })
@@ -46,6 +48,11 @@ export class TreatmentCategoriesComponent implements OnInit {
     this.listError = '';
     this.api.getTreatmentCategories({ page, limit: this.pageSize }).subscribe({
       next: response => {
+        if (!Array.isArray(response?.data)) {
+          this.loading = false;
+          this.listError = 'Could not load treatment categories.';
+          return;
+        }
         const lastPage = Math.max(1, response.totalPages ?? 1);
         if (page > lastPage) { this.loadCategories(lastPage); return; }
         this.page = page;

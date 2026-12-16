@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/demo/service/auth.service';
 import { MembershipAccessService } from 'src/app/core/membership-access.service';
@@ -18,6 +18,8 @@ interface MembershipPlan {
 }
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-membership',
   templateUrl: './membership.component.html',
   styleUrls: ['./membership.component.scss']
@@ -105,6 +107,7 @@ export class MembershipComponent implements OnInit {
   }
 
   async buy(plan: MembershipPlan): Promise<void> {
+    if (this.busyPlan) return;
     this.message = '';
     this.busyPlan = plan.name;
 
@@ -145,7 +148,7 @@ export class MembershipComponent implements OnInit {
     }
 
     const orderAmount = Number(order?.amount);
-    if (Number.isFinite(orderAmount) && orderAmount !== plan.price * 100) {
+    if (!Number.isSafeInteger(orderAmount) || orderAmount <= 0 || orderAmount !== Math.round(plan.price * 100) || order.currency !== 'INR') {
       this.busyPlan = '';
       this.showMessage('The order amount does not match the selected membership. Please contact the clinic.', 'error');
       return;
@@ -154,45 +157,38 @@ export class MembershipComponent implements OnInit {
     let finished = false;
     const checkout = new window.Razorpay({
       key,
-      amount: order.amount || plan.price * 100,
-      currency: order.currency || 'INR',
+      amount: orderAmount,
+      currency: order.currency,
       name: 'Techno My clinic',
       description: `${plan.name} membership (${this.durationLabel(plan)})`,
       order_id: orderId,
       handler: (payment: any) => {
-        if (!payment?.razorpay_order_id || !payment?.razorpay_payment_id || !payment?.razorpay_signature) {
-          finished = true;
+        if (finished) return;
+        finished = true;
+        if (payment?.razorpay_order_id !== orderId || !payment?.razorpay_payment_id || !payment?.razorpay_signature) {
           this.busyPlan = '';
           this.showMessage('Razorpay did not return the required payment details. Please contact the clinic before retrying.', 'error');
           return;
         }
-        const planActivatedAt = new Date();
-        const planExpiresAt = this.addMonths(planActivatedAt, plan.durationMonths);
-        const membershipPayload = {
-          ...payment,
-          plan: plan.name,
-          planActivatedAt: planActivatedAt.toISOString(),
-          planExpiresAt: planExpiresAt.toISOString()
-        };
-
-        this.auth.verifyPayment(membershipPayload).subscribe({
-          next: (result) => {
-            finished = true;
+        this.auth.verifyPayment({
+          razorpay_order_id: orderId,
+          razorpay_payment_id: payment.razorpay_payment_id,
+          razorpay_signature: payment.razorpay_signature
+        }).subscribe({
+          next: result => {
             this.busyPlan = '';
-            if (result?.verified === false || result?.success === false) {
-              this.showMessage('Payment could not be verified. Please contact the clinic before retrying.', 'error');
+            const membership = result?.membership;
+            const start = Date.parse(membership?.activatedAt);
+            const end = Date.parse(membership?.expiresAt);
+            if (result?.success !== true || result?.verified === false || membership?.plan !== plan.name ||
+                !Number.isFinite(start) || !Number.isFinite(end) || end <= start || end <= Date.now()) {
+              this.showMessage('Membership could not be confirmed. Contact the clinic before paying again.', 'error');
               return;
             }
-            const verifiedData = result?.data?.data || result?.data || result;
-            const verifiedClinic = verifiedData?.clinic || result?.clinic;
-            const membership = result?.membership || verifiedData?.membership || {};
-            const activatedAt = verifiedClinic?.planActivatedAt || membership?.activatedAt || verifiedData?.planActivatedAt || membershipPayload.planActivatedAt;
-            const expiresAt = verifiedClinic?.planExpiresAt || membership?.expiresAt || verifiedData?.planExpiresAt || membershipPayload.planExpiresAt;
-            this.membershipAccess.savePlan(plan.name, activatedAt, expiresAt, verifiedClinic);
-            this.refreshCurrentUserAndReturnToDashboard(plan.name, activatedAt, expiresAt);
+            this.membershipAccess.savePlan(membership.plan, membership.activatedAt, membership.expiresAt);
+            this.refreshCurrentUserAndReturnToDashboard(membership.plan, membership.activatedAt, membership.expiresAt);
           },
           error: () => {
-            finished = true;
             this.busyPlan = '';
             this.showMessage('We could not verify this payment. Please contact the clinic before retrying.', 'error');
           }
@@ -217,14 +213,12 @@ export class MembershipComponent implements OnInit {
     this.auth.getCurrentUser().subscribe({
       next: response => {
         const data = response?.data?.data || response?.data || response;
-        const user = data?.user;
-        const clinic = data?.clinic;
+        const user = response?.user || data?.user;
+        const clinic = response?.clinic || data?.clinic;
         if (user) {
-          localStorage.setItem('user', JSON.stringify(user));
           sessionStorage.setItem('user', JSON.stringify(user));
         }
         if (clinic) {
-          localStorage.setItem('clinic', JSON.stringify(clinic));
           sessionStorage.setItem('clinic', JSON.stringify(clinic));
         }
         this.membershipAccess.savePlan(
@@ -264,15 +258,5 @@ export class MembershipComponent implements OnInit {
   private showMessage(message: string, type: 'success' | 'error'): void {
     this.message = message;
     this.messageType = type;
-  }
-
-  private addMonths(date: Date, months: number): Date {
-    const result = new Date(date);
-    const originalDay = result.getDate();
-    result.setDate(1);
-    result.setMonth(result.getMonth() + months);
-    const lastDayOfTargetMonth = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
-    result.setDate(Math.min(originalDay, lastDayOfTargetMonth));
-    return result;
   }
 }

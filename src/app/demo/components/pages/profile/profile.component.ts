@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { clinicViewRole } from 'src/app/core/session';
+import { validateFields } from 'src/app/shared/validation';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -8,6 +10,8 @@ import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-profile',
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss']
@@ -165,7 +169,7 @@ export class ProfileComponent implements OnInit {
   loadProfile(): void {
     this.loading = true;
     const storedUser = this.readStoredObject('user');
-    const storedRole = String(storedUser?.role || '').toUpperCase().replace(/[\s-]+/g, '_');
+    const storedRole = clinicViewRole(storedUser) || String(storedUser?.role || '').toUpperCase().replace(/[\s-]+/g, '_');
     const adminProfileRequest = ['ADMIN', 'ADMIN_DOCTOR'].includes(storedRole) || !!storedUser?.adminId;
     const profileRequest = adminProfileRequest ? this.api.getCurrentAdminProfile() : this.api.getCurrentProfile();
     profileRequest.subscribe({
@@ -176,7 +180,7 @@ export class ProfileComponent implements OnInit {
         this.profilePhoto = this.profile.profilePic || this.profile.profilePhoto || this.profile.photoUrl || this.profile.avatar || '';
         this.profilePicChanged = false;
         this.clinicLogoChanged = false;
-        const role = String(this.profile.role || '').toUpperCase().replace(/[\s-]+/g, '_');
+        const role = clinicViewRole(this.profile) || String(this.profile.role || '').toUpperCase().replace(/[\s-]+/g, '_');
         this.fields = [...(this.editableFields[role] || [])];
         if (this.isAdminDoctor()) {
           const existingName = this.profile.fullName || this.profile.name || this.profile.staffname || '';
@@ -201,6 +205,7 @@ export class ProfileComponent implements OnInit {
             : fallbackValue || '', validators];
         });
         this.profileForm = this.fb.group(controls);
+        validateFields(this.profileForm);
         if (this.isAdminDoctor()) {
           const clinicControls: Record<string, any> = {};
           this.clinicFields.forEach(field => {
@@ -210,6 +215,7 @@ export class ProfileComponent implements OnInit {
             clinicControls[field] = [value || '', field === 'clinicName' ? Validators.required : []];
           });
           this.clinicForm = this.fb.group(clinicControls);
+          validateFields(this.clinicForm);
           this.editingDoctor = true;
         }
         this.normalizeLocationValues();
@@ -461,7 +467,7 @@ export class ProfileComponent implements OnInit {
   }
 
   loadProfileDocuments(): void {
-    const role = String(this.profile?.role || '').toUpperCase().replace(/[\s-]+/g, '_');
+    const role = clinicViewRole(this.profile) || String(this.profile?.role || '').toUpperCase().replace(/[\s-]+/g, '_');
     if (['ADMIN', 'ADMIN_DOCTOR'].includes(role)) {
       this.profileDocuments = Array.isArray(this.profile?.documents) ? this.profile.documents : [];
       this.documentsLoading = false;
@@ -509,11 +515,13 @@ export class ProfileComponent implements OnInit {
   }
 
   downloadProfileDocument(file: any): void {
-    const role = String(this.profile?.role || '').toUpperCase().replace(/[\s-]+/g, '_');
+    const role = clinicViewRole(this.profile);
     const adminDocumentUrl = typeof file === 'string' ? file : file?.url;
-    if (['ADMIN', 'ADMIN_DOCTOR'].includes(role) && adminDocumentUrl) {
+    const isSafeUrl = typeof adminDocumentUrl === 'string'
+      && /^(https?:\/\/|\/(?!\/))/i.test(adminDocumentUrl.trim());
+    if (['ADMIN', 'ADMIN_DOCTOR'].includes(role) && isSafeUrl) {
       const link = document.createElement('a');
-      link.href = adminDocumentUrl;
+      link.href = adminDocumentUrl.trim();
       link.target = '_blank';
       link.rel = 'noopener';
       link.download = this.documentName(file);
@@ -602,17 +610,18 @@ export class ProfileComponent implements OnInit {
   }
 
   roleLabel(): string {
-    const role = String(this.profile?.role || 'User').toUpperCase();
+    const role = clinicViewRole(this.profile) || String(this.profile?.role || 'User').toUpperCase();
     return role === 'ADMIN' || role === 'ADMIN_DOCTOR' ? 'Admin Doctor' : role === 'DOCTOR' || role === 'DR' ? 'Doctor' : role === 'STAFF' || role === 'ST' ? 'Staff Member' : role;
   }
 
   roleBadgeLabel(): string {
-    const role = String(this.profile?.role || 'User').toUpperCase();
+    const role = clinicViewRole(this.profile) || String(this.profile?.role || 'User').toUpperCase();
     return role === 'ADMIN' || role === 'ADMIN_DOCTOR' ? 'Admin' : role === 'DOCTOR' || role === 'DR' ? 'Doctor' : role === 'STAFF' || role === 'ST' ? 'Staff' : role;
   }
 
   isAdminDoctor(): boolean {
-    return ['ADMIN', 'ADMIN_DOCTOR'].includes(String(this.profile?.role || '').toUpperCase().replace(/[\s-]+/g, '_'));
+    const role = clinicViewRole(this.profile) || String(this.profile?.role || '').toUpperCase().replace(/[\s-]+/g, '_');
+    return ['ADMIN', 'ADMIN_DOCTOR'].includes(role);
   }
 
   displayValue(value: any): string {

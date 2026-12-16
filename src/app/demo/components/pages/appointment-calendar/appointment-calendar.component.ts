@@ -1,4 +1,5 @@
-import { Component, ViewChild } from '@angular/core';
+import { clinicViewRole } from 'src/app/core/session';
+import { ChangeDetectionStrategy, Component, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { CalendarOptions, DatesSetArg, EventClickArg } from '@fullcalendar/core';
@@ -10,6 +11,8 @@ import { Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     selector: 'app-appointment-calendar',
     templateUrl: './appointment-calendar.component.html',
     styleUrls: ['./appointment-calendar.component.scss'],
@@ -25,6 +28,7 @@ export class AppointmentCalendarComponent {
     doctorFilter: { label: string; value: string } | string | null = null;
     activeView: 'timeGridDay' | 'timeGridWeek' | 'dayGridMonth' = 'timeGridDay';
     calendarTitle = '';
+    isDoctor = false;
     doctorOptions: { label: string; value: string }[] = [];
     doctorSearchMessage = 'No doctors found.';
     private readonly doctorQueries = new Subject<string>();
@@ -75,6 +79,13 @@ export class AppointmentCalendarComponent {
         private api: AuthService,
         private router: Router,
     ) {
+        try {
+            const user = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
+            const role = clinicViewRole(user);
+            this.isDoctor = role === 'DOCTOR' || role === 'DR';
+        } catch {
+            this.isDoctor = false;
+        }
         this.doctorQueries.pipe(
             switchMap((query) => {
                 this.doctorSearchMessage = 'No doctors found.';
@@ -113,7 +124,7 @@ export class AppointmentCalendarComponent {
     }
 
     openNewAppointment(date?: Date): void {
-        if (date && this.isBeforeToday(date)) return;
+        if (this.isDoctor || (date && this.isBeforeToday(date))) return;
 
         this.router.navigate(['/pages/appointment'], {
             queryParams: {
@@ -158,8 +169,8 @@ export class AppointmentCalendarComponent {
 
         forkJoin({
             calendar: forkJoin(calendarRequests),
-            appointments: this.api.getAppointmentList().pipe(catchError(() => of(null))),
-            patients: this.api.getPatientList().pipe(catchError(() => of(null))),
+            appointments: this.api.getAppointmentList({ page: 1, limit: 1000 }).pipe(catchError(() => of(null))),
+            patients: this.api.getPatientList(1, 1000).pipe(catchError(() => of(null))),
         }).subscribe({
             next: ({ calendar, appointments, patients }: any) => {
                 if (requestId !== this.calendarRequestId) return;
@@ -460,7 +471,10 @@ export class AppointmentCalendarComponent {
     }
 
     private nameFromValue(value: any): string {
-        if (typeof value === 'string') return value.trim();
+        if (typeof value === 'string') {
+            const trimmed = value.trim();
+            return /^[a-f\d]{24}$/i.test(trimmed) ? '' : trimmed;
+        }
         if (!value || typeof value !== 'object') return '';
 
         const directName = [

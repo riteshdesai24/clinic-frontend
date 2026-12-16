@@ -1,9 +1,12 @@
+import { clinicViewRole } from 'src/app/core/session';
 import { Subscription } from 'rxjs';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-attendance',
   templateUrl: './attendance.component.html',
   styleUrls: ['./attendance.component.scss']
@@ -14,6 +17,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
   records: any[] = [];
   summary: any[] = [];
   loading = true;
+  todayLoading = false;
   page = 1;
   readonly pageSize = 10;
 
@@ -35,7 +39,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     try {
       const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user') || '{}';
-      this.role = JSON.parse(storedUser).role || '';
+      this.role = clinicViewRole(JSON.parse(storedUser));
     } catch {
       this.role = '';
     }
@@ -45,14 +49,14 @@ export class AttendanceComponent implements OnInit, OnDestroy {
   }
 
   load(): void {
-    this.loading = true;
+    this.todayLoading = true;
     this.api.getTodayAttendance().subscribe({
       next: (response: any) => {
         this.today = response?.data || null;
-        this.loading = false;
+        this.todayLoading = false;
       },
       error: (error: any) => {
-        this.loading = false;
+        this.todayLoading = false;
         this.messages.add({ severity: 'error', summary: 'Attendance unavailable', detail: error?.error?.message || 'Unable to load today’s attendance.' });
       }
     });
@@ -66,10 +70,10 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     const request = this.role === 'ADMIN' ? this.api.getAttendanceList(params) : this.api.getMyAttendance(params);
     this.listRequest = request.subscribe({
       next: response => {
-        const lastPage = Math.max(1, response.totalPages);
+        const lastPage = Math.max(1, response.totalPages ?? 1);
         if (page > lastPage) { this.loadRecords(lastPage); return; }
         this.records = response.data ?? [];
-        this.totalRecords = response.count;
+        this.totalRecords = response.count ?? this.records.length;
         this.page = page;
         this.loading = false;
       },

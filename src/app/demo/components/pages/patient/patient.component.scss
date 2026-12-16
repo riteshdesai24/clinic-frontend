@@ -262,7 +262,7 @@
 }
 
 // p-dropdown full width fix
-::ng-deep .p-dropdown {
+::ng-deep .p-select {
   width: 100%;
 }
 
@@ -272,16 +272,16 @@
 }
 
 // TabView styling
-::ng-deep .p-tabview {
-  .p-tabview-nav {
+::ng-deep .p-tabs {
+  .p-tablist {
     border-bottom: 2px solid var(--surface-border);
   }
 
-  .p-tabview-panels {
+  .p-tabpanels {
     padding: 1.5rem 0;
   }
 
-  .p-tabview-nav li .p-tabview-nav-link {
+  .p-tab {
     padding: 0.75rem 1rem;
     color: var(--text-color-secondary);
     border: none;
@@ -295,13 +295,13 @@
 
   }
 
-  .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+  .p-tab-active {
     color: #0d78ad !important;
     border-bottom: 3px solid #0d78ad !important;
     margin-bottom: -2px;
   }
 
-  .p-tabview-nav li.p-invalid-tab .p-tabview-nav-link {
+  .p-tab.p-invalid-tab {
     color: #e24b4a !important;
     border-bottom: 3px solid #e24b4a !important;
     margin-bottom: -2px;
@@ -317,7 +317,7 @@
   .g3, .g2 { grid-template-columns: 1fr; }
   .pf-card { padding: 1.25rem; }
 
-  ::ng-deep .p-tabview-nav li .p-tabview-nav-link {
+  ::ng-deep .p-tab {
     padding: 0.5rem 0.75rem;
     font-size: 0.8rem;
   }
@@ -337,7 +337,7 @@
   color: var(--text-color-secondary) !important;
 }
 
-::ng-deep .p-calendar {
+::ng-deep .p-datepicker {
   width: 100%;
 
   .p-inputtext {

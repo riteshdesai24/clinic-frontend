@@ -1,17 +1,21 @@
-import { Component, OnInit } from '@angular/core';
+import { validateFields, dateOrder } from 'src/app/shared/validation';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-insurance',
   templateUrl: './insurance.component.html',
   styleUrls: ['./insurance.component.scss']
 })
-export class InsuranceComponent implements OnInit {
+export class InsuranceComponent implements OnInit, OnDestroy {
 
   insuranceForm!: FormGroup;
+  private afterSaveTimer?: ReturnType<typeof setTimeout>;
   loading = false;
   error: string | null = null;
   success: string | null = null;
@@ -62,9 +66,13 @@ export class InsuranceComponent implements OnInit {
       this.isView = true;
     }
 
-    this.clinicData = JSON.parse(
-      localStorage.getItem('clinic') || sessionStorage.getItem('clinic') || '{}'
-    );
+    try {
+      this.clinicData = JSON.parse(
+        localStorage.getItem('clinic') || sessionStorage.getItem('clinic') || '{}'
+      ) || {};
+    } catch {
+      this.clinicData = {};
+    }
 
     this.insuranceForm = this.fb.group({
       insuranceCompany: ['', Validators.required],
@@ -85,7 +93,8 @@ export class InsuranceComponent implements OnInit {
       email: ['', Validators.email],
       status: ['AC'],
       notes: ['']
-    });
+    }, { validators: dateOrder });
+    validateFields(this.insuranceForm);
 
     if (this.isEdit) {
       this.loadInsurance();
@@ -101,6 +110,7 @@ export class InsuranceComponent implements OnInit {
   }
 
   onSubmit(): void {
+    if (this.loading || this.isView) return;
     if (this.insuranceForm.invalid) {
       this.insuranceForm.markAllAsTouched();
       return;
@@ -214,9 +224,14 @@ export class InsuranceComponent implements OnInit {
     return legacyCodes[value] || value || '';
   }
 
+  ngOnDestroy(): void {
+    if (this.afterSaveTimer) clearTimeout(this.afterSaveTimer);
+  }
+
   afterSave(): void {
     this.loading = false;
-    setTimeout(() => this.router.navigate(['/pages/insurance-list']), 1000);
+    if (this.afterSaveTimer) clearTimeout(this.afterSaveTimer);
+    this.afterSaveTimer = setTimeout(() => this.router.navigate(['/pages/insurance-list']), 1000);
   }
 
   handleError(err: any): void {

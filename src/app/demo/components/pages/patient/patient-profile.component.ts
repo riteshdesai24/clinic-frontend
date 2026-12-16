@@ -1,8 +1,10 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-patient-profile',
   templateUrl: './patient-profile.component.html',
   styleUrls: ['./patient-profile.component.scss'],
@@ -81,9 +83,15 @@ export class PatientProfileComponent implements OnChanges, OnDestroy {
         this.previewBlob = blob;
         this.previewKind = this.getPreviewKind(file, blob.type);
         this.revokePreviewUrl();
+        // Never let an attachment filename alone authorize an iframe document.
+        if (this.previewKind === 'pdf' && blob.type.split(';')[0] !== 'application/pdf') {
+          this.previewKind = 'other';
+        }
         this.previewObjectUrl = URL.createObjectURL(blob);
         this.previewImageUrl = this.previewObjectUrl;
-        this.previewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl);
+        if (this.previewKind === 'pdf') {
+          this.previewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl);
+        }
         this.previewLoading = false;
       },
       error: () => {

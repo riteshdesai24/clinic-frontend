@@ -1,3 +1,4 @@
+import { FieldFeedbackDirective } from 'src/app/shared/field-feedback.directive';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LoginRoutingModule } from './login-routing.module';
@@ -9,7 +10,7 @@ import { PasswordModule } from 'primeng/password';
 import { InputTextModule } from 'primeng/inputtext';
 
 @NgModule({
-    imports: [
+    imports: [FieldFeedbackDirective,
         CommonModule,
         LoginRoutingModule,
         ButtonModule,

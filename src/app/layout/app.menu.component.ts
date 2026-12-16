@@ -1,8 +1,12 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { clinicViewRole } from 'src/app/core/session';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LayoutService } from './service/app.layout.service';
 import { AuthService } from '../demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     selector: 'app-menu',
     templateUrl: './app.menu.component.html',
 })
@@ -11,6 +15,8 @@ export class AppMenuComponent implements OnInit {
     canManageStaff = false;
     clinicPlan = '';
     user: any = {};
+
+    private readonly destroyRef = inject(DestroyRef);
 
     constructor(
         public layoutService: LayoutService,
@@ -34,10 +40,11 @@ export class AppMenuComponent implements OnInit {
         } catch {
             clinic = {};
         }
+        this.user.role = clinicViewRole(this.user);
         this.clinicPlan = clinic.plan || this.user.plan || '';
         this.buildMenu();
         if (String(this.user.role || '').toUpperCase() === 'ADMIN' && this.clinicPlan) {
-            this.authService.getPlans().subscribe({
+            this.authService.getPlans().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
                 next: (response: any) => {
                     const plans = Array.isArray(response?.data) ? response.data : Array.isArray(response) ? response : [];
                     const assignedPlan = String(this.clinicPlan).toLowerCase();
@@ -79,6 +86,11 @@ export class AppMenuComponent implements OnInit {
                             icon: 'pi pi-fw pi-calendar',
                             routerLink: ['/pages/appointment-list'],
                         },
+                        {
+                            label: 'Attendance',
+                            icon: 'pi pi-fw pi-clock',
+                            routerLink: ['/pages/attendance'],
+                        },
                     ],
                 },
             ];
@@ -114,6 +126,11 @@ export class AppMenuComponent implements OnInit {
                             label: 'Appointment',
                             icon: 'pi pi-fw pi-calendar',
                             routerLink: ['/pages/appointment-list'],
+                        },
+                        {
+                            label: 'Attendance',
+                            icon: 'pi pi-fw pi-clock',
+                            routerLink: ['/pages/attendance'],
                         },
                     ],
                 },

@@ -2,7 +2,7 @@
   <div class="col-12">
     <div class="pl-page-heading">
       <div><h1>Patients</h1><p>Manage your patients and their medical records.</p></div>
-      <button pButton icon="pi pi-plus" label="Add Patient" class="pl-primary" (click)="createPatient()"></button>
+      <button pButton class="pl-primary" (click)="createPatient()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Patient</span></button>
     </div>
 
     <section class="pl-card">
@@ -12,19 +12,19 @@
           <span class="p-input-icon-left pl-search"><i class="pi pi-search"></i><input pInputText type="search" [value]="searchTerm" (input)="onSearch($event)" placeholder="Search patients..." aria-label="Search patients" /></span>
           <div class="pl-file-actions" role="group" aria-label="Patient file actions">
             <app-list-excel #patientExcel class="compact-excel" kind="patients" [compact]="true" (recordsImported)="refreshPatients()"></app-list-excel>
-            <button pButton type="button" icon="pi pi-file" class="p-button-outlined pl-icon-button"
-              aria-label="Export filtered patients as CSV" pTooltip="Export filtered patients as CSV" [disabled]="exportingCsv" (click)="exportPatients()"></button>
+            <button pButton type="button" class="p-button-outlined pl-icon-button"
+              aria-label="Export filtered patients as CSV" pTooltip="Export filtered patients as CSV" [disabled]="exportingCsv" (click)="exportPatients()"><i pButtonIcon class="pi pi-file" aria-hidden="true"></i></button>
           </div>
-          <button pButton type="button" icon="pi pi-filter" label="Filters" class="p-button-outlined pl-filter-button" (click)="filterPanel.toggle($event)"></button>
+          <button pButton type="button" class="p-button-outlined pl-filter-button" (click)="filterPanel.toggle($event)"><i pButtonIcon class="pi pi-filter" aria-hidden="true"></i><span pButtonLabel>Filters</span></button>
         </div>
       </div>
 
       <ng-container [ngTemplateOutlet]="patientExcel.feedback"></ng-container>
 
-      <p-overlayPanel #filterPanel styleClass="patient-filter-panel" [showCloseIcon]="false">
+      <p-popover #filterPanel styleClass="patient-filter-panel">
         <div class="filter-panel-content">
           <div class="filter-panel-heading"><h3>Filters</h3><div><button type="button" class="filter-reset" (click)="resetFilters()">Reset</button><button type="button" class="filter-close" aria-label="Close filters" (click)="filterPanel.hide()">×</button></div></div>
-          <div class="filter-section"><label for="patient-status">Status</label><p-dropdown inputId="patient-status" [options]="[{label:'All',code:'AL'},{label:'Active',code:'AC'},{label:'Inactive',code:'IN'}]" [(ngModel)]="statusFilter" optionLabel="label" optionValue="code" (onChange)="applyFilters()" styleClass="w-full"></p-dropdown></div>
+          <div class="filter-section"><label for="patient-status">Status</label><p-select inputId="patient-status" [options]="[{label:'All',code:'AL'},{label:'Active',code:'AC'},{label:'Inactive',code:'IN'}]" [(ngModel)]="statusFilter" optionLabel="label" optionValue="code" (onChange)="applyFilters()" styleClass="w-full"></p-select></div>
           <div class="filter-section"><span class="filter-label">Gender</span>
             <label class="filter-check"><input type="checkbox" [checked]="selectedGenders.includes('Male')" (change)="toggleValue(selectedGenders, 'Male', $any($event.target).checked)"> Male</label>
             <label class="filter-check"><input type="checkbox" [checked]="selectedGenders.includes('Female')" (change)="toggleValue(selectedGenders, 'Female', $any($event.target).checked)"> Female</label>
@@ -34,11 +34,11 @@
           <div class="filter-section filter-scroll"><span class="filter-label">Conditions</span><label class="filter-check" *ngFor="let condition of conditions"><input type="checkbox" [checked]="selectedConditions.includes(condition)" (change)="toggleValue(selectedConditions, condition, $any($event.target).checked)"> {{ condition }}</label><span class="filter-empty" *ngIf="!conditions.length">No conditions available</span></div>
           <div class="filter-section filter-scroll"><span class="filter-label">Doctors</span><label class="filter-check" *ngFor="let doctor of doctors"><input type="checkbox" [checked]="selectedDoctors.includes(doctor.id)" (change)="toggleValue(selectedDoctors, doctor.id, $any($event.target).checked)"> {{ doctor.name }}</label><span class="filter-empty" *ngIf="!doctors.length">No doctors available</span></div>
         </div>
-      </p-overlayPanel>
+      </p-popover>
 
       <p-table [value]="patientList" [loading]="loading" responsiveLayout="scroll" [paginator]="false" styleClass="pl-table">
-        <ng-template pTemplate="header"><tr><th>Name</th><th>Age/Gender</th><th>Status</th><th>Last Visit</th><th>Condition</th><th>Doctor</th><th class="actions-heading">Actions</th></tr></ng-template>
-        <ng-template pTemplate="body" let-p>
+        <ng-template #header><tr><th>Name</th><th>Age/Gender</th><th>Status</th><th>Last Visit</th><th>Condition</th><th>Doctor</th><th class="actions-heading">Actions</th></tr></ng-template>
+        <ng-template #body let-p>
           <tr>
             <td><a class="patient-name-button" [routerLink]="['/pages/patient']" [queryParams]="{ view: true, id: p._id }"><img *ngIf="p.profilePhoto || p.photo || p.avatar" [src]="p.profilePhoto || p.photo || p.avatar" alt=""><span *ngIf="!(p.profilePhoto || p.photo || p.avatar)" class="patient-avatar">{{ p.firstName?.charAt(0) }}{{ p.lastName?.charAt(0) }}</span><strong>{{ p.firstName }} {{ p.lastName }}</strong></a></td>
             <td>{{ patientAge(p) ?? '—' }} <span *ngIf="patientAge(p) !== null && p.gender">•</span> {{ p.gender || '—' }}</td>
@@ -46,12 +46,13 @@
             <td>{{ p.lastVisit || p.lastVisitDate ? (p.lastVisit || p.lastVisitDate | date:'yyyy-MM-dd') : '—' }}</td>
             <td>{{ patientConditions(p).join(', ') || p.condition || '—' }}</td>
             <td>{{ displayName(p.doctor || p.primaryDoctor || p.generalPractitioner || p.doctorName) || '—' }}</td>
-            <td><div class="action-row"><app-patient-visit-history [patientId]="p._id" [patientName]="(p.firstName || '') + ' ' + (p.lastName || '')" buttonClass="action-btn" [compact]="true"></app-patient-visit-history><button pButton icon="pi pi-eye" class="action-btn" pTooltip="View" (click)="viewPatient(p)"></button><button pButton icon="pi pi-pencil" class="action-btn" pTooltip="Edit" (click)="editPatient(p)"></button><button pButton icon="pi pi-trash" class="action-btn action-delete" pTooltip="Delete" (click)="deletePatient(p)"></button></div></td>
+            <td><div class="action-row"><app-patient-visit-history [patientId]="p._id" [patientName]="(p.firstName || '') + ' ' + (p.lastName || '')" buttonClass="action-btn" [compact]="true"></app-patient-visit-history><button pButton type="button" class="action-btn" pTooltip="View" aria-label="View patient" (click)="viewPatient(p)"><i pButtonIcon class="pi pi-eye" aria-hidden="true"></i></button><button pButton type="button" class="action-btn" pTooltip="Edit" aria-label="Edit patient" (click)="editPatient(p)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i></button><button pButton type="button" class="action-btn action-delete" pTooltip="Delete" aria-label="Delete patient" (click)="deletePatient(p)"><i pButtonIcon class="pi pi-trash" aria-hidden="true"></i></button></div></td>
           </tr>
         </ng-template>
-        <ng-template pTemplate="emptymessage"><tr><td colspan="7"><div class="empty-state"><i class="pi pi-users"></i><p>No patients found</p><span>Try adjusting your search or filters, or add a new patient.</span></div></td></tr></ng-template>
+        <ng-template #emptymessage><tr><td colspan="7"><div class="empty-state"><i class="pi pi-users"></i><p>No patients found</p><span>Try adjusting your search or filters, or add a new patient.</span></div></td></tr></ng-template>
       </p-table>
       <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
     </section>
   </div>
+  <p-confirmdialog></p-confirmdialog>
 </div>

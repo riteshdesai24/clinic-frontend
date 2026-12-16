@@ -56,9 +56,9 @@
 
                     <div class="pf-field">
                         <label>Coverage Type</label>
-                        <p-dropdown [options]="policyTypes" optionLabel="label" optionValue="code"
+                        <p-select [options]="policyTypes" optionLabel="label" optionValue="code"
                             formControlName="coverageType" placeholder="Select Type" styleClass="w-full">
-                        </p-dropdown>
+                        </p-select>
                     </div>
 
                     <div class="pf-field">
@@ -81,30 +81,30 @@
 
                     <div class="pf-field">
                         <label>Status</label>
-                        <p-dropdown [options]="statuses" optionLabel="label" optionValue="code"
+                        <p-select [options]="statuses" optionLabel="label" optionValue="code"
                             formControlName="status" placeholder="Select Status" styleClass="w-full">
-                        </p-dropdown>
+                        </p-select>
                     </div>
 
                     <div class="pf-field">
                         <label>Start Date</label>
-                        <p-calendar formControlName="startDate" [showIcon]="true" dateFormat="dd/mm/yy"
-                            placeholder="DD/MM/YYYY" [monthNavigator]="true" [yearNavigator]="true"
+                        <p-datepicker formControlName="startDate" [showIcon]="true" dateFormat="dd/mm/yy"
+                            placeholder="DD/MM/YYYY"
                             yearRange="2000:2030" styleClass="w-full" inputStyleClass="w-full">
-                        </p-calendar>
+                        </p-datepicker>
                     </div>
 
                     <div class="pf-field">
                         <label>End Date</label>
-                        <p-calendar formControlName="endDate" [showIcon]="true" dateFormat="dd/mm/yy"
-                            placeholder="DD/MM/YYYY" [monthNavigator]="true" [yearNavigator]="true"
+                        <p-datepicker formControlName="endDate" [showIcon]="true" dateFormat="dd/mm/yy"
+                            placeholder="DD/MM/YYYY"
                             yearRange="2000:2030" styleClass="w-full" inputStyleClass="w-full">
-                        </p-calendar>
+                        </p-datepicker>
                     </div>
 
                     <div class="pf-field">
                         <label>Plan Type</label>
-                        <p-dropdown [options]="planTypes" optionLabel="label" optionValue="code" formControlName="planType" placeholder="Select Plan" styleClass="w-full"></p-dropdown>
+                        <p-select [options]="planTypes" optionLabel="label" optionValue="code" formControlName="planType" placeholder="Select Plan" styleClass="w-full"></p-select>
                     </div>
                     <div class="pf-field">
                         <label>Holder Name</label>
@@ -132,25 +132,26 @@
                 <div class="field-grid g1 mb-section">
                     <div class="pf-field">
                         <label>Address</label>
-                        <textarea pInputTextarea rows="2" formControlName="address" class="w-full"></textarea>
+                        <textarea pTextarea rows="2" formControlName="address" class="w-full"></textarea>
                     </div>
                     <div class="pf-field">
                         <label>Notes</label>
-                        <textarea pInputTextarea rows="4" formControlName="notes" class="w-full"></textarea>
+                        <textarea pTextarea rows="4" formControlName="notes" class="w-full"></textarea>
                     </div>
                 </div>
 
+                <small class="p-error" role="alert" *ngIf="insuranceForm.hasError('dateOrder')">End date must be on or after start date.</small>
                 <small class="p-error" *ngIf="error">{{ error }}</small>
                 <small class="p-success" *ngIf="success">{{ success }}</small>
 
                 <div class="pf-divider"></div>
                 <div class="pf-btn-row">
-                    <button pButton type="button" icon="pi pi-times" label="Cancel"
-                        class="p-button-sm p-button-secondary" (click)="onCancel()">
+                    <button pButton type="button"
+                        class="p-button-sm p-button-secondary" (click)="onCancel()"><i pButtonIcon class="pi pi-times" aria-hidden="true"></i><span pButtonLabel>Cancel</span>
                     </button>
-                    <button *ngIf="!isView" pButton type="submit" icon="pi pi-check"
-                        [label]="isEdit ? 'Update Insurance' : 'Save Insurance'" class="p-button-sm pf-btn-primary"
-                        [loading]="loading" [disabled]="insuranceForm.invalid || loading">
+                    <button *ngIf="!isView" pButton type="submit"
+                        class="p-button-sm pf-btn-primary"
+                        [loading]="loading" [disabled]="insuranceForm.invalid || loading"><i pButtonIcon class="pi pi-check" aria-hidden="true"></i><span pButtonLabel>{{ isEdit ? 'Update Insurance' : 'Save Insurance' }}</span>
                     </button>
                 </div>
 

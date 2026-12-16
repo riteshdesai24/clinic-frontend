@@ -1,19 +1,22 @@
+import { clinicViewRole } from 'src/app/core/session';
 import { readAllListPages } from 'src/app/shared/read-all-list-pages';
 import { Subscription } from 'rxjs';
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { OverlayPanel } from 'primeng/overlaypanel';
+import { Popover } from 'primeng/popover';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-appointment-list',
   templateUrl: './appointment-list.component.html',
   styleUrls: ['./appointment-list.component.scss']
 })
 export class AppointmentListComponent implements OnInit, OnDestroy {
 
-  @ViewChild('filterPanel') filterPanel!: OverlayPanel;
+  @ViewChild('filterPanel') filterPanel!: Popover;
 
   appointmentList: any[] = [];
   filteredAppointmentList: any[] = [];
@@ -59,7 +62,7 @@ export class AppointmentListComponent implements OnInit, OnDestroy {
     try {
       const user = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
       this.currentUser = user;
-      const role = String(user.role || '').toUpperCase();
+      const role = clinicViewRole(user);
       this.isAdmin = role === 'ADMIN';
       this.isDoctor = role === 'DOCTOR' || role === 'DR';
       [user.doctorId, user.staffId, user._id, user.id, user.userId].forEach(id => {
@@ -118,12 +121,12 @@ export class AppointmentListComponent implements OnInit, OnDestroy {
     const params = this.listParams(page, this.pageSize);
     this.listRequest = this.api.getAppointmentList(params).subscribe({
       next: res => {
-        const lastPage = Math.max(1, res.totalPages);
+        const lastPage = Math.max(1, res.totalPages ?? 1);
         if (page > lastPage) { this.loadAppointments(lastPage); return; }
         const records = Array.isArray(res.data) ? res.data : res.data?.appointments || [];
         const rows = records.map((appointment: any) => this.toListItem(appointment));
         this.appointmentList = this.filteredAppointmentList = this.visibleAppointmentList = rows;
-        this.totalRecords = res.count;
+        this.totalRecords = res.count ?? rows.length;
         this.page = page;
         this.loading = false;
       },

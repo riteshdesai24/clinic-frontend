@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { validateFields } from 'src/app/shared/validation';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -8,6 +9,8 @@ import { LayoutService } from 'src/app/layout/service/app.layout.service';
 import { AuthService } from 'src/app/demo/service/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
   selector: 'app-staff',
   templateUrl: './staff.component.html',
   styleUrls: ['./staff.component.scss']
@@ -19,11 +22,9 @@ export class StaffComponent implements OnInit, OnDestroy {
   loading = false;
   error: string | null = null;
   success: string | null = null;
-  passwordSent = false;
 
   clinicname = '';
   clinicId = '';
-  adminEmail = 'riteshdesai24@gmail.com';
 
   isUser: string | null = null;
   isEdit = false;
@@ -53,6 +54,7 @@ export class StaffComponent implements OnInit, OnDestroy {
   previewingDocument: any = null;
   previewBlob: Blob | null = null;
   private previewObjectUrl: string | null = null;
+  private afterSaveTimer?: ReturnType<typeof setTimeout>;
   documentsLoading = false;
   documentsListError = '';
   activeDoctorTab: 'details' | 'documents' = 'details';
@@ -112,7 +114,10 @@ export class StaffComponent implements OnInit, OnDestroy {
     return options.find(option => option.code === value || option.label.toLowerCase() === value.toLowerCase())?.code || legacyCodes[value] || value;
   }
 
-  ngOnDestroy(): void { this.revokePreviewUrl(); }
+  ngOnDestroy(): void {
+    this.revokePreviewUrl();
+    if (this.afterSaveTimer) clearTimeout(this.afterSaveTimer);
+  }
 
   ngOnInit(): void {
     this.userId = this.route.snapshot.queryParamMap.get('id');
@@ -123,8 +128,11 @@ export class StaffComponent implements OnInit, OnDestroy {
     const viewMode = this.route.snapshot.queryParamMap.get('view');
     if (viewMode === 'true') this.isview = true;
 
-    this.clinic = localStorage.getItem('clinic') || sessionStorage.getItem('clinic') || '{}';
-    this.clinic = JSON.parse(this.clinic);
+    try {
+      this.clinic = JSON.parse(localStorage.getItem('clinic') || sessionStorage.getItem('clinic') || '{}') || {};
+    } catch {
+      this.clinic = {};
+    }
     this.clinicname = this.clinic.clinicName || '';
     this.clinicId   = this.clinic._id || '';
 
@@ -145,7 +153,6 @@ export class StaffComponent implements OnInit, OnDestroy {
       emergencyContactName: [''],
       emergencyContactPhone: [''],
       emergencyRelationship: [''],
-      // password:       [''],
       specialization: [''],
       registrationNumber: ['', this.isUser === 'Doctor' ? [Validators.required, Validators.pattern(/\S/)] : []],
       secondarySpecialization: [''],
@@ -175,7 +182,7 @@ export class StaffComponent implements OnInit, OnDestroy {
       this.staffForm.get('specialization')?.updateValueAndValidity();
     }
 
-    this.togglePasswordValidation();
+    validateFields(this.staffForm);
 
     if (this.isEdit && this.userId) {
       if (this.isUser === 'Doctor') {
@@ -194,23 +201,13 @@ export class StaffComponent implements OnInit, OnDestroy {
     return this.staffForm.controls;
   }
 
-  togglePasswordValidation(): void {
-    const pass = this.staffForm.get('password');
-    if (this.isEdit || this.isview) {
-      pass?.clearValidators();
-      pass?.setValue('');
-    } else {
-      pass?.setValidators([Validators.required, Validators.minLength(6)]);
-    }
-    pass?.updateValueAndValidity();
-  }
-
   onSubmit(): void {
+    if (this.loading || this.isview) return;
     if (this.staffForm.invalid) {
       this.staffForm.markAllAsTouched();
-      const personalInvalid = ['firstName', 'lastName', 'email', 'phone'].some(name => this.staffForm.get(name)?.invalid);
+      const personalInvalid = ['firstName', 'lastName', 'email', 'phone', 'emergencyContactPhone', 'dateOfBirth'].some(name => this.staffForm.get(name)?.invalid);
       this.activeFormTab = personalInvalid ? 'personal'
-        : this.isUser === 'Doctor' && ['specialization', 'registrationNumber'].some(name => this.staffForm.get(name)?.invalid) ? 'professional'
+        : ['specialization', 'registrationNumber', 'yearsExperience', 'consultationFee'].some(name => this.staffForm.get(name)?.invalid) ? 'professional'
         : 'access';
       return;
     }
@@ -248,6 +245,8 @@ export class StaffComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         const doctorId = res?.data?.doctor?._id || res?.data?._id || res?.doctor?._id || res?._id;
         if (this.selectedDocuments.length && doctorId) {
+          this.userId = doctorId;
+          this.isEdit = true;
           this.isUser === 'Doctor'
             ? this.uploadDoctorDocuments(doctorId, () => this.showCreated())
             : this.uploadStaffDocuments(doctorId, () => this.showCreated());
@@ -333,16 +332,24 @@ export class StaffComponent implements OnInit, OnDestroy {
           staffname: s.staffname ?? s.name ?? s.fullName ?? '',
           firstName: s.firstName ?? String(s.staffname ?? s.name ?? s.fullName ?? '').trim().split(/\s+/)[0] ?? '',
           lastName: s.lastName ?? String(s.staffname ?? s.name ?? s.fullName ?? '').trim().split(/\s+/).slice(1).join(' ') ?? '',
-          dateOfBirth: s.dateOfBirth ?? s.dob ?? '',
+          dateOfBirth: s.dateOfBirth || s.dob ? new Date(s.dateOfBirth || s.dob) : null,
           gender: this.optionCode(s.gender, this.genderOptions),
           email:     s.email ?? '',
           phone:     s.phone ?? s.mobile ?? '',
           address: s.address ?? '', city: s.city ?? '', state: s.state ?? '', postalCode: s.postalCode ?? s.pincode ?? '', country: this.optionCode(s.country, this.countryOptions),
-          emergencyContactName: s.emergencyContactName ?? '', emergencyContactPhone: s.emergencyContactPhone ?? '', emergencyRelationship: s.emergencyRelationship ?? ''
+          emergencyContactName: s.emergencyContactName ?? '', emergencyContactPhone: s.emergencyContactPhone ?? '', emergencyRelationship: s.emergencyRelationship ?? '',
+          profession: s.profession ?? '', qualifications: s.qualifications ?? '', yearsExperience: s.yearsExperience ?? '',
+          education: s.education ?? '', certifications: s.certifications ?? '', department: s.department ?? '',
+          position: s.position ?? '', professionalBio: s.professionalBio ?? '',
+          employmentType: this.optionCode(s.employmentType, this.employmentTypeOptions) || 'FT',
+          joiningDate: s.joiningDate ? new Date(s.joiningDate) : null,
+          employeeId: s.employeeId ?? '',
+          employmentStatus: this.optionCode(s.employmentStatus, this.employmentStatusOptions) || 'AC',
+          username: s.username ?? '',
+          accountStatus: this.optionCode(s.accountStatus, this.accountStatusOptions) || 'AC'
         });
         this.loadStaffDocuments(id);
-        this.togglePasswordValidation();
-        this.loading = false;
+            this.loading = false;
       },
       error: err => this.handleError(err)
     });
@@ -359,30 +366,31 @@ export class StaffComponent implements OnInit, OnDestroy {
           staffname:      d.staffname ?? d.name ?? d.fullName ?? '',
           firstName: d.firstName ?? String(d.staffname ?? d.name ?? d.fullName ?? '').trim().split(/\s+/)[0] ?? '',
           lastName: d.lastName ?? String(d.staffname ?? d.name ?? d.fullName ?? '').trim().split(/\s+/).slice(1).join(' ') ?? '',
-          dateOfBirth: d.dateOfBirth ?? d.dob ?? '',
+          dateOfBirth: d.dateOfBirth || d.dob ? new Date(d.dateOfBirth || d.dob) : null,
           gender: this.optionCode(d.gender, this.genderOptions),
           email:          d.email ?? '',
           phone:          d.phone ?? d.mobile ?? '',
           specialization: d.specialization ?? d.speciality ?? '',
           registrationNumber: d.registrationNumber ?? d.registrationNo ?? d.medicalRegistrationNumber ?? '',
           secondarySpecialization: d.secondarySpecialization ?? '',
-          licenseExpiryDate: d.licenseExpiryDate ?? '',
+          licenseExpiryDate: d.licenseExpiryDate ? new Date(d.licenseExpiryDate) : null,
           qualifications: d.qualifications ?? '', yearsExperience: d.yearsExperience ?? '', education: d.education ?? '', certifications: d.certifications ?? '',
           profession: d.profession ?? '', department: d.department ?? '', position: d.position ?? '', consultationFee: d.consultationFee ?? '', professionalBio: d.professionalBio ?? '',
           address: d.address ?? '', city: d.city ?? '', state: d.state ?? '', postalCode: d.postalCode ?? d.pincode ?? '', country: this.optionCode(d.country, this.countryOptions),
-          emergencyContactName: d.emergencyContactName ?? '', emergencyContactPhone: d.emergencyContactPhone ?? '', emergencyRelationship: d.emergencyRelationship ?? ''
+          emergencyContactName: d.emergencyContactName ?? '', emergencyContactPhone: d.emergencyContactPhone ?? '', emergencyRelationship: d.emergencyRelationship ?? '',
+          username: d.username ?? '',
+          accountStatus: this.optionCode(d.accountStatus, this.accountStatusOptions) || 'AC'
         });
         this.loadDoctorDocuments(id);
-        this.togglePasswordValidation();
-        this.loading = false;
+            this.loading = false;
       },
       error: err => this.handleError(err)
     });
   }
 
-  onDocumentsSelected(event: Event): void {
+  onDocumentsSelected(event: Event, defaultType?: string): void {
     const input = event.target as HTMLInputElement;
-    this.addDocuments(Array.from(input.files || []));
+    this.addDocuments(Array.from(input.files || []), defaultType);
     input.value = '';
   }
 
@@ -392,18 +400,19 @@ export class StaffComponent implements OnInit, OnDestroy {
     this.addDocuments(Array.from(event.dataTransfer?.files || []));
   }
 
-  private addDocuments(files: File[]): void {
+  private addDocuments(files: File[], defaultType?: string): void {
     const allowed = /\.(jpe?g|png|pdf|svg|docx?)$/i;
     const maxBytes = 24 * 1024 * 1024;
     const rejected = files.filter(file => !allowed.test(file.name) || file.size > maxBytes);
     this.documentsError = rejected.length ? 'Use JPG, PNG, PDF, SVG, DOC or DOCX files up to 24 MB.' : '';
-    if (this.isUser !== 'Doctor' && files.length && !this.staffDocumentType) {
+    const resolvedType = this.staffDocumentType || defaultType || '';
+    if (this.isUser !== 'Doctor' && files.length && !resolvedType) {
       this.documentsError = 'Select a document type before choosing files.';
       return;
     }
     this.selectedDocuments = [...this.selectedDocuments, ...files
       .filter(file => allowed.test(file.name) && file.size <= maxBytes)
-      .map(file => ({ file, fileName: file.name, documentType: this.isUser === 'Doctor' ? undefined : this.staffDocumentType }))];
+      .map(file => ({ file, fileName: file.name, documentType: this.isUser === 'Doctor' ? undefined : resolvedType }))];
   }
 
   updateDocumentFileName(index: number, fileName: string): void {
@@ -515,8 +524,15 @@ export class StaffComponent implements OnInit, OnDestroy {
     this.authService.downloadDoctorAttachment(this.userId, id).subscribe({
       next: blob => {
         this.previewBlob = blob; this.previewKind = this.documentPreviewKind(file, blob.type); this.revokePreviewUrl();
+        // Never let an attachment filename alone authorize an iframe document.
+        if (this.previewKind === 'pdf' && blob.type.split(';')[0] !== 'application/pdf') {
+          this.previewKind = 'other';
+        }
         this.previewObjectUrl = URL.createObjectURL(blob); this.previewImageUrl = this.previewObjectUrl;
-        this.previewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl); this.previewLoading = false;
+        if (this.previewKind === 'pdf') {
+          this.previewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewObjectUrl);
+        }
+        this.previewLoading = false;
       },
       error: () => { this.previewLoading = false; this.previewError = 'Could not open this document. Try downloading it instead.'; }
     });
@@ -592,7 +608,8 @@ export class StaffComponent implements OnInit, OnDestroy {
 
   afterSave(): void {
     this.loading = false;
-    setTimeout(() => this.navigateBack(), 1000);
+    if (this.afterSaveTimer) clearTimeout(this.afterSaveTimer);
+    this.afterSaveTimer = setTimeout(() => this.navigateBack(), 1000);
   }
 
   navigateBack(): void {

@@ -11,9 +11,8 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
 import { FileUploadModule } from 'primeng/fileupload';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ToastModule } from 'primeng/toast';
 
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 
 @NgModule({
   declarations: [InsuranceListComponent],
@@ -26,9 +25,8 @@ import { ConfirmationService, MessageService } from 'primeng/api';
     InputTextModule,
     TooltipModule,
     FileUploadModule,
-    ConfirmDialogModule,
-    ToastModule
+    ConfirmDialogModule
   ],
-  providers: [ConfirmationService, MessageService]
+  providers: [ConfirmationService]
 })
 export class InsuranceListModule { }

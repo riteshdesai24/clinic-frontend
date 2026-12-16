@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "skills": {
+    "angular-developer": {
+      "source": "angular/skills",
+      "sourceType": "github",
+      "skillPath": "angular-developer/SKILL.md",
+      "computedHash": "4722dfbdfbc913f334b0bc41a6d0504c5f85cc43adb7dfb814bc0f4ce9442679"
+    },
+    "angular-new-app": {
+      "source": "angular/skills",
+      "sourceType": "github",
+      "skillPath": "angular-new-app/SKILL.md",
+      "computedHash": "49bd84ab08bd3498c52f476bed48fbb942dc6dbc0925607e84549adbed34bccf"
+    },
+    "build-actions-generator": {
+      "source": "ionic-team/capacitor-skills",
+      "sourceType": "github",
+      "skillPath": "skills/build-actions-generator/SKILL.md",
+      "computedHash": "7fb4065f564cbeaaa32c5b1b4a061ab84681126973082460d12b611ccfd3b1c8"
+    },
+    "capacitor-android-dex-optimization": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-android-dex-optimization/SKILL.md",
+      "computedHash": "7b275edfde3353a4d51c06c4c619137c0e98fc6822beefe2cc510ca512e16df4"
+    },
+    "capacitor-angular": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-angular/SKILL.md",
+      "computedHash": "187f31eb551e0a76b597686f9a8079ef0ae70f80735e6f854811d7d8c14c8fa9"
+    },
+    "capacitor-app-creation": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-app-creation/SKILL.md",
+      "computedHash": "1a92c4754a6d54434c645bbef61036a1bc816eab49ec96749ca2baf9e018f620"
+    },
+    "capacitor-app-development": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-app-development/SKILL.md",
+      "computedHash": "6609a37e66b1cb48a2349b1e57cfef9a02d8a2c561d5a36014f52e04b045438e"
+    },
+    "capacitor-app-spm-migration": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-app-spm-migration/SKILL.md",
+      "computedHash": "64e9b8765fa333197f097f9114b60f4ba9eb79f60dd071f38553bf5676ab462c"
+    },
+    "capacitor-app-upgrades": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-app-upgrades/SKILL.md",
+      "computedHash": "825bf33a0af6b9241ca952aba81026cf949cdaa0125da533ed6718b32bbc413d"
+    },
+    "capacitor-expert": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-expert/SKILL.md",
+      "computedHash": "0b1eecdc22cea1d957cb353a131cf27a0fb7a352dfe73e19901166ccbb9c340b"
+    },
+    "capacitor-in-app-purchases": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-in-app-purchases/SKILL.md",
+      "computedHash": "a30b835479db050ac95d0ea40147ab78a68e21ee17f21d260b059d3a96c93f63"
+    },
+    "capacitor-mcp": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-mcp/SKILL.md",
+      "computedHash": "0d6bf9d06822b5b6d32605ba94e94808702c2d6c09008b92464cae100a5c70b7"
+    },
+    "capacitor-platforms": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-platforms/SKILL.md",
+      "computedHash": "5ae8107a9d257a1bd0aca329954efcdf9d923b6bf5c802633d9eddd2e0f7bfd4"
+    },
+    "capacitor-plugin-development": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-plugin-development/SKILL.md",
+      "computedHash": "37791577896a2b3dd7fd055ebf45bb11236ce51bf547c97bee02f3e8b51ff8b0"
+    },
+    "capacitor-plugin-generator": {
+      "source": "ionic-team/capacitor-skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-plugin-generator/SKILL.md",
+      "computedHash": "24589f2ca52d65c84a67e1b7666ef881934eb9520c0bb5ef321fe777baff5035"
+    },
+    "capacitor-plugin-spm-support": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-plugin-spm-support/SKILL.md",
+      "computedHash": "62c49e9294558e7c967b946c51bcdb0b4fb4de84a95ed093a1fc36a4efba772d"
+    },
+    "capacitor-plugin-upgrades": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-plugin-upgrades/SKILL.md",
+      "computedHash": "a4242185a667069fde019ef1d55a033c6634dc5214adf59a7da68f7c21f0f112"
+    },
+    "capacitor-plugins": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-plugins/SKILL.md",
+      "computedHash": "a82a9f2043abbc53588c4dd71d5910e5b753ab5556f37b55fc8a242c710aaaa0"
+    },
+    "capacitor-push-notifications": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-push-notifications/SKILL.md",
+      "computedHash": "80b1e3a072765b70d5418ddc659988d6304ce4bcbbe5e25d42d4c765ffbc4911"
+    },
+    "capacitor-react": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-react/SKILL.md",
+      "computedHash": "88f556ee351386a0ed53410f6cb75ed5674bb669da8125b0b82c5a8ac5dc0e7d"
+    },
+    "capacitor-uiscene-migrator": {
+      "source": "ionic-team/capacitor-skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-uiscene-migrator/SKILL.md",
+      "computedHash": "229b5b23456546c5e0cb1683d844f1f1d4fbc39ef5e40368d7ca44f941b660ec"
+    },
+    "capacitor-vue": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-vue/SKILL.md",
+      "computedHash": "647e1d4b72f9e2d31148e696a64da851e6adf3319f2c7f9540526d05d79adaa9"
+    },
+    "capawesome-cli": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capawesome-cli/SKILL.md",
+      "computedHash": "180f69a9f94eba7c9d7a617b58319d9eaeffcee34fb353997024058d3ccfb3f6"
+    },
+    "capawesome-cloud": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capawesome-cloud/SKILL.md",
+      "computedHash": "2c84993bdf1e88966716493a452b1592e5aee8618046503760a97f2ae5c0da7a"
+    },
+    "capawesome-mcp": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capawesome-mcp/SKILL.md",
+      "computedHash": "bdd65c66eb35afe93a1f744459a35532793013a9774336a8f1a659541a43742a"
+    },
+    "capgo-cloud-migration": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/capgo-cloud-migration/SKILL.md",
+      "computedHash": "02b19538ee798c984d7cd67b1877dbf10bc60f01f5eb98fa4270bfb24be0df7b"
+    },
+    "cordova-plugin-migrator": {
+      "source": "ionic-team/capacitor-skills",
+      "sourceType": "github",
+      "skillPath": "skills/cordova-plugin-migrator/SKILL.md",
+      "computedHash": "cb4001fc921ac6b9b655d9de865d967a0191f70c734226352458774594318420"
+    },
+    "ionic-angular": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-angular/SKILL.md",
+      "computedHash": "f3bea30bc23500f40acd4d13a9ead62d3bc4d8f14720aeccec1f6d27481c2572"
+    },
+    "ionic-app-creation": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-app-creation/SKILL.md",
+      "computedHash": "82e4f63f02ebf5fa62f5fa681f3594b9f39d8f698e3203e3fc67d40e90773cb3"
+    },
+    "ionic-app-development": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-app-development/SKILL.md",
+      "computedHash": "a4f4d890968172c1deb3c3f668e47db010668747371c5ef933d7b95574c740f6"
+    },
+    "ionic-app-upgrades": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-app-upgrades/SKILL.md",
+      "computedHash": "9861df01cb934bb53c5115a857a5d39fe683be502d50726fb0c4b100455641cf"
+    },
+    "ionic-appflow-migration": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-appflow-migration/SKILL.md",
+      "computedHash": "f5225d8b69b0a813bc50497c0ba51189331b6cfe0b1fe6c28faaf7f1f921bd74"
+    },
+    "ionic-enterprise-sdk-migration": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-enterprise-sdk-migration/SKILL.md",
+      "computedHash": "6344b2e00fe39646ccad25ec8604ee200c6f4203bc8593a392c6b5c42cac0860"
+    },
+    "ionic-expert": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-expert/SKILL.md",
+      "computedHash": "d132f4caf35f280e57fe40ad93fa38a0b461cf5982e7e3921a5ce478d5667b34"
+    },
+    "ionic-framework-mcp": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-framework-mcp/SKILL.md",
+      "computedHash": "78565a91800928e834888d7e772d645e57a5480c722508dbef6a9f5a0321be6a"
+    },
+    "ionic-react": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-react/SKILL.md",
+      "computedHash": "83fb4a5202d8c0528ad0a89074c0716606ad289bdee87ee59fd597aa35f5657b"
+    },
+    "ionic-vue": {
+      "source": "capawesome-team/skills",
+      "sourceType": "github",
+      "skillPath": "skills/ionic-vue/SKILL.md",
+      "computedHash": "1e96c778bd4bf3a841a71acbb2551cd42dd372ea913dd812f6d260572314eee9"
+    },
+    "ng22-architecture-composition": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-architecture-composition/SKILL.md",
+      "computedHash": "596c353bdaf6dcfc4de55726313cc2e06a744d191c1d2391430ebb0195969791"
+    },
+    "ng22-control-flow": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-control-flow/SKILL.md",
+      "computedHash": "307fe2f19e0f70b5922efcd9a31582d85e8ba2f05f87e8e9d2068e657e0fd40a"
+    },
+    "ng22-deferrable-views": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-deferrable-views/SKILL.md",
+      "computedHash": "df63ef1bec446cbcbb501aea16f0777c67301a544bfc7c1122addcca1051a5b4"
+    },
+    "ng22-forms": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-forms/SKILL.md",
+      "computedHash": "3ac08175ac17054aaab1cf81fdd56e60f8e26ea9ac03a4f3505614d693d7fe57"
+    },
+    "ng22-reactivity": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-reactivity/SKILL.md",
+      "computedHash": "304d0eb646951e08233f0707ba4b4fafdf622f7692c13ead64c7b60efc6a1174"
+    },
+    "ng22-routing-lazy": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-routing-lazy/SKILL.md",
+      "computedHash": "b60bdcdfb4ce608e3b5125cd0ff3062795023979452a8ad407a220df7f9bd766"
+    },
+    "ng22-signal-forms": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-signal-forms/SKILL.md",
+      "computedHash": "1d570672c867b9a6a4339cd80de7904a2c2920cf04edddd730e7f1a36aced0da"
+    },
+    "ng22-ssr-hydration": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-ssr-hydration/SKILL.md",
+      "computedHash": "be730c9ca1908446a3926e5aac98fb8c860f9a30a4d64ffe4c5eb980a32cf0e6"
+    },
+    "ng22-testing": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-testing/SKILL.md",
+      "computedHash": "6d4d34b38bae6c4d2926023db71a6e4f3faa60ab52b50c03bb2f364de8f919be"
+    },
+    "ng22-vitest": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-vitest/SKILL.md",
+      "computedHash": "b1446a25e6d2ad8a87e09fae648b72787b4e25a8dd97636ad9fb48ed74a17976"
+    },
+    "ng22-zoneless": {
+      "source": "PavanAnguluri/angular22-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/ng22-zoneless/SKILL.md",
+      "computedHash": "31a9944ac0e5b64e634252c06b5da1bf4f5bebfb999e5093ad2f79e19250556d"
+    }
+  }
+}

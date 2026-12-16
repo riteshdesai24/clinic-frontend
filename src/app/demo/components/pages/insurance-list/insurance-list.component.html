@@ -13,7 +13,7 @@
           </div>
         </div>
         <div class="il-header-right">
-          <p-fileUpload
+          <p-fileupload
             mode="basic"
             name="insuranceExcel"
             accept=".csv,.xlsx,.xls"
@@ -23,13 +23,13 @@
             [showUploadButton]="false"
             [showCancelButton]="false"
             (onSelect)="onInsuranceFileSelect($event)">
-          </p-fileUpload>
+          </p-fileupload>
           <button
             pButton
-            icon="pi pi-plus"
-            label="Add Insurance"
+
+
             class="il-add-btn"
-            (click)="createInsurance()">
+            (click)="createInsurance()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Insurance</span>
           </button>
         </div>
       </div>
@@ -40,6 +40,7 @@
           <input
             pInputText
             type="text"
+            aria-label="Search insurance records"
             (input)="onSearch($event)"
             placeholder="Search by insurer, policy or company..." />
         </span>
@@ -52,7 +53,7 @@
         [paginator]="false"
         styleClass="il-table">
 
-        <ng-template pTemplate="header">
+        <ng-template #header>
           <tr>
             <th>Insurer</th>
             <th>Policy</th>
@@ -62,7 +63,7 @@
           </tr>
         </ng-template>
 
-        <ng-template pTemplate="body" let-item>
+        <ng-template #body let-item>
           <tr>
             <td>
               <div class="insurance-cell">
@@ -90,31 +91,34 @@
               <div class="action-row">
                 <button
                   pButton
-                  icon="pi pi-eye"
+                  type="button"
                   class="action-btn action-view"
                   pTooltip="View"
-                  (click)="viewInsurance(item)">
+                  aria-label="View insurance"
+                  (click)="viewInsurance(item)"><i pButtonIcon class="pi pi-eye" aria-hidden="true"></i>
                 </button>
                 <button
                   pButton
-                  icon="pi pi-pencil"
+                  type="button"
                   class="action-btn action-edit"
                   pTooltip="Edit"
-                  (click)="editInsurance(item)">
+                  aria-label="Edit insurance"
+                  (click)="editInsurance(item)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i>
                 </button>
                 <button
                   pButton
-                  icon="pi pi-trash"
+                  type="button"
                   class="action-btn action-delete"
                   pTooltip="Delete"
-                  (click)="deleteInsurance(item)">
+                  aria-label="Delete insurance"
+                  (click)="deleteInsurance(item)"><i pButtonIcon class="pi pi-trash" aria-hidden="true"></i>
                 </button>
               </div>
             </td>
           </tr>
         </ng-template>
 
-        <ng-template pTemplate="emptymessage">
+        <ng-template #emptymessage>
           <tr>
             <td colspan="5">
               <div class="empty-state">
@@ -129,4 +133,5 @@
       <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
     </div>
   </div>
+  <p-confirmdialog></p-confirmdialog>
 </div>

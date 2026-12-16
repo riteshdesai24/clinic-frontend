@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { loginIdentifier } from 'src/app/shared/validation';
+import { startSession } from 'src/app/core/session';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { LayoutService } from 'src/app/layout/service/app.layout.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -6,6 +8,8 @@ import { AuthService } from 'src/app/demo/service/auth.service';
 import { MembershipAccessService } from 'src/app/core/membership-access.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false,
     selector: 'app-login',
     styleUrls: ['./login.component.scss'],
     templateUrl: './login.component.html'
@@ -35,7 +39,7 @@ export class LoginComponent implements OnInit {
     // ✅ Initialize Forms
     private initForms() {
         this.loginForm = this.fb.group({
-            email: ['', [Validators.required]],
+            email: ['', [Validators.required, loginIdentifier]],
             password: ['', [Validators.required, Validators.minLength(6)]]
         });
 
@@ -58,6 +62,7 @@ export class LoginComponent implements OnInit {
 
     // ✅ LOGIN
     onSubmit() {
+        if (this.loading) return;
         if (this.loginForm.invalid) {
             this.loginForm.markAllAsTouched();
             return;
@@ -70,28 +75,17 @@ export class LoginComponent implements OnInit {
 
         this.authService.login(email, password).subscribe({
             next: (res) => {
-                ['token', 'user', 'clinic'].forEach((key) => {
-                    localStorage.removeItem(key);
-                    sessionStorage.removeItem(key);
-                });
-                // ✅ Store token safely
-                if (res?.token) {
-                    localStorage.setItem('token', res.token);
-                    sessionStorage.setItem('token', res.token);
+                if (!startSession(res)) {
+                    this.error = 'Unable to start a session. Please sign in again.';
+                    return;
                 }
-
-                // Optional: store user data
-                if (res?.user) {
-                    localStorage.setItem('user', JSON.stringify(res.user));
-                    sessionStorage.setItem('user', JSON.stringify(res.user));
-                }
-                if (res?.clinic) {
-                    localStorage.setItem('clinic', JSON.stringify(res.clinic));
-                    sessionStorage.setItem('clinic', JSON.stringify(res.clinic));
-                }
-
                 const returnUrl = this.router.parseUrl(this.router.url).queryParams['returnUrl'];
-                const destination = typeof returnUrl === 'string' && returnUrl.startsWith('/')
+                const isSafeReturnUrl = typeof returnUrl === 'string'
+                    && returnUrl.startsWith('/')
+                    && !returnUrl.startsWith('//')
+                    && !returnUrl.startsWith('/\\')
+                    && !/^\/superadmin(\/|$)/i.test(returnUrl);
+                const destination = isSafeReturnUrl
                     ? returnUrl
                     : this.membershipAccess.hasActivePlan() ? '/' : '/pages/membership';
                 this.router.navigateByUrl(destination);
@@ -110,6 +104,7 @@ export class LoginComponent implements OnInit {
 
     // ✅ FORGOT PASSWORD
     onForgotSubmit() {
+        if (this.loading) return;
         if (this.forgotForm.invalid) {
             this.forgotForm.markAllAsTouched();
             return;

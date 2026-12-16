@@ -12,17 +12,17 @@
       </div>
       <div class="pf-field">
         <label for="treatment-category">Treatment Category <span class="req">*</span></label>
-        <p-dropdown inputId="treatment-category" [options]="categories" optionLabel="name" optionValue="_id"
+        <p-select inputId="treatment-category" [options]="categories" optionLabel="name" optionValue="_id"
           formControlName="treatmentCategoryId" placeholder="Select a category" [filter]="true"
-          (onChange)="selectCategory($event.value)"></p-dropdown>
+          (onChange)="selectCategory($event.value)"></p-select>
         <small class="p-error" *ngIf="categoryError" role="alert">{{ categoryError }}</small>
         <small *ngIf="!categoryError && !categories.length"><a routerLink="/pages/treatment-categories">Manage treatment categories</a></small>
         <small class="p-error" *ngIf="f['treatmentCategoryId'].touched && f['treatmentCategoryId'].invalid">Select a treatment category.</small>
       </div>
       <div class="pf-field">
         <label for="treatment-code-type">Code Type <span class="req">*</span></label>
-        <p-dropdown inputId="treatment-code-type" [options]="codeTypes" optionLabel="label" optionValue="code"
-          formControlName="codeType"></p-dropdown>
+        <p-select inputId="treatment-code-type" [options]="codeTypes" optionLabel="label" optionValue="code"
+          formControlName="codeType"></p-select>
       </div>
       <div class="treatment-charge">
         <div class="pf-field">
@@ -67,14 +67,14 @@
       </div>
       <div class="pf-field">
         <label for="treatment-status">Status</label>
-        <p-dropdown inputId="treatment-status" [options]="statuses" optionLabel="label" optionValue="code" formControlName="status"></p-dropdown>
+        <p-select inputId="treatment-status" [options]="statuses" optionLabel="label" optionValue="code" formControlName="status"></p-select>
       </div>
       <div class="pf-field treatment-wide">
         <label for="treatment-description">Description</label>
-        <textarea pInputTextarea id="treatment-description" rows="4" formControlName="description"></textarea>
+        <textarea pTextarea id="treatment-description" rows="4" formControlName="description"></textarea>
       </div>
     </div>
     <small class="p-error" *ngIf="error">{{ error }}</small>
-    <div class="pf-divider"></div><div class="pf-btn-row"><button pButton type="button" icon="pi pi-times" label="Cancel" class="p-button-sm p-button-secondary" [disabled]="loading" (click)="cancel()"></button><button pButton type="submit" icon="pi pi-check" [label]="isEdit ? 'Update Treatment' : 'Create Treatment'" class="p-button-sm pf-btn-primary" [loading]="loading" [disabled]="form.invalid || loading"></button></div>
+    <div class="pf-divider"></div><div class="pf-btn-row"><button pButton type="button" class="p-button-sm p-button-secondary" [disabled]="loading" (click)="cancel()"><i pButtonIcon class="pi pi-times" aria-hidden="true"></i><span pButtonLabel>Cancel</span></button><button pButton type="submit" class="p-button-sm pf-btn-primary" [loading]="loading" [disabled]="form.invalid || loading"><i pButtonIcon class="pi pi-check" aria-hidden="true"></i><span pButtonLabel>{{ isEdit ? 'Update Treatment' : 'Create Treatment' }}</span></button></div>
   </form>
 </div></div></div>
