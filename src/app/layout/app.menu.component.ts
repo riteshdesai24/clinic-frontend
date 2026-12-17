@@ -1,9 +1,10 @@
 import { MembershipAccessService } from '../core/membership-access.service';
-import { clinicViewRole } from 'src/app/core/session';
+import { attendanceCapabilities, clinicViewRole } from 'src/app/core/session';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LayoutService } from './service/app.layout.service';
 import { AuthService } from '../demo/service/auth.service';
+import { AttendanceLeaveService } from '../demo/service/attendance-leave.service';
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -13,10 +14,12 @@ import { AuthService } from '../demo/service/auth.service';
 })
 export class AppMenuComponent implements OnInit {
     private readonly membership = inject(MembershipAccessService);
+    private readonly leaveApi = inject(AttendanceLeaveService, { optional: true });
     model: any[] = [];
     canManageStaff = false;
     clinicPlan = '';
     user: any = {};
+    pendingLeaveCount = 0;
 
     private readonly destroyRef = inject(DestroyRef);
 
@@ -26,6 +29,12 @@ export class AppMenuComponent implements OnInit {
     ) {}
 
     ngOnInit() {
+        this.leaveApi?.pendingLeaveCount$
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(count => {
+                this.pendingLeaveCount = count;
+                this.buildMenu();
+            });
         this.refreshUserAndPlan();
     }
 
@@ -47,6 +56,12 @@ export class AppMenuComponent implements OnInit {
         const status = this.membership.status();
         this.canManageStaff = status.active && status.trial && this.user.role === 'ADMIN';
         this.buildMenu();
+        const caps = attendanceCapabilities(this.user);
+        if (caps.canApproveLeave && this.leaveApi && (localStorage.getItem('token') || sessionStorage.getItem('token'))) {
+            this.leaveApi.getLeaveRequests({ status: 'PENDING', limit: 1 })
+                .pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe({ error: () => {} });
+        }
         if (this.canManageStaff) return;
         if (String(this.user.role || '').toUpperCase() === 'ADMIN' && this.clinicPlan) {
             this.authService.getPlans().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -96,6 +111,12 @@ export class AppMenuComponent implements OnInit {
                             icon: 'pi pi-fw pi-clock',
                             routerLink: ['/pages/attendance'],
                         },
+                        {
+                            label: 'Leave Management',
+                            icon: 'pi pi-fw pi-calendar-plus',
+                            routerLink: ['/pages/leaves'],
+                            ...(this.pendingLeaveCount > 0 ? { badge: String(this.pendingLeaveCount) } : {}),
+                        },
                     ],
                 },
             ];
@@ -136,6 +157,11 @@ export class AppMenuComponent implements OnInit {
                             label: 'Attendance',
                             icon: 'pi pi-fw pi-clock',
                             routerLink: ['/pages/attendance'],
+                        },
+                        {
+                            label: 'Leave Management',
+                            icon: 'pi pi-fw pi-calendar-plus',
+                            routerLink: ['/pages/leaves'],
                         },
                     ],
                 },
@@ -199,6 +225,12 @@ export class AppMenuComponent implements OnInit {
                                   label: 'Attendance',
                                   icon: 'pi pi-fw pi-clock',
                                   routerLink: ['/pages/attendance'],
+                              },
+                              {
+                                  label: 'Leave Management',
+                                  icon: 'pi pi-fw pi-calendar-plus',
+                                  routerLink: ['/pages/leaves'],
+                                  ...(this.pendingLeaveCount > 0 ? { badge: String(this.pendingLeaveCount) } : {}),
                               },
                           ]
                         : []),

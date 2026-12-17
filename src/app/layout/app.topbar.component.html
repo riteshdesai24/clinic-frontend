@@ -18,6 +18,26 @@
 
     <div #topbarmenu class="layout-topbar-menu"
         [ngClass]="{'layout-topbar-menu-mobile-active': layoutService.state.profileSidebarVisible}">
+        <button type="button" aria-label="Notifications" class="p-link layout-topbar-button notif-trigger" (click)="loadNotifications(); notifPanel.toggle($event)">
+            <i class="pi pi-bell" aria-hidden="true"></i>
+            <span class="notif-count" *ngIf="unreadNotifications > 0">{{ unreadNotifications }}</span>
+            <span>Notifications</span>
+        </button>
+        <p-popover #notifPanel appendTo="body">
+            <div class="notif-panel">
+                <div class="notif-head">
+                    <strong>Notifications</strong>
+                    <button type="button" *ngIf="unreadNotifications > 0" (click)="markAllRead()">Mark all read</button>
+                </div>
+                <p *ngIf="!notifications.length" class="notif-empty">No attendance or leave notifications.</p>
+                <div class="notif-list" *ngIf="notifications.length">
+                    <button type="button" class="notif-item" *ngFor="let item of notifications" [class.unread]="!item.read" (click)="openNotification(item, notifPanel)">
+                        <strong>{{ item.title }}</strong>
+                        <span>{{ item.message }}</span>
+                    </button>
+                </div>
+            </div>
+        </p-popover>
         <button type="button" aria-label="Profile" class="p-link layout-topbar-button" (click)="menu.toggle($event)">
             <i class="pi pi-user"></i>
             <span>Profile</span>

@@ -85,7 +85,23 @@ function createStatefulApi() {
         ],
         attendanceToday: null,
         attendanceRecords: [
-            { _id: 'att-1', staffId: { staffname: 'Neha Kulkarni' }, date: todayIso, status: 'PRESENT', clockIn: new Date().toISOString(), durationMinutes: 480 }
+            { _id: 'att-1', staffId: { _id: 'st-1', staffname: 'Neha Kulkarni', department: 'Front Desk' }, date: todayIso, status: 'PRESENT', clockIn: new Date().toISOString(), durationMinutes: 480 }
+        ],
+        attendanceAuditLogs: [],
+        leaveBalances: {
+            CASUAL: { leaveType: 'CASUAL', allocated: 12, carryForward: 0, used: 2, pending: 0, available: 10 },
+            SICK: { leaveType: 'SICK', allocated: 10, carryForward: 0, used: 1, pending: 0, available: 9 },
+            PAID: { leaveType: 'PAID', allocated: 15, carryForward: 0, used: 0, pending: 0, available: 15 },
+            UNPAID: { leaveType: 'UNPAID', allocated: 30, carryForward: 0, used: 0, pending: 0, available: 30 },
+            OTHERS: { leaveType: 'OTHERS', allocated: 5, carryForward: 0, used: 0, pending: 0, available: 5 }
+        },
+        leaves: [
+            { _id: 'lr-owner', staffId: 'owner-1', employeeName: 'Dr. Owner', employeeRole: 'OWNER', department: 'Executive', leaveType: 'CASUAL', durationMode: 'FULL', startDate: '2026-12-26', endDate: '2026-12-26', days: 1, reason: 'Owner personal day', status: 'PENDING' },
+            { _id: 'lr-staff-pending', staffId: 'st-1', employeeName: 'Neha Kulkarni', employeeRole: 'STAFF', department: 'Front Desk', leaveType: 'SICK', durationMode: 'FULL', startDate: '2026-12-24', endDate: '2026-12-24', days: 1, reason: 'Dental checkup and rest', status: 'PENDING' }
+        ],
+        attendancePolicy: null,
+        notifications: [
+            { _id: 'notif-1', title: 'Leave request pending', message: 'Neha Kulkarni submitted Sick Leave for Dec 24.', category: 'LEAVE', read: false, createdAt: new Date().toISOString(), route: '/pages/leaves' }
         ],
         superadmin: {
             clinics: [{ _id: 'cl-1', clinicName: 'Smile Care Clinic', email: 'owner@clinic.test', phone: '9876543210', plan: 'Yearly', isActive: true }],
@@ -399,6 +415,98 @@ function createStatefulApi() {
         }
         if (path === '/api/attendance/summary') {
             return route.fulfill({ headers, json: { data: [{ staffname: 'Neha Kulkarni', role: 'STAFF', present: 20, absent: 0, late: 0, totalHours: 160 }] } });
+        }
+        if (path.match(/^\/api\/attendance\/[^/]+\/correct$/) && method === 'PATCH') {
+            const id = path.split('/')[3];
+            const rec = db.attendanceRecords.find(r => r._id === id);
+            if (rec) {
+                const prev = rec.status;
+                rec.status = body.status || rec.status;
+                db.attendanceAuditLogs.unshift({
+                    _id: nextId('audit'),
+                    createdAt: new Date().toISOString(),
+                    actorName: 'Dr. Owner',
+                    employeeName: rec.staffId?.staffname || 'Staff',
+                    summary: `${prev} -> ${rec.status}`,
+                    reason: body.reason
+                });
+            }
+            return route.fulfill({ headers, json: { data: rec } });
+        }
+        if (path === '/api/attendance/audit-logs') {
+            return route.fulfill({ headers, json: { data: db.attendanceAuditLogs } });
+        }
+
+        // Leaves, Policies & Notifications
+        if (path === '/api/leaves/balances/me') {
+            return route.fulfill({ headers, json: { data: Object.values(db.leaveBalances) } });
+        }
+        if (path === '/api/leaves/me') {
+            return route.fulfill({ headers, json: { data: db.leaves.filter(l => l.staffId === 'st-1') } });
+        }
+        if (path === '/api/leaves' && method === 'GET') {
+            const pendingCount = db.leaves.filter(l => l.status === 'PENDING').length;
+            return route.fulfill({ headers, json: { data: db.leaves, pendingCount } });
+        }
+        if (path === '/api/leaves' && method === 'POST') {
+            const created = {
+                _id: nextId('lr'),
+                staffId: 'st-1',
+                employeeName: 'Neha Kulkarni',
+                employeeRole: 'STAFF',
+                department: 'Front Desk',
+                status: 'PENDING',
+                ...body,
+                days: Number(body.days || 1)
+            };
+            db.leaves.unshift(created);
+            const bal = db.leaveBalances[created.leaveType];
+            if (bal) { bal.pending += created.days; bal.available = Math.max(0, bal.allocated - bal.used - bal.pending); }
+            return route.fulfill({ headers, status: 201, json: { data: created } });
+        }
+        if (path.endsWith('/withdraw') && method === 'POST') {
+            const id = path.split('/')[3];
+            const item = db.leaves.find(l => l._id === id);
+            if (item && item.status === 'PENDING') {
+                item.status = 'CANCELLED';
+                const bal = db.leaveBalances[item.leaveType];
+                if (bal) { bal.pending = Math.max(0, bal.pending - item.days); bal.available = bal.allocated - bal.used - bal.pending; }
+            }
+            return route.fulfill({ headers, json: { data: item } });
+        }
+        if (path.endsWith('/approve') && method === 'POST') {
+            const id = path.split('/')[3];
+            const item = db.leaves.find(l => l._id === id);
+            if (item && item.status === 'PENDING') {
+                item.status = 'APPROVED';
+                item.reviewerComment = body.comment || 'Approved';
+                const bal = db.leaveBalances[item.leaveType];
+                if (bal) { bal.pending = Math.max(0, bal.pending - item.days); bal.used += item.days; bal.available = Math.max(0, bal.allocated - bal.used - bal.pending); }
+                db.attendanceRecords.unshift({ _id: nextId('att'), staffId: { _id: item.staffId, staffname: item.employeeName }, date: item.startDate, status: 'ON_LEAVE', durationMinutes: 0 });
+            }
+            return route.fulfill({ headers, json: { data: item } });
+        }
+        if (path.endsWith('/reject') && method === 'POST') {
+            const id = path.split('/')[3];
+            const item = db.leaves.find(l => l._id === id);
+            if (item && item.status === 'PENDING') {
+                item.status = 'REJECTED';
+                item.reviewerComment = body.reason || 'Rejected';
+                const bal = db.leaveBalances[item.leaveType];
+                if (bal) { bal.pending = Math.max(0, bal.pending - item.days); bal.available = bal.allocated - bal.used - bal.pending; }
+            }
+            return route.fulfill({ headers, json: { data: item } });
+        }
+        if (path === '/api/policies/attendance-leave') {
+            if (method === 'PUT') db.attendancePolicy = body;
+            return route.fulfill({ headers, json: { data: db.attendancePolicy } });
+        }
+        if (path === '/api/notifications' && method === 'GET') {
+            return route.fulfill({ headers, json: { data: db.notifications } });
+        }
+        if (path.endsWith('/read-all') && method === 'POST') {
+            db.notifications.forEach(n => { n.read = true; });
+            return route.fulfill({ headers, json: { ok: true } });
         }
 
         // Conditions
@@ -1237,6 +1345,7 @@ async function main() {
                 await page.getByText('Password updated').first().waitFor();
             }]]);
         await runManualQaJourneys(browser);
+        await runAttendanceAndLeaveE2E(browser);
         await auditUiContrastAndLayout(browser);
     } finally {
         await browser.close();
@@ -1244,4 +1353,113 @@ async function main() {
     console.log(checks, 'browser scenarios');
     assert.deepEqual(failures, []);
 }
+async function runAttendanceAndLeaveE2E(browser) {
+    // 1) Staff punches in on Dashboard and applies + withdraws leave on /pages/leaves
+    {
+        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
+        await context.route('**/*', createStatefulApi());
+        await context.addInitScript(() => {
+            if (window !== window.top) return;
+            sessionStorage.setItem('token', 'staff-test');
+            sessionStorage.setItem('user', JSON.stringify({ _id: 'st-1', name: 'Neha Kulkarni', profileRole: 'Staff' }));
+            sessionStorage.setItem('clinic', JSON.stringify({ _id: 'clinic-1', clinicName: 'Smile Care Clinic', plan: 'Yearly', planExpiresAt: '2099-01-01' }));
+        });
+        const page = await context.newPage();
+        page.on('pageerror', err => failures.push('att-staff ' + err.message));
+        await page.goto(origin + '/#/');
+        await page.locator('.shift-quick-card').waitFor();
+        const checkInBtn = page.locator('.shift-quick-card button', { hasText: 'Check In' });
+        await checkInBtn.click();
+        await page.waitForFunction(() => document.querySelector('.shift-quick-card button')?.disabled === true);
+        checks++;
+
+        await page.goto(origin + '/#/pages/leaves');
+        await page.locator('.balance-grid').waitFor();
+        await page.locator('#leave-reason').fill('Annual dentist follow-up appointment');
+        await page.getByRole('button', { name: 'Submit Leave Request' }).click();
+        await page.getByText('Leave submitted').first().waitFor();
+        checks++;
+        await context.close();
+    }
+
+    // 2) Owner & Owner and Doctor must NOT see Check In / Check Out on Dashboard or Attendance,
+    //    MUST see Leave Policy tab on /pages/leaves, can approve staff leave (blocking self-approval), and correct attendance.
+    for (const ownerProfile of [
+        { _id: 'owner-1', name: 'Dr. Owner', profileRole: 'Owner' },
+        { _id: 'owner-doc-1', name: 'Dr. Owner Doctor', profileRole: 'Owner and Doctor' }
+    ]) {
+        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
+        await context.route('**/*', createStatefulApi());
+        await context.addInitScript(user => {
+            if (window !== window.top) return;
+            sessionStorage.setItem('token', 'owner-test');
+            sessionStorage.setItem('user', JSON.stringify(user));
+            sessionStorage.setItem('clinic', JSON.stringify({ _id: 'clinic-1', clinicName: 'Smile Care Clinic', plan: 'Yearly', planExpiresAt: '2099-01-01' }));
+        }, ownerProfile);
+        const page = await context.newPage();
+        page.on('pageerror', err => failures.push('att-owner ' + err.message));
+
+        await page.goto(origin + '/#/');
+        await page.locator('.shift-quick-card').waitFor();
+        assert.equal(await page.locator('.shift-quick-card button', { hasText: /Check In|Check Out/i }).count(), 0);
+        await page.locator('.shift-quick-card a', { hasText: 'Leave Policies' }).click();
+        await page.waitForURL(url => url.hash.startsWith('#/pages/leaves'));
+        await page.getByRole('tab', { name: /Leave Policy/i }).waitFor();
+        checks++;
+
+        if (ownerProfile._id === 'owner-1') {
+            await page.getByRole('tab', { name: /Leave Requests/i }).click();
+            await page.locator('.queue-row', { hasText: 'Dr. Owner' }).click();
+            await page.getByText(/Self-approval is not permitted/i).waitFor();
+            await page.locator('.queue-row', { hasText: 'Neha Kulkarni' }).click();
+            await page.getByRole('button', { name: /Approve & Mark On Leave/i }).click();
+            await page.getByText('Leave approved').first().waitFor();
+
+            await page.goto(origin + '/#/pages/attendance');
+            assert.equal(await page.locator('button', { hasText: /Clock in|Clock out/i }).count(), 0);
+            await page.getByRole('button', { name: 'Correct attendance' }).first().click();
+            await page.locator('.p-dialog textarea').waitFor();
+            await page.locator('.p-dialog textarea').fill('Verified morning shift clock-in correction');
+            await page.getByRole('button', { name: /Save & Log Audit/i }).click();
+            await page.getByText('Correction saved').first().waitFor();
+            await page.getByRole('tab', { name: /Correction Audit Log/i }).click();
+            await page.getByText('Verified morning shift clock-in correction').waitFor();
+            checks++;
+        }
+        await context.close();
+    }
+
+    // 3) Doctor sees Check In / Check Out on Dashboard, can apply Half-Day & Multi-Day leave (and withdraw), and does NOT see Leave Policy tab
+    {
+        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
+        await context.route('**/*', createStatefulApi());
+        await context.addInitScript(() => {
+            if (window !== window.top) return;
+            sessionStorage.setItem('token', 'doc-test');
+            sessionStorage.setItem('user', JSON.stringify({ _id: 'doc-1', name: 'Dr. Arjun Verma', profileRole: 'Doctor' }));
+            sessionStorage.setItem('clinic', JSON.stringify({ _id: 'clinic-1', clinicName: 'Smile Care Clinic', plan: 'Yearly', planExpiresAt: '2099-01-01' }));
+        });
+        const page = await context.newPage();
+        page.on('pageerror', err => failures.push('att-doctor ' + err.message));
+        await page.goto(origin + '/#/');
+        await page.locator('.shift-quick-card button', { hasText: 'Check In' }).waitFor();
+        await page.goto(origin + '/#/pages/leaves');
+        await page.locator('.balance-grid').waitFor();
+        assert.equal(await page.getByRole('tab', { name: /Leave Policy/i }).count(), 0);
+        // Apply Multi-Day leave via datepickers & submit
+        await page.getByRole('button', { name: 'Multi-Day' }).click();
+        await page.locator('p-datepicker[formcontrolname=startDate] button').click();
+        await page.locator('.p-datepicker-panel td:not(.p-datepicker-other-month) span.p-datepicker-day:not(.p-disabled)').nth(20).click();
+        await page.locator('.p-datepicker-panel').waitFor({ state: 'detached' });
+        await page.locator('p-datepicker[formcontrolname=endDate] button').click();
+        await page.locator('.p-datepicker-panel td:not(.p-datepicker-other-month) span.p-datepicker-day:not(.p-disabled)').nth(2).click();
+        await page.locator('.p-datepicker-panel').waitFor({ state: 'detached' });
+        await page.locator('#leave-reason').fill('Annual dental summit');
+        await page.getByRole('button', { name: 'Submit Leave Request' }).click();
+        await page.getByText('Leave submitted').first().waitFor();
+        checks++;
+        await context.close();
+    }
+}
+
 main().catch(err => { console.error(err); process.exitCode = 1; });

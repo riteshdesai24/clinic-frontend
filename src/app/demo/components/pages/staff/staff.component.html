@@ -154,7 +154,23 @@
               <p-select inputId="staff-profile-role" [options]="profileRoleOptions" formControlName="profileRole" styleClass="w-full"></p-select>
             </div>
           </div>
-          <div class="field-grid g2 mb-section"><div class="pf-field"><label>Username</label><input pInputText formControlName="username" placeholder="Enter username" /></div><div class="pf-field"><label>Account Status</label><p-select [options]="accountStatusOptions" optionLabel="label" optionValue="code" formControlName="accountStatus" styleClass="w-full"></p-select></div><label class="access-checkbox"><input type="checkbox" formControlName="sendInvite" /> Send account invitation by email</label></div>
+          <div class="field-grid g2 mb-section">
+            <div class="pf-field"><label>Username</label><input pInputText formControlName="username" placeholder="Enter username" /></div>
+            <div class="pf-field"><label>Account Status</label><p-select [options]="accountStatusOptions" optionLabel="label" optionValue="code" formControlName="accountStatus" styleClass="w-full"></p-select></div>
+            <div class="pf-field" *ngIf="!isEdit && !isview">
+              <label for="staff-init-password">Initial Password (optional)</label>
+              <p-password inputId="staff-init-password" formControlName="password" autocomplete="new-password" [toggleMask]="true" [feedback]="false" placeholder="Leave blank for server-generated password" styleClass="w-full" inputStyleClass="w-full"></p-password>
+              <small class="p-error" *ngIf="f['password'].touched && f['password'].invalid">Use at least 8 characters with uppercase, lowercase, a number, and a symbol (@$!%*?&amp;).</small>
+            </div>
+            <div class="pf-field" *ngIf="isEdit && !isview && f['email'].value">
+              <label>Password Recovery</label>
+              <button pButton type="button" class="p-button-outlined" [loading]="sendingResetEmail" [disabled]="sendingResetEmail" (click)="sendPasswordResetLink()">
+                <i pButtonIcon class="pi pi-envelope" aria-hidden="true"></i>
+                <span pButtonLabel>Send Password Reset Email</span>
+              </button>
+            </div>
+            <label class="access-checkbox"><input type="checkbox" formControlName="sendInvite" /> Send account invitation by email</label>
+          </div>
         </section>
 
         <section class="doctor-documents" *ngIf="isUser === 'Doctor' && activeDoctorTab === 'documents'" aria-label="Doctor documents">
@@ -237,6 +253,22 @@
   </div>
 
   <p-toast key="tst"></p-toast>
+  <p-dialog [(visible)]="credentialsDialogVisible" header="Staff Login Credentials" [modal]="true" [closable]="false" [draggable]="false" [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" appendTo="body">
+    <div class="credentials-summary" *ngIf="createdCredentials" style="display:grid; gap:.75rem;">
+      <p style="margin:0; color:var(--pastel-ink);">
+        {{ createdCredentials.emailSent ? 'Account created and email invite dispatched.' : 'Account created, but email delivery failed or is disabled on the backend server.' }}
+      </p>
+      <div style="padding:.85rem; border:1px solid var(--pastel-border); border-radius:8px; background:var(--pastel-surface-subtle); display:grid; gap:.35rem; font-size:.9rem;">
+        <div><strong>Email:</strong> {{ createdCredentials.email }}</div>
+        <div *ngIf="createdCredentials.username"><strong>Username:</strong> {{ createdCredentials.username }}</div>
+        <div *ngIf="createdCredentials.temporaryPassword"><strong>Password:</strong> <code>{{ createdCredentials.temporaryPassword }}</code></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:.5rem;">
+        <button *ngIf="createdCredentials.temporaryPassword" pButton type="button" class="p-button-outlined" (click)="copyCredentials()"><i pButtonIcon class="pi pi-copy"></i><span pButtonLabel>Copy</span></button>
+        <button pButton type="button" class="pf-btn-primary" (click)="closeCredentialsDialog()"><span pButtonLabel>Done</span></button>
+      </div>
+    </div>
+  </p-dialog>
   <div class="document-preview-backdrop" *ngIf="previewVisible" (click)="closeDocumentPreview()">
     <section class="document-preview-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <header><div><strong>{{ documentName(previewingDocument) }}</strong><small>Document preview</small></div><div class="document-preview-actions"><button type="button" (click)="downloadPreviewDocument()"><i class="pi pi-download"></i> Download</button><button type="button" class="preview-close" aria-label="Close preview" (click)="closeDocumentPreview()"><i class="pi pi-times"></i></button></div></header>

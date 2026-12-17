@@ -70,5 +70,18 @@ describe('AttendanceComponent', () => {
 
         expect(component.summary.length).toBe(1);
         expect(component.visibleRecords.length).toBe(1);
+
+        component.openCorrection({ _id: 'att-1', staffId: { staffname: 'Asha' }, date: '2026-12-16', status: 'PRESENT' });
+        component.correctionReason = 'ok';
+        component.submitCorrection();
+        expect(component.correctionError).toContain('minimum 5 characters');
+
+        component.correctionStatus = 'HALF_DAY';
+        component.correctionReason = 'Forgot punch-out after morning shift.';
+        component.submitCorrection();
+        const patch = http.expectOne(req => req.method === 'PATCH' && req.url.endsWith('/api/attendance/att-1/correct'));
+        expect(patch.request.body.status).toBe('HALF_DAY');
+        patch.flush({ message: 'Updated' });
+        http.expectOne(req => req.urlWithParams.includes('/api/attendance?')).flush({ data: [], count: 0, totalPages: 1 });
     });
 });

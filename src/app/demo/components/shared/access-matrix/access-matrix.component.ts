@@ -80,7 +80,9 @@ export class AccessMatrixComponent {
     { key: 'source', label: 'Source Type & Source', actions: ['edit'] },
     { key: 'salesOwner', label: 'Sales Owner', actions: ['edit'] },
     { key: 'inventory', label: 'Inventory', actions: ['entry', 'edit', 'delete', 'report'] },
-    { key: 'expense', label: 'Expense & Payment', actions: ['entry', 'edit', 'delete', 'report'] }
+    { key: 'expense', label: 'Expense & Payment', actions: ['entry', 'edit', 'delete', 'report'] },
+    { key: 'attendance', label: 'Staff Attendance & Corrections', actions: ['entry', 'edit', 'report'] },
+    { key: 'leaveManagement', label: 'Leave Approvals & Policies', actions: ['entry', 'edit', 'delete', 'report'] }
   ];
 
   permission(row: string, action: string): Permission {

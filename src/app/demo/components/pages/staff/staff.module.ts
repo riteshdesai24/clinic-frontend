@@ -14,6 +14,7 @@ import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { DatePickerModule } from 'primeng/datepicker';
+import { DialogModule } from 'primeng/dialog';
 import { TextareaModule } from 'primeng/textarea';
 
 // Services
@@ -33,6 +34,7 @@ import { MessageService } from 'primeng/api';
     ToastModule,
     TooltipModule,
     DatePickerModule,
+    DialogModule,
     TextareaModule,
   ],
   declarations: [StaffComponent],

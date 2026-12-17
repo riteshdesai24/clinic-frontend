@@ -47,6 +47,61 @@
     </div>
   </section>
 
+  <section class="shift-quick-card" *ngIf="caps.canPunchSelf || caps.canViewTeamAttendance || caps.canApproveLeave" aria-label="Attendance and leave actions">
+    <div class="shift-meta" *ngIf="caps.canPunchSelf">
+      <div class="shift-status-line">
+        <span class="eyebrow">Today's Shift</span>
+        <span class="shift-status-pill" [class.active]="!!todayAttendance?.clockIn && !todayAttendance?.clockOut" [class.leave]="todayAttendance?.status === 'ON_LEAVE'">
+          {{ todayAttendance?.status || 'NOT CLOCKED IN' }}
+        </span>
+      </div>
+      <div class="shift-timer-row">
+        <strong class="shift-timer">{{ liveShiftTimer }}</strong>
+        <span class="shift-sub" *ngIf="todayAttendance?.clockIn">Checked in {{ todayAttendance.clockIn | date:'shortTime' }}</span>
+        <span class="shift-sub" *ngIf="!todayAttendance?.clockIn && todayAttendance?.status !== 'ON_LEAVE'">Ready to start shift</span>
+        <span class="shift-sub" *ngIf="todayAttendance?.status === 'ON_LEAVE'">Approved leave active today</span>
+      </div>
+      <div class="shift-balances" *ngIf="casualRemaining !== null || paidRemaining !== null">
+        <span *ngIf="casualRemaining !== null">Casual: <b>{{ casualRemaining }}d</b></span>
+        <span *ngIf="paidRemaining !== null">Paid: <b>{{ paidRemaining }}d</b></span>
+      </div>
+      <small class="shift-error" *ngIf="attendanceFeedback">{{ attendanceFeedback }}</small>
+    </div>
+
+    <div class="shift-meta" *ngIf="!caps.canPunchSelf">
+      <div class="shift-status-line">
+        <span class="eyebrow">Workforce &amp; Leave Management</span>
+        <span class="shift-status-pill">{{ caps.granularRole === 'OWNER_DOCTOR' ? 'Owner and Doctor' : 'Owner' }}</span>
+      </div>
+      <div class="shift-timer-row">
+        <span class="shift-sub">Monitor team attendance, review leave requests, and configure clinic leave policies.</span>
+      </div>
+    </div>
+
+    <div class="shift-actions">
+      <ng-container *ngIf="caps.canPunchSelf">
+        <button type="button" class="shift-btn primary" [disabled]="attendancePunching || !canDashboardClockIn" (click)="punchFromDashboard('in')">
+          <i class="pi pi-sign-in" aria-hidden="true"></i> Check In
+        </button>
+        <button type="button" class="shift-btn secondary" [disabled]="attendancePunching || !canDashboardClockOut" (click)="punchFromDashboard('out')">
+          <i class="pi pi-sign-out" aria-hidden="true"></i> Check Out
+        </button>
+        <a class="shift-btn outline" routerLink="/pages/leaves">
+          <i class="pi pi-calendar-plus" aria-hidden="true"></i> Apply Leave
+        </a>
+      </ng-container>
+      <a class="shift-btn outline" *ngIf="caps.canViewTeamAttendance" routerLink="/pages/attendance">
+        <i class="pi pi-users" aria-hidden="true"></i> Team Attendance
+      </a>
+      <a class="shift-btn warn" *ngIf="caps.canApproveLeave && pendingLeavesCount > 0" routerLink="/pages/leaves" [queryParams]="{ tab: 'approvals' }">
+        <i class="pi pi-bell" aria-hidden="true"></i> {{ pendingLeavesCount }} Pending Leave
+      </a>
+      <a class="shift-btn outline" *ngIf="caps.canConfigurePolicies" routerLink="/pages/leaves" [queryParams]="{ tab: 'policies' }">
+        <i class="pi pi-sliders-h" aria-hidden="true"></i> Leave Policies
+      </a>
+    </div>
+  </section>
+
   <section class="dashboard-toolbar">
     <div>
       <h2>Appointments</h2>

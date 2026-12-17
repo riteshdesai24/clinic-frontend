@@ -1,8 +1,9 @@
-import { clinicViewRole } from 'src/app/core/session';
-import { ChangeDetectionStrategy, Component, HostListener, OnInit } from '@angular/core';
+import { attendanceCapabilities, AttendanceLeaveCapabilities, clinicViewRole } from 'src/app/core/session';
+import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/demo/service/auth.service';
 import { MembershipAccessService } from 'src/app/core/membership-access.service';
+import { AttendanceLeaveService, formatElapsedSeconds, formatMinutesToDuration } from 'src/app/demo/service/attendance-leave.service';
 
 type DashboardPeriod = 'week' | 'month';
 
@@ -23,7 +24,8 @@ type AppointmentSummaryPeriod = 'today' | 'week' | 'month';
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
+  private readonly leaveApi = inject(AttendanceLeaveService, { optional: true });
   currentRouteUrl = '/';
   clinicName = '';
   userName = '';
@@ -100,6 +102,17 @@ export class DashboardComponent implements OnInit {
   dailyInvoiceCardBalance = 0;
   invoiceCardDate = new Date();
   errorMessage = '';
+  caps: AttendanceLeaveCapabilities = attendanceCapabilities(null);
+  todayAttendance: any = null;
+  attendanceLoading = false;
+  attendancePunching = false;
+  attendanceFeedback = '';
+  liveShiftTimer = '00:00:00';
+  pendingLeavesCount = 0;
+  casualRemaining: number | null = null;
+  paidRemaining: number | null = null;
+  private shiftInterval?: ReturnType<typeof setInterval>;
+
   appointmentSummaries: Record<AppointmentSummaryPeriod, AppointmentSummary> = {
     today: this.emptySummary(),
     week: this.emptySummary(),
@@ -134,6 +147,7 @@ export class DashboardComponent implements OnInit {
       this.clinicName = clinic.clinicName || user.clinicName || '';
       this.userName = user.staffname || user.name || user.firstName || '';
       this.role = clinicViewRole(user);
+      this.caps = attendanceCapabilities(user);
       const doctorIdentity = user.doctorId || user.staffId || user._id || user.id || user.userId || '';
       this.currentDoctorId = typeof doctorIdentity === 'object'
         ? String(doctorIdentity._id || doctorIdentity.id || '')
@@ -155,6 +169,102 @@ export class DashboardComponent implements OnInit {
     this.loadWeeklyInvoices();
     this.loadInvoiceAmountCards();
     if (this.isAdmin) this.loadMonthlyIncome();
+    this.loadShiftAndLeaveSummary();
+  }
+
+  ngOnDestroy(): void {
+    if (this.shiftInterval) clearInterval(this.shiftInterval);
+  }
+
+  private loadShiftAndLeaveSummary(): void {
+    if (!this.leaveApi) return;
+    if (this.caps.canPunchSelf) {
+      this.attendanceLoading = true;
+      this.leaveApi.getTodayAttendance().subscribe({
+        next: (res: any) => {
+          this.todayAttendance = res?.data || null;
+          this.attendanceLoading = false;
+          this.syncDashboardTimer();
+        },
+        error: () => {
+          this.attendanceLoading = false;
+        }
+      });
+      this.leaveApi.getMyLeaveBalances().subscribe({
+        next: (res: any) => {
+          const rows = Array.isArray(res?.data) ? res.data : [];
+          const findAvail = (code: string) => {
+            const match = rows.find((item: any) => String(item?.leaveType || '').toUpperCase() === code);
+            if (!match) return null;
+            return Number(match.available ?? Math.max(0, Number(match.allocated || 0) - Number(match.used || 0) - Number(match.pending || 0)));
+          };
+          this.casualRemaining = findAvail('CASUAL');
+          this.paidRemaining = findAvail('PAID');
+        },
+        error: () => {}
+      });
+    }
+    if (this.caps.canApproveLeave) {
+      this.leaveApi.getLeaveRequests({ status: 'PENDING', limit: 1 }).subscribe({
+        next: (res: any) => {
+          const rows = Array.isArray(res?.data) ? res.data : [];
+          this.pendingLeavesCount = typeof res?.pendingCount === 'number'
+            ? res.pendingCount
+            : rows.filter((x: any) => x?.status === 'PENDING').length;
+        },
+        error: () => {}
+      });
+    }
+  }
+
+  private syncDashboardTimer(): void {
+    if (this.shiftInterval) {
+      clearInterval(this.shiftInterval);
+      this.shiftInterval = undefined;
+    }
+    const tick = () => {
+      if (this.todayAttendance?.clockIn && !this.todayAttendance?.clockOut) {
+        const started = new Date(this.todayAttendance.clockIn).getTime();
+        if (Number.isFinite(started)) {
+          this.liveShiftTimer = formatElapsedSeconds((Date.now() - started) / 1000);
+          return;
+        }
+      }
+      this.liveShiftTimer = this.todayAttendance?.durationMinutes != null
+        ? formatMinutesToDuration(this.todayAttendance.durationMinutes)
+        : '00:00:00';
+    };
+    tick();
+    if (this.todayAttendance?.clockIn && !this.todayAttendance?.clockOut) {
+      this.shiftInterval = setInterval(tick, 1000);
+    }
+  }
+
+  get canDashboardClockIn(): boolean {
+    return !this.todayAttendance?.clockIn && String(this.todayAttendance?.status || '').toUpperCase() !== 'ON_LEAVE';
+  }
+
+  get canDashboardClockOut(): boolean {
+    return !!this.todayAttendance?.clockIn && !this.todayAttendance?.clockOut;
+  }
+
+  punchFromDashboard(action: 'in' | 'out'): void {
+    if (!this.leaveApi || this.attendancePunching) return;
+    if (action === 'in' && !this.canDashboardClockIn) return;
+    if (action === 'out' && !this.canDashboardClockOut) return;
+    this.attendancePunching = true;
+    this.attendanceFeedback = '';
+    const req$ = action === 'in' ? this.leaveApi.clockIn() : this.leaveApi.clockOut();
+    req$.subscribe({
+      next: () => {
+        this.attendancePunching = false;
+        this.loadShiftAndLeaveSummary();
+      },
+      error: (err: any) => {
+        this.attendancePunching = false;
+        this.attendanceFeedback = err?.error?.message || `Could not complete clock-${action}.`;
+      }
+    });
   }
 
   @HostListener('window:clinic-membership-updated')

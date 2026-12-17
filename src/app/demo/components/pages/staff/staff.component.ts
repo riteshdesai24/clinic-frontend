@@ -57,6 +57,9 @@ export class StaffComponent implements OnInit, OnDestroy {
   private afterSaveTimer?: ReturnType<typeof setTimeout>;
   documentsLoading = false;
   documentsListError = '';
+  credentialsDialogVisible = false;
+  createdCredentials: { email: string; username: string; temporaryPassword: string; emailSent: boolean; message: string } | null = null;
+  sendingResetEmail = false;
   activeDoctorTab: 'details' | 'documents' = 'details';
   activeFormTab: 'personal' | 'professional' | 'employment' | 'access' = 'personal';
   readonly genderOptions = [
@@ -171,6 +174,7 @@ export class StaffComponent implements OnInit, OnDestroy {
       employeeId: [''],
       employmentStatus: ['AC'],
       username: [''],
+      password: ['', Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/)],
       accessMatrix: [null],
       profileRole: [this.isUser === 'Doctor' ? 'Doctor' : 'Staff', Validators.required],
       accountStatus: ['AC'],
@@ -235,8 +239,11 @@ export class StaffComponent implements OnInit, OnDestroy {
     };
 
     if (!this.staffForm.get('accessMatrix')?.dirty) delete data.accessMatrix;
+    const suppliedPassword = String(formData.password || '').trim();
+    if (!suppliedPassword) delete data.password;
+    else data.password = suppliedPassword;
 
-    // Server auto-generates password — do not send from frontend
+    // Server auto-generates password if omitted
     const api$ = this.isUser === 'Doctor'
       ? this.authService.createDoctor(data)
       : this.authService.createStaff(data);
@@ -244,12 +251,13 @@ export class StaffComponent implements OnInit, OnDestroy {
     api$.subscribe({
       next: (res: any) => {
         const doctorId = res?.data?.doctor?._id || res?.data?._id || res?.doctor?._id || res?._id;
+        const creds = this.extractCreatedCredentials(res, data.email, data.username, suppliedPassword);
         if (this.selectedDocuments.length && doctorId) {
           this.userId = doctorId;
           this.isEdit = true;
           this.isUser === 'Doctor'
-            ? this.uploadDoctorDocuments(doctorId, () => this.showCreated())
-            : this.uploadStaffDocuments(doctorId, () => this.showCreated());
+            ? this.uploadDoctorDocuments(doctorId, () => this.showCreated(creds))
+            : this.uploadStaffDocuments(doctorId, () => this.showCreated(creds));
           return;
         }
         if (this.selectedDocuments.length && !doctorId) {
@@ -257,12 +265,7 @@ export class StaffComponent implements OnInit, OnDestroy {
           this.error = 'Profile saved, but the server did not return an ID for document upload.';
           return;
         }
-        this.messageService.add({
-          key: 'tst', severity: 'success',
-          summary: 'Success',
-          detail: 'Created successfully. Login credentials sent via email and SMS.'
-        });
-        this.afterSave();
+        this.showCreated(creds);
       },
       error: err => this.handleError(err)
     });
@@ -583,9 +586,66 @@ export class StaffComponent implements OnInit, OnDestroy {
     return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  private showCreated(): void {
+  private extractCreatedCredentials(res: any, email: string, username: string, suppliedPassword: string): {
+    email: string; username: string; temporaryPassword: string; emailSent: boolean; message: string;
+  } {
+    const tempPass = String(
+      res?.temporaryPassword || res?.tempPassword || res?.generatedPassword || res?.password ||
+      res?.data?.temporaryPassword || res?.data?.tempPassword || res?.data?.generatedPassword || res?.data?.password ||
+      res?.credentials?.password || res?.data?.credentials?.password || suppliedPassword || ''
+    );
+    const emailFlag = res?.emailSent ?? res?.data?.emailSent;
+    const emailSent = emailFlag !== false;
+    const message = String(res?.message || res?.mailError || res?.data?.mailError || '');
+    return { email: email || '', username: username || email || '', temporaryPassword: tempPass, emailSent, message };
+  }
+
+  private showCreated(creds?: { email: string; username: string; temporaryPassword: string; emailSent: boolean; message: string }): void {
+    this.loading = false;
+    if (creds && (creds.temporaryPassword || !creds.emailSent)) {
+      this.createdCredentials = creds;
+      this.credentialsDialogVisible = true;
+      this.messageService.add({
+        key: 'tst',
+        severity: creds.emailSent ? 'success' : 'warn',
+        summary: creds.emailSent ? 'Account Created' : 'Account Created (Email Not Sent)',
+        detail: creds.temporaryPassword
+          ? 'Login credentials are ready to copy below.'
+          : (creds.message || 'Account created, but password email delivery failed. Use Forgot Password or set an initial password.')
+      });
+      return;
+    }
     this.messageService.add({ key: 'tst', severity: 'success', summary: 'Success', detail: 'Created successfully. Login credentials sent via email and SMS.' });
     this.afterSave();
+  }
+
+  copyCredentials(): void {
+    if (!this.createdCredentials || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    const text = `Login Email: ${this.createdCredentials.email}\nPassword: ${this.createdCredentials.temporaryPassword}`;
+    navigator.clipboard.writeText(text).then(() => {
+      this.messageService.add({ key: 'tst', severity: 'success', summary: 'Copied', detail: 'Credentials copied to clipboard.' });
+    }).catch(() => {});
+  }
+
+  closeCredentialsDialog(): void {
+    this.credentialsDialogVisible = false;
+    this.navigateBack();
+  }
+
+  sendPasswordResetLink(): void {
+    const email = String(this.staffForm.get('email')?.value || '').trim();
+    if (!email || this.sendingResetEmail) return;
+    this.sendingResetEmail = true;
+    this.authService.forgotPassword(email).subscribe({
+      next: (res: any) => {
+        this.sendingResetEmail = false;
+        this.messageService.add({ key: 'tst', severity: 'success', summary: 'Reset Email Sent', detail: res?.message || `Password reset instructions sent to ${email}.` });
+      },
+      error: (err: any) => {
+        this.sendingResetEmail = false;
+        this.messageService.add({ key: 'tst', severity: 'error', summary: 'Could not send email', detail: err?.error?.message || 'Unable to send password reset email.' });
+      }
+    });
   }
 
   private showUpdated(): void {

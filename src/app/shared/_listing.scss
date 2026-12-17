@@ -25,12 +25,19 @@
     color: var(--pastel-ink-muted);
 }
 
-.pl-primary {
+.pl-primary,
+.p-button.pl-primary {
     background: var(--pastel-primary-200);
     border: 1px solid var(--pastel-primary-300);
     color: var(--pastel-primary-800);
     border-radius: var(--pastel-radius-sm);
     font-weight: 650;
+}
+
+.p-button.pl-primary:hover:not(:disabled) {
+    background: var(--pastel-primary-300);
+    border-color: var(--pastel-primary-400);
+    color: var(--pastel-ink-strong);
 }
 
 .pl-card {

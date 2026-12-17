@@ -1332,3 +1332,128 @@
     }
   }
 }
+
+.shift-quick-card {
+  grid-column: 1 / -1;
+  order: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.15rem;
+  flex-wrap: wrap;
+  padding: 1.15rem 1.4rem;
+  border: 1px solid var(--pastel-border);
+  border-radius: var(--pastel-radius-md);
+  background: var(--pastel-surface);
+  box-shadow: var(--pastel-shadow-sm);
+}
+
+.shift-meta {
+  display: grid;
+  gap: .35rem;
+}
+
+.shift-status-line {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.shift-status-pill {
+  padding: .18rem .6rem;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 700;
+  background: var(--pastel-surface-subtle);
+  color: var(--pastel-ink-muted);
+}
+
+.shift-status-pill.active {
+  background: var(--pastel-mint-100);
+  color: var(--pastel-mint-800);
+}
+
+.shift-status-pill.leave {
+  background: var(--pastel-sky-100);
+  color: var(--pastel-sky-800);
+}
+
+.shift-timer-row {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+  flex-wrap: wrap;
+}
+
+.shift-timer {
+  font-size: 1.55rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--pastel-ink-strong);
+}
+
+.shift-sub,
+.shift-balances {
+  font-size: .84rem;
+  color: var(--pastel-ink-muted);
+}
+
+.shift-balances {
+  display: flex;
+  gap: .85rem;
+}
+
+.shift-error {
+  color: var(--pastel-rose-800);
+  font-weight: 600;
+}
+
+.shift-actions {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+}
+
+.shift-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.5rem;
+  padding: .5rem .95rem;
+  border-radius: var(--pastel-radius-sm);
+  border: 1px solid var(--pastel-border-strong);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.shift-btn.primary {
+  background: var(--pastel-primary-200);
+  border-color: var(--pastel-primary-300);
+  color: var(--pastel-primary-800);
+}
+
+.shift-btn.secondary {
+  background: var(--pastel-mint-100);
+  border-color: var(--pastel-mint-200);
+  color: var(--pastel-mint-800);
+}
+
+.shift-btn.outline {
+  background: var(--pastel-surface);
+  color: var(--pastel-ink-strong);
+}
+
+.shift-btn.warn {
+  background: var(--pastel-peach-100);
+  border-color: var(--pastel-peach-200);
+  color: var(--pastel-peach-800);
+}
+
+.shift-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}

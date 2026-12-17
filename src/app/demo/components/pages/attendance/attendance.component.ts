@@ -1,47 +1,101 @@
-import { clinicViewRole } from 'src/app/core/session';
-import { Subscription } from 'rxjs';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
+import { attendanceCapabilities, AttendanceLeaveCapabilities, clinicViewRole } from 'src/app/core/session';
 import { AuthService } from 'src/app/demo/service/auth.service';
+import {
+  AttendanceLeaveService,
+  AttendanceStatus,
+  formatElapsedSeconds,
+  formatMinutesToDuration,
+  toIsoDate
+} from 'src/app/demo/service/attendance-leave.service';
 
 @Component({
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
   selector: 'app-attendance',
   templateUrl: './attendance.component.html',
   styleUrls: ['./attendance.component.scss']
 })
 export class AttendanceComponent implements OnInit, OnDestroy {
   role = '';
+  caps: AttendanceLeaveCapabilities = attendanceCapabilities(null);
   today: any = null;
   records: any[] = [];
   summary: any[] = [];
+  auditLogs: any[] = [];
   loading = true;
   todayLoading = false;
+  auditLoading = false;
+  working = false;
+  activeSection: 'monitor' | 'audit' = 'monitor';
+
   page = 1;
   readonly pageSize = 10;
-
   totalRecords = 0;
 
-  get visibleRecords(): any[] { return this.records; }
+  // Live timer
+  liveDuration = '00:00:00';
+  private timerHandle?: ReturnType<typeof setInterval>;
 
-  changePage(page: number): void { this.loadRecords(page); }
-  working = false;
+  // Team filters
+  searchQuery = '';
+  selectedDepartment = '';
+  selectedStatus = '';
+  selectedDate: Date | null = null;
 
-  constructor(private api: AuthService, private messages: MessageService) {}
+  // Correction modal
+  correctionVisible = false;
+  savingCorrection = false;
+  correctingRecord: any = null;
+  correctionStatus: AttendanceStatus = 'PRESENT';
+  correctionClockIn = '';
+  correctionClockOut = '';
+  correctionReason = '';
+  correctionError = '';
+
+  readonly statusOptions = [
+    { label: 'All statuses', value: '' },
+    { label: 'Present', value: 'PRESENT' },
+    { label: 'Late', value: 'LATE' },
+    { label: 'On Leave', value: 'ON_LEAVE' },
+    { label: 'Half Day', value: 'HALF_DAY' },
+    { label: 'Checked Out', value: 'CHECKED_OUT' },
+    { label: 'Absent', value: 'ABSENT' },
+    { label: 'Missed Check-Out', value: 'MISSED_CHECKOUT' }
+  ];
+
+  readonly correctionStatusOptions: { label: string; value: AttendanceStatus }[] = [
+    { label: 'Present', value: 'PRESENT' },
+    { label: 'Late', value: 'LATE' },
+    { label: 'Half Day', value: 'HALF_DAY' },
+    { label: 'Checked Out', value: 'CHECKED_OUT' },
+    { label: 'On Leave', value: 'ON_LEAVE' },
+    { label: 'Absent', value: 'ABSENT' }
+  ];
 
   private listRequest?: Subscription;
 
+  constructor(
+    private readonly api: AuthService,
+    private readonly leaveApi: AttendanceLeaveService,
+    private readonly messages: MessageService
+  ) {}
+
   ngOnDestroy(): void {
     this.listRequest?.unsubscribe();
+    if (this.timerHandle) clearInterval(this.timerHandle);
   }
 
   ngOnInit(): void {
     try {
-      const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user') || '{}';
-      this.role = clinicViewRole(JSON.parse(storedUser));
+      const storedUser = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
+      this.role = clinicViewRole(storedUser);
+      this.caps = attendanceCapabilities(storedUser);
     } catch {
       this.role = '';
+      this.caps = attendanceCapabilities(null);
     }
     if (this.role === 'ADMIN') this.loadAdmin();
     else if (this.role === 'STAFF' || this.role === 'ST' || this.role === 'DOCTOR' || this.role === 'DR') this.load();
@@ -54,20 +108,56 @@ export class AttendanceComponent implements OnInit, OnDestroy {
       next: (response: any) => {
         this.today = response?.data || null;
         this.todayLoading = false;
+        this.syncLiveTimer();
       },
       error: (error: any) => {
         this.todayLoading = false;
+        this.syncLiveTimer();
         this.messages.add({ severity: 'error', summary: 'Attendance unavailable', detail: error?.error?.message || 'Unable to load today’s attendance.' });
       }
     });
     this.loadRecords(1);
   }
 
+  private syncLiveTimer(): void {
+    if (this.timerHandle) {
+      clearInterval(this.timerHandle);
+      this.timerHandle = undefined;
+    }
+    const update = () => {
+      if (this.today?.clockIn && !this.today?.clockOut) {
+        const started = new Date(this.today.clockIn).getTime();
+        if (Number.isFinite(started)) {
+          this.liveDuration = formatElapsedSeconds((Date.now() - started) / 1000);
+          return;
+        }
+      }
+      if (this.today?.durationMinutes != null) {
+        this.liveDuration = formatMinutesToDuration(this.today.durationMinutes);
+      } else {
+        this.liveDuration = '00:00:00';
+      }
+    };
+    update();
+    if (this.today?.clockIn && !this.today?.clockOut) {
+      this.timerHandle = setInterval(update, 1000);
+    }
+  }
+
   private loadRecords(page: number): void {
     this.listRequest?.unsubscribe();
     this.loading = true;
-    const params = { page, limit: this.pageSize };
-    const request = this.role === 'ADMIN' ? this.api.getAttendanceList(params) : this.api.getMyAttendance(params);
+    const params: Record<string, string | number> = { page, limit: this.pageSize };
+    if (this.role === 'ADMIN' || this.caps.canViewTeamAttendance) {
+      if (this.searchQuery.trim()) params['search'] = this.searchQuery.trim();
+      if (this.selectedDepartment) params['department'] = this.selectedDepartment;
+      if (this.selectedStatus) params['status'] = this.selectedStatus;
+      if (this.selectedDate) params['date'] = toIsoDate(this.selectedDate);
+    }
+    const request = (this.role === 'ADMIN' || this.caps.canViewTeamAttendance)
+      ? this.api.getAttendanceList(params)
+      : this.api.getMyAttendance(params);
+
     this.listRequest = request.subscribe({
       next: response => {
         const lastPage = Math.max(1, response.totalPages ?? 1);
@@ -92,7 +182,69 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     });
   }
 
+  get departmentOptions(): { label: string; value: string }[] {
+    const depts = Array.from(new Set(
+      [...this.summary, ...this.records].map(item => String(item?.department || item?.staffId?.department || '').trim()).filter(Boolean)
+    )).sort();
+    return [{ label: 'All departments', value: '' }, ...depts.map(d => ({ label: d, value: d }))];
+  }
+
+  get visibleRecords(): any[] {
+    const q = this.searchQuery.trim().toLowerCase();
+    return this.records.filter(r => {
+      const name = String(r?.staffId?.staffname || r?.staffname || '').toLowerCase();
+      const dept = String(r?.department || r?.staffId?.department || '').toLowerCase();
+      const matchSearch = !q || name.includes(q) || dept.includes(q);
+      const matchDept = !this.selectedDepartment || dept === this.selectedDepartment.toLowerCase();
+      const matchStatus = !this.selectedStatus || String(r?.status || '').toUpperCase() === this.selectedStatus;
+      const matchDate = !this.selectedDate || toIsoDate(r?.date) === toIsoDate(this.selectedDate);
+      return matchSearch && matchDept && matchStatus && matchDate;
+    });
+  }
+
+  get summaryKpis(): { total: number; present: number; absent: number; late: number; onLeave: number; checkedOut: number } {
+    const rows = this.visibleRecords;
+    const total = this.summary.length || rows.length;
+    const countStatus = (codes: string[]) => rows.filter(r => codes.includes(String(r?.status || '').toUpperCase())).length;
+    return {
+      total,
+      present: countStatus(['PRESENT', 'HALF_DAY']),
+      absent: countStatus(['ABSENT']),
+      late: countStatus(['LATE']),
+      onLeave: countStatus(['ON_LEAVE']),
+      checkedOut: countStatus(['CHECKED_OUT'])
+    };
+  }
+
+  get myMonthlyStats(): { present: number; late: number; halfDay: number; onLeave: number; totalHours: string } {
+    const totalMins = this.records.reduce((sum, r) => sum + Number(r?.durationMinutes || 0), 0);
+    return {
+      present: this.records.filter(r => ['PRESENT', 'CHECKED_OUT'].includes(String(r?.status || '').toUpperCase())).length,
+      late: this.records.filter(r => String(r?.status || '').toUpperCase() === 'LATE').length,
+      halfDay: this.records.filter(r => String(r?.status || '').toUpperCase() === 'HALF_DAY').length,
+      onLeave: this.records.filter(r => String(r?.status || '').toUpperCase() === 'ON_LEAVE').length,
+      totalHours: formatMinutesToDuration(totalMins)
+    };
+  }
+
+  applyFilters(): void {
+    this.loadRecords(1);
+  }
+
+  resetFilters(): void {
+    this.searchQuery = '';
+    this.selectedDepartment = '';
+    this.selectedStatus = '';
+    this.selectedDate = null;
+    this.loadRecords(1);
+  }
+
+  changePage(page: number): void { this.loadRecords(page); }
+
   punch(action: 'in' | 'out'): void {
+    if (this.working) return;
+    if (action === 'in' && !this.canClockIn) return;
+    if (action === 'out' && !this.canClockOut) return;
     this.working = true;
     const request = action === 'in' ? this.api.clockIn() : this.api.clockOut();
     request.subscribe({
@@ -108,6 +260,100 @@ export class AttendanceComponent implements OnInit, OnDestroy {
     });
   }
 
-  get canClockIn(): boolean { return !this.today?.clockIn; }
+  openCorrection(record: any): void {
+    if (!this.caps.canCorrectAttendance) return;
+    this.correctingRecord = record;
+    this.correctionStatus = (String(record?.status || 'PRESENT').toUpperCase() as AttendanceStatus);
+    this.correctionClockIn = record?.clockIn ? new Date(record.clockIn).toTimeString().slice(0, 5) : '09:00';
+    this.correctionClockOut = record?.clockOut ? new Date(record.clockOut).toTimeString().slice(0, 5) : '18:00';
+    this.correctionReason = '';
+    this.correctionError = '';
+    this.correctionVisible = true;
+  }
+
+  submitCorrection(): void {
+    if (!this.correctingRecord || this.savingCorrection) return;
+    const reason = this.correctionReason.trim();
+    if (reason.length < 5) {
+      this.correctionError = 'Provide a clear audit reason (minimum 5 characters).';
+      return;
+    }
+    this.correctionError = '';
+    this.savingCorrection = true;
+    this.leaveApi.correctAttendance(String(this.correctingRecord._id), {
+      status: this.correctionStatus,
+      clockIn: this.correctionClockIn || null,
+      clockOut: this.correctionClockOut || null,
+      reason
+    }).subscribe({
+      next: () => {
+        this.savingCorrection = false;
+        this.correctionVisible = false;
+        this.messages.add({ severity: 'success', summary: 'Correction saved', detail: 'Attendance updated and recorded in the audit log.' });
+        this.loadRecords(this.page);
+      },
+      error: (err: any) => {
+        this.savingCorrection = false;
+        this.correctionError = err?.error?.message || 'Unable to save attendance correction.';
+      }
+    });
+  }
+
+  switchSection(section: 'monitor' | 'audit'): void {
+    this.activeSection = section;
+    if (section === 'audit') {
+      this.auditLoading = true;
+      this.leaveApi.getAuditLogs().subscribe({
+        next: (res: any) => {
+          this.auditLogs = Array.isArray(res?.data) ? res.data : [];
+          this.auditLoading = false;
+        },
+        error: () => {
+          this.auditLogs = [];
+          this.auditLoading = false;
+        }
+      });
+    }
+  }
+
+  exportCsv(): void {
+    const headers = ['Staff', 'Date', 'Status', 'Clock In', 'Clock Out', 'Duration (min)'];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = this.visibleRecords.map(r => [
+      r?.staffId?.staffname || r?.staffname || 'Staff',
+      r?.date || '',
+      r?.status || '',
+      r?.clockIn || '',
+      r?.clockOut || '',
+      r?.durationMinutes ?? ''
+    ]);
+    const csv = [headers.map(esc).join(','), ...rows.map(row => row.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `attendance-report-${toIsoDate(new Date())}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.messages.add({ severity: 'success', summary: 'Export complete', detail: 'Attendance CSV downloaded.' });
+  }
+
+  formatDuration(minutes: number | null | undefined): string {
+    return formatMinutesToDuration(minutes);
+  }
+
+  statusTone(status: string): string {
+    switch (String(status || '').toUpperCase()) {
+      case 'PRESENT': return 'tone-mint';
+      case 'LATE':
+      case 'HALF_DAY': return 'tone-peach';
+      case 'ON_LEAVE': return 'tone-sky';
+      case 'ABSENT':
+      case 'MISSED_CHECKOUT': return 'tone-rose';
+      default: return 'tone-muted';
+    }
+  }
+
+  get canClockIn(): boolean { return !this.today?.clockIn && String(this.today?.status || '').toUpperCase() !== 'ON_LEAVE'; }
   get canClockOut(): boolean { return !!this.today?.clockIn && !this.today?.clockOut; }
 }

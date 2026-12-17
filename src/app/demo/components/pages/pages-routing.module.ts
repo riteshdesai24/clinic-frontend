@@ -131,6 +131,13 @@ import { RouterModule } from '@angular/router';
                     ),
             },
             {
+                path: 'leaves',
+                loadChildren: () =>
+                    import('./leaves/leaves.module').then(
+                        (m) => m.LeavesModule,
+                    ),
+            },
+            {
                 path: 'profile',
                 loadChildren: () =>
                     import('./profile/profile.module').then(
