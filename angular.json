@@ -54,6 +54,9 @@
                             ],
                             "outputHashing": "all"
                         },
+                        "localIndex": {
+                            "index": { "input": "src/index.local.html", "output": "index.html" }
+                        },
                         "development": {
                             "optimization": false,
                             "extractLicenses": false,
@@ -68,6 +71,9 @@
                     "configurations": {
                         "production": {
                             "buildTarget": "sakai-ng:build:production"
+                        },
+                        "local": {
+                            "buildTarget": "sakai-ng:build:development,localIndex"
                         },
                         "development": {
                             "buildTarget": "sakai-ng:build:development"

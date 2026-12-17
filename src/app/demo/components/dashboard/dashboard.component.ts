@@ -688,7 +688,8 @@ export class DashboardComponent implements OnInit {
       datasets: [{
         label: 'Income',
         data: this.monthlyIncome,
-        backgroundColor: '#a8cdfd',
+        backgroundColor: 'rgba(130,160,255,.22)',
+        fill: true, tension: .35, borderColor: '#98baff', borderWidth: 3, pointRadius: 3,
         hoverBackgroundColor: '#7cb0fa',
         borderRadius: 6,
         maxBarThickness: 36
@@ -698,8 +699,8 @@ export class DashboardComponent implements OnInit {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#475569' } },
-        y: { beginAtZero: true, grid: { color: '#dce5f2' }, ticks: { color: '#475569', callback: (value: number) => `₹${Number(value).toLocaleString('en-IN')}` } }
+        x: { grid: { display: false }, ticks: { color: '#d5e3ff' } },
+        y: { beginAtZero: true, grid: { color: '#38496b' }, ticks: { color: '#d5e3ff', callback: (value: number) => `₹${Number(value).toLocaleString('en-IN')}` } }
       }
     };
     this.appointmentStatusChart = {

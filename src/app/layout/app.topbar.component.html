@@ -8,6 +8,9 @@
         <i class="pi pi-bars"></i>
     </button>
 
+    <a class="membership-pill" routerLink="/pages/membership">
+        <i class="pi pi-crown" aria-hidden="true"></i>{{ membershipLabel }}
+    </a>
     <button type="button" aria-label="Open account menu" #topbarmenubutton class="p-link layout-topbar-menu-button layout-topbar-button"
         (click)="layoutService.showProfileSidebar()">
         <i class="pi pi-ellipsis-v"></i>

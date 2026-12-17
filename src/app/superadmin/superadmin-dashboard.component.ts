@@ -250,7 +250,21 @@ export class SuperAdminDashboardComponent implements OnInit {
     else if (this.showForm && !this.loading) this.closeForm();
   }
   closeForm(): void { this.showForm = false; this.editingId = ''; }
-  value(row: any, column: string): string { const value = row?.[column]; return Array.isArray(value) ? value.join(', ') : (value && typeof value === 'object' ? String(value.name ?? value.label ?? value._id ?? value.id ?? '—') : String(value ?? '—')); }
+  columnLabel(column: string): string {
+    if (column === 'isActive') return 'Status';
+    if (column === 'durationMonths') return 'Duration (months)';
+    const words = column.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
+
+  value(row: any, column: string): string {
+    const value = row?.[column];
+    if (typeof value === 'boolean') {
+      if (column === 'isActive') return value ? 'Active' : 'Inactive';
+      return value ? 'Yes' : 'No';
+    }
+    return Array.isArray(value) ? value.join(', ') : (value && typeof value === 'object' ? String(value.name ?? value.label ?? value._id ?? value.id ?? '—') : String(value ?? '—'));
+  }
 
   searchReferenceOptions(event: { query: string }, type: 'country' | 'state'): void {
     const query = (event.query || '').toLowerCase();

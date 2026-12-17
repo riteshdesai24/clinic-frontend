@@ -1,29 +1,13 @@
 <div class="grid">
   <div class="col-12">
-    <div class="pl-card">
-
-      <!-- Header -->
-      <div class="pl-header">
-        <div class="pl-header-left">
-          <div class="pl-icon">
-            <i class="pi pi-user"></i>
-          </div>
-          <div>
-            <h5 class="pl-title">Doctor List</h5>
-            <p class="pl-sub">{{ filteredDoctorList.length }} {{ filteredDoctorList.length === 1 ? 'doctor' : 'doctors' }} found</p>
-          </div>
-        </div>
-        <button
-          pButton
-
-
-          class="pl-add-btn"
+    <header class="pl-page-heading listing-heading">
+      <div><h1>Doctors</h1><p>{{ filteredDoctorList.length }} {{ filteredDoctorList.length === 1 ? 'doctor' : 'doctors' }} found</p></div>
+      <button pButton class="pl-add-btn"
           (click)="createNewDoctor()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Doctor</span>
         </button>
-      </div>
-
-      <!-- Search -->
-      <div class="pl-search-wrap">
+    </header>
+    <div class="pl-card">
+      <div class="pl-search-wrap listing-tools">
         <span class="p-input-icon-left pl-search">
           <i class="pi pi-search"></i>
           <input
@@ -40,7 +24,7 @@
       <ng-container [ngTemplateOutlet]="doctorExcel.feedback"></ng-container>
 
       <!-- Table -->
-      <p-table
+      <p-table data-records
         [value]="visibleDoctorList"
         [loading]="loading"
         responsiveLayout="scroll"
@@ -62,7 +46,7 @@
         <!-- Body -->
         <ng-template #body let-doctor>
           <tr>
-            <td>
+            <td data-label="Doctor">
               <div class="patient-cell">
                 <div class="patient-avatar">
                   {{ doctor.staffname?.charAt(0) }}
@@ -73,21 +57,21 @@
                 </div>
               </div>
             </td>
-            <td>
+            <td data-label="Phone">
               <span class="cell-text">
                 <i class="pi pi-phone cell-icon"></i> {{ doctor.phone }}
               </span>
             </td>
-            <td>
+            <td data-label="Email">
               <span class="cell-text">{{ doctor.email || '—' }}</span>
             </td>
-            <td>
+            <td data-label="Specialization">
               <span class="spec-badge" *ngIf="doctor.specialization">
                 {{ doctor.specialization }}
               </span>
               <span *ngIf="!doctor.specialization">—</span>
             </td>
-            <td>
+            <td data-label="Actions">
               <div class="action-row">
                 <button
                   pButton

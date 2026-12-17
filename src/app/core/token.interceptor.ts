@@ -1,3 +1,4 @@
+import { MembershipAccessService } from './membership-access.service';
 import { environment } from 'src/environments/environment';
 import { Router } from '@angular/router';
 import { clearSession, sessionRole } from './session';
@@ -9,14 +10,14 @@ import { catchError, tap } from 'rxjs/operators';
 
 @Injectable()
 export class TokenInterceptor implements HttpInterceptor {
-    constructor(private messageService: MessageService, private router: Router) {}
+    constructor(private messageService: MessageService, private router: Router, private membership: MembershipAccessService) {}
 
     intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
         const url = new URL(req.url, document.baseURI);
         if (url.origin !== new URL(environment.apiUrl).origin || !url.pathname.startsWith('/api/')) {
             return next.handle(req);
         }
-        const publicRequest = /^\/api\/(auth|super-admin)\/(login|register|forgot-password|reset-password)(\/|$)/.test(url.pathname);
+        const publicRequest = /^\/api\/(auth|admin|super-admin)\/(login|register|forgot-password|reset-password)(\/|$)/.test(url.pathname);
         const token = publicRequest ? null : sessionStorage.getItem('token');
         const request = token
             ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
@@ -36,6 +37,15 @@ export class TokenInterceptor implements HttpInterceptor {
                 }
             }),
             catchError((error: HttpErrorResponse) => {
+                if (error.status === 403 && error.error?.code === 'TRIAL_EXPIRED'
+                    && token && token === sessionStorage.getItem('token')) {
+                    // Several dashboard requests can expire together. Show the renewal page once.
+                    if (!this.membership.status().expiredTrial) {
+                        this.membership.expireTrial();
+                        void this.router.navigateByUrl('/pages/membership', { replaceUrl: true });
+                    }
+                    return throwError(() => error);
+                }
                 if (error.status === 401 && token && token === sessionStorage.getItem('token')) {
                     const login = sessionRole() === 'SUPER_ADMIN' ? '/superadmin/login' : '/auth/login';
                     clearSession();

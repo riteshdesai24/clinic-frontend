@@ -1,5 +1,5 @@
 <div class="grid"><div class="col-12">
-  <div class="appointment-page-heading">
+  <div class="appointment-page-heading listing-heading">
     <div><h1>Appointments</h1><p>Manage your clinic's appointments and schedules.</p></div>
     <div class="appointment-page-actions"><button pButton type="button" class="p-button-outlined" (click)="openCalendar()"><i pButtonIcon class="pi pi-calendar" aria-hidden="true"></i><span pButtonLabel>Calendar View</span></button><button *ngIf="!isDoctor" pButton type="button" class="appointment-primary" (click)="createAppointment()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>New Appointment</span></button></div>
   </div>
@@ -11,8 +11,7 @@
     <button type="button" [class.active]="selectedStatus === 'CANCELLED'" (click)="setStatusTab('CANCELLED')">Cancelled</button>
   </nav>
   <section class="appointment-card">
-    <div class="appointment-card-heading">
-      <div><h2>{{ selectedStatus === 'ALL' ? 'All Appointments' : (selectedStatus | titlecase) }}</h2><p>View and manage all scheduled appointments.</p></div>
+    <div class="appointment-card-heading listing-tools">
       <div class="appointment-toolbar">
         <span class="p-input-icon-left appointment-search"><i class="pi pi-search"></i><input pInputText type="search" [value]="searchQuery" (input)="onSearch($event)" placeholder="Search appointments..." aria-label="Search appointments"></span>
         <button pButton type="button" class="p-button-outlined appointment-icon-button" aria-label="Filters" pTooltip="Filters" (click)="filterPanel.toggle($event)"><i pButtonIcon class="pi pi-filter" aria-hidden="true"></i></button>
@@ -28,15 +27,15 @@
       </div>
     </p-popover>
 
-    <p-table [value]="visibleAppointmentList" [loading]="loading" responsiveLayout="scroll" [paginator]="false" styleClass="appointment-table">
+    <p-table data-records [value]="visibleAppointmentList" [loading]="loading" responsiveLayout="scroll" [paginator]="false" styleClass="appointment-table">
       <ng-template #header><tr><th>Patient</th><th>Doctor</th><th>Date &amp; Time</th><th>Status</th><th>Type</th><th>Duration</th><th class="actions-heading">Actions</th></tr></ng-template>
       <ng-template #body let-item><tr>
-        <td><div class="patient-cell"><img *ngIf="item.patientPhoto" class="patient-photo" [src]="item.patientPhoto" alt=""><span *ngIf="!item.patientPhoto" class="patient-avatar">{{ item.patientName?.charAt(0) }}</span><strong>{{ item.patientName }}</strong></div></td>
-        <td>{{ item.doctor }}</td>
-        <td><div class="date-time-cell"><strong>{{ item.appointmentDate | date:'yyyy-MM-dd' }}</strong><span>{{ formatTime12(item.appointmentTime) }}</span></div></td>
-        <td><span class="status-badge" [ngClass]="'status-' + statusClass(item)">{{ statusLabel(item.waitlist ? 'WL' : item.status) }}</span></td>
-        <td>{{ item.type || item.appointmentType || '—' }}</td><td>{{ item.duration ? item.duration + ' min' : '—' }}</td>
-        <td><div class="action-row"><button pButton type="button" class="action-btn action-view" pTooltip="View" aria-label="View appointment" (click)="viewAppointment(item)"><i pButtonIcon class="pi pi-eye" aria-hidden="true"></i></button><button pButton type="button" *ngIf="!isDoctor && !item.treatmentId && item.status !== 'CANCELLED'" class="action-btn action-record" pTooltip="Record treatment" aria-label="Record treatment" (click)="addTreatment(item)"><i pButtonIcon class="pi pi-file-edit" aria-hidden="true"></i></button><button pButton type="button" *ngIf="!isDoctor && item.treatmentId" class="action-btn action-invoice" pTooltip="Issue or open invoice" aria-label="Issue or open invoice" (click)="issueInvoice(item)"><i pButtonIcon class="pi pi-file-pdf" aria-hidden="true"></i></button><button pButton type="button" *ngIf="!isDoctor && item.status !== 'CANCELLED' && !item.treatmentId" class="action-btn action-edit" pTooltip="Edit" aria-label="Edit appointment" (click)="editAppointment(item)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i></button><button pButton type="button" *ngIf="isAdmin && item.status !== 'CANCELLED' && item.status !== 'COMPLETED' && !item.treatmentId" class="action-btn action-delete" pTooltip="Cancel appointment" aria-label="Cancel appointment" (click)="deleteAppointment(item)"><i pButtonIcon class="pi pi-ban" aria-hidden="true"></i></button></div></td>
+        <td data-label="Patient"><div class="patient-cell"><img *ngIf="item.patientPhoto" class="patient-photo" [src]="item.patientPhoto" alt=""><span *ngIf="!item.patientPhoto" class="patient-avatar">{{ item.patientName?.charAt(0) }}</span><strong>{{ item.patientName }}</strong></div></td>
+        <td data-label="Doctor">{{ item.doctor }}</td>
+        <td data-label="Date &amp; Time"><div class="date-time-cell"><strong>{{ item.appointmentDate | date:'yyyy-MM-dd' }}</strong><span>{{ formatTime12(item.appointmentTime) }}</span></div></td>
+        <td data-label="Status"><span class="status-badge" [ngClass]="'status-' + statusClass(item)">{{ statusLabel(item.waitlist ? 'WL' : item.status) }}</span></td>
+        <td data-label="Type">{{ item.type || item.appointmentType || '—' }}</td><td data-label="Duration">{{ item.duration ? item.duration + ' min' : '—' }}</td>
+        <td data-label="Actions"><div class="action-row"><button pButton type="button" class="action-btn action-view" pTooltip="View" aria-label="View appointment" (click)="viewAppointment(item)"><i pButtonIcon class="pi pi-eye" aria-hidden="true"></i></button><button pButton type="button" *ngIf="!isDoctor && !item.treatmentId && item.status !== 'CANCELLED'" class="action-btn action-record" pTooltip="Record treatment" aria-label="Record treatment" (click)="addTreatment(item)"><i pButtonIcon class="pi pi-file-edit" aria-hidden="true"></i></button><button pButton type="button" *ngIf="!isDoctor && item.treatmentId" class="action-btn action-invoice" pTooltip="Issue or open invoice" aria-label="Issue or open invoice" (click)="issueInvoice(item)"><i pButtonIcon class="pi pi-file-pdf" aria-hidden="true"></i></button><button pButton type="button" *ngIf="!isDoctor && item.status !== 'CANCELLED' && !item.treatmentId" class="action-btn action-edit" pTooltip="Edit" aria-label="Edit appointment" (click)="editAppointment(item)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i></button><button pButton type="button" *ngIf="isAdmin && item.status !== 'CANCELLED' && item.status !== 'COMPLETED' && !item.treatmentId" class="action-btn action-delete" pTooltip="Cancel appointment" aria-label="Cancel appointment" (click)="deleteAppointment(item)"><i pButtonIcon class="pi pi-ban" aria-hidden="true"></i></button></div></td>
       </tr></ng-template>
       <ng-template #emptymessage><tr><td colspan="7"><div class="empty-state"><i class="pi pi-calendar"></i><p>No appointments found</p><span>Add a new appointment or adjust your filters.</span></div></td></tr></ng-template>
     </p-table>
@@ -46,7 +45,7 @@
 </div></div>
 
 <p-dialog header="Cancellation reason" [(visible)]="showCancellationDialog" [modal]="true" [closable]="!cancelling" [style]="{ width: 'min(32rem, 92vw)' }" (onHide)="closeCancellation()">
-  <p>Please provide a reason for cancelling this appointment.</p><textarea pTextarea rows="4" class="w-full" maxlength="500" [value]="cancellationReason" (input)="cancellationReason = $any($event.target).value"></textarea>
+  <p>Please provide a reason for cancelling this appointment.</p><textarea aria-label="Cancellation reason" pTextarea rows="4" class="w-full" maxlength="500" [value]="cancellationReason" (input)="cancellationReason = $any($event.target).value"></textarea>
   <ng-template #footer><button pButton type="button" class="p-button-text" (click)="closeCancellation()" [disabled]="cancelling"><span pButtonLabel>Keep appointment</span></button><button pButton type="button" class="p-button-danger" (click)="confirmCancellation()" [loading]="cancelling" [disabled]="!cancellationReason.trim() || cancelling"><i pButtonIcon class="pi pi-ban" aria-hidden="true"></i><span pButtonLabel>Confirm cancellation</span></button></ng-template>
 </p-dialog>
 <p-dialog header="Invoice adjustments" [(visible)]="showInvoiceDialog" [modal]="true" [closable]="!issuingInvoice" [style]="{ width: 'min(32rem, 92vw)' }" (onHide)="closeInvoiceDialog()">

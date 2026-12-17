@@ -554,7 +554,7 @@ td small { margin-top: .25rem; color: var(--pastel-ink-muted); }
   .invoice-toolbar-actions { width: 100%; }
   .invoice-search { width: auto; flex: 1; }
   .invoice-card-heading { align-items: flex-start; flex-direction: column; }
-  .invoice-sort { width: 100%; box-sizing: border-box; }
+  .invoice-sort { width: 100%; flex-basis: auto; box-sizing: border-box; }
   .invoice-filter-popover { right: 0; }
   .table-wrap th, .table-wrap td { padding-inline: .7rem; }
   .invoice-paper { min-height: 0; padding: 1.25rem; }

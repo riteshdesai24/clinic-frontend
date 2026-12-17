@@ -34,8 +34,8 @@
   <section class="welcome-card">
     <div>
       <span class="eyebrow">Clinic workspace</span>
-      <h1>{{ clinicName || (userName ? 'Welcome, ' + userName : 'Clinic dashboard') }}</h1>
-      <p>Appointment activity and clinic performance at a glance.</p>
+      <h1>{{ userName ? 'Welcome, ' + userName : clinicName || 'Clinic dashboard' }}</h1>
+
       <span class="welcome-date"><i class="pi pi-calendar" aria-hidden="true"></i>{{ invoiceCardDate | date:'EEEE, MMMM d, y' }}</span>
     </div>
     <div class="welcome-actions">
@@ -167,7 +167,7 @@
       </div>
       <div class="pending-loading" *ngIf="monthlyIncomeLoading"><i class="pi pi-spin pi-spinner"></i> Loading monthly income…</div>
       <div class="pending-error" *ngIf="!monthlyIncomeLoading && monthlyIncomeError"><span>{{ monthlyIncomeError }}</span><button type="button" (click)="loadMonthlyIncome()">Retry</button></div>
-      <div class="income-chart" *ngIf="!monthlyIncomeLoading && !monthlyIncomeError"><p-chart type="bar" [data]="monthlyIncomeChart" [options]="monthlyIncomeChartOptions"></p-chart></div>
+      <div class="income-chart" *ngIf="!monthlyIncomeLoading && !monthlyIncomeError"><p-chart type="line" height="230px" ariaLabel="Monthly collections in rupees" [data]="monthlyIncomeChart" [options]="monthlyIncomeChartOptions"></p-chart></div>
     </article>
 
     <article class="panel appointment-status-panel">

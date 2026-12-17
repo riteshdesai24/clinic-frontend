@@ -1,18 +1,8 @@
 <div class="grid">
   <div class="col-12">
-    <div class="il-card">
-
-      <div class="il-header">
-        <div class="il-header-left">
-          <div class="il-icon">
-            <i class="pi pi-shield"></i>
-          </div>
-          <div>
-            <h5 class="il-title">Insurance List</h5>
-            <p class="il-sub">{{ filteredInsuranceList.length }} records found</p>
-          </div>
-        </div>
-        <div class="il-header-right">
+    <header class="pl-page-heading listing-heading">
+      <div><h1>Insurance</h1><p>{{ filteredInsuranceList.length }} {{ filteredInsuranceList.length === 1 ? 'record' : 'records' }} found</p></div>
+      <div class="il-header-right">
           <p-fileupload
             mode="basic"
             name="insuranceExcel"
@@ -24,17 +14,13 @@
             [showCancelButton]="false"
             (onSelect)="onInsuranceFileSelect($event)">
           </p-fileupload>
-          <button
-            pButton
-
-
-            class="il-add-btn"
+          <button pButton class="il-add-btn"
             (click)="createInsurance()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Insurance</span>
           </button>
         </div>
-      </div>
-
-      <div class="il-search-wrap">
+    </header>
+    <div class="il-card">
+      <div class="il-search-wrap listing-tools">
         <span class="p-input-icon-left il-search">
           <i class="pi pi-search"></i>
           <input
@@ -46,7 +32,7 @@
         </span>
       </div>
 
-      <p-table
+      <p-table data-records
         [value]="visibleInsuranceList"
         [loading]="loading"
         responsiveLayout="scroll"
@@ -65,7 +51,7 @@
 
         <ng-template #body let-item>
           <tr>
-            <td>
+            <td data-label="Insurer">
               <div class="insurance-cell">
                 <div class="insurance-avatar">
                   {{ item.insurerName?.charAt(0) }}
@@ -76,18 +62,18 @@
                 </div>
               </div>
             </td>
-            <td>
+            <td data-label="Policy">
               <span class="cell-text">{{ item.policyNumber }}</span>
             </td>
-            <td>
+            <td data-label="Company">
               <span class="cell-text">{{ item.company || '—' }}</span>
             </td>
-            <td>
+            <td data-label="Status">
               <span class="status-badge" [ngClass]="'status-' + item.status?.toLowerCase()">
                 {{ item.status }}
               </span>
             </td>
-            <td>
+            <td data-label="Actions">
               <div class="action-row">
                 <button
                   pButton

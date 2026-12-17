@@ -9,7 +9,7 @@ import { MembershipAccessService } from './membership-access.service';
 
 describe('Clinic session', () => {
     const router = { navigateByUrl: vi.fn() };
-    const interceptor = new TokenInterceptor(new MessageService(), router as unknown as Router);
+    const interceptor = new TokenInterceptor(new MessageService(), router as unknown as Router, new MembershipAccessService());
     const clinic = { plan: 'PRO', planExpiresAt: '2099-01-01' };
     const account = { token: 'test', user: { profileRole: 'Owner' }, clinic };
     const membership = new MembershipAccessService();
@@ -20,6 +20,34 @@ describe('Clinic session', () => {
         startSession(account);
     });
     afterEach(clearSession);
+
+    it('distinguishes a trial from a paid Platinum renewal and clears trial state on logout', () => {
+        const paid = { plan: 'PLATINUM', planExpiresAt: '2099-01-01' };
+        startSession({ ...account, clinic: paid, membership: { isTrial: true } });
+        expect(membership.status().trial).toBe(true);
+        membership.expireTrial();
+        expect(membership.hasActivePlan()).toBe(false);
+        membership.savePlan(paid.plan, '2026-01-01', paid.planExpiresAt);
+        expect(membership.status()).toMatchObject({ active: true, trial: false });
+        clearSession();
+        expect(sessionStorage.getItem('membership')).toBeNull();
+    });
+
+    it('rounds up partial days and locks at the expiry instant', () => {
+        const now = Date.now();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+        try {
+            startSession({ ...account, membership: { isTrial: true },
+                clinic: { plan: 'PLATINUM', planExpiresAt: new Date(now + 86400001).toISOString() } });
+            expect(membership.status().days).toBe(2);
+            clock.mockReturnValue(now + 2);
+            expect(membership.status().label).toContain('Last day');
+            clock.mockReturnValue(now + 86400001);
+            expect(membership.status()).toMatchObject({ expiredTrial: true, days: 0, active: false });
+        } finally {
+            clock.mockRestore();
+        }
+    });
 
     it('keeps clinic credentials in the current tab', () => {
         expect(sessionRole()).toBe('CLINIC');
@@ -64,6 +92,27 @@ describe('Clinic session', () => {
             }).subscribe();
         });
     }
+    it('handles server expiry without logging out the owner', () => {
+        interceptor.intercept(new HttpRequest('GET', api), {
+            handle: () => throwError(() => new HttpErrorResponse({
+                status: 403, error: { code: 'TRIAL_EXPIRED' }
+            }))
+        }).subscribe({ error: () => expect(sessionRole()).toBe('CLINIC') });
+        expect(membership.status().expiredTrial).toBe(true);
+        expect(router.navigateByUrl).toHaveBeenCalledWith('/pages/membership', { replaceUrl: true });
+    });
+
+    it('redirects once when concurrent API calls report trial expiry', () => {
+        for (let i = 0; i < 2; i++) {
+            interceptor.intercept(new HttpRequest('GET', api), {
+                handle: () => throwError(() => new HttpErrorResponse({
+                    status: 403, error: { code: 'TRIAL_EXPIRED' }
+                }))
+            }).subscribe({ error: () => undefined });
+        }
+        expect(router.navigateByUrl).toHaveBeenCalledOnce();
+    });
+
     for (const stale of [false, true]) {
         it('handles a 401 from the ' + (stale ? 'previous' : 'current') + ' session', () => {
             interceptor.intercept(new HttpRequest('GET', api), {

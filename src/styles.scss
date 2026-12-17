@@ -1,3 +1,4 @@
+@use "clinic-theme";
 @use "primeicons/primeicons.css";
 @use "assets/layout/styles/layout/layout.scss";
 @use "assets/layout/styles/layout/primeflex-lite";
@@ -449,6 +450,7 @@ body :is(button, .p-button, .logo-upload-button, .photo-upload-button, .sa-impor
     .p-button-warning, .p-button-text, .p-button-link, .p-confirm-dialog-accept,
     .p-datepicker-trigger, .p-autocomplete-dropdown, .p-dialog-close-button,
     .layout-menu-button, .layout-topbar-button, .link-btn,
+    .appointment-clock-layout button, .appointment-time-trigger,
     .active, .selected, .p-highlight, [aria-selected="true"], [aria-pressed="true"]
 )) {
     background-color: var(--pastel-surface-subtle);
@@ -908,4 +910,209 @@ body .pl-page-heading .pl-primary {
     .pl-page-heading > div {
         flex: 1 1 10rem;
     }
+}
+
+@include clinic-theme.apply;
+
+body .layout-wrapper .layout-main {
+    .listing-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        h1 { margin: 0 0 .25rem; font-size: 1.65rem; font-weight: 700; }
+        p { margin: 0; color: var(--pastel-ink-muted); font-size: 1rem; }
+        > div { min-width: 0; }
+        .il-header-right { flex-wrap: wrap; }
+    }
+    .listing-tools {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        margin: 0 0 1rem;
+        gap: .75rem;
+        :is(.pl-toolbar, .appointment-toolbar) {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: .5rem;
+        }
+        :is(.pl-search,.il-search,.appointment-search,.treatment-filters) { margin-right: auto; }
+        :is(.pl-search,.il-search,.appointment-search) { width: min(100%, 22rem); }
+    }
+    @media (max-width: 700px) {
+        .listing-heading { align-items: flex-start; flex-direction: column; gap: .75rem; }
+        .listing-heading > div { flex: 0 1 auto; }
+        .listing-tools :is(.pl-search,.il-search,.appointment-search) { width: 100%; }
+    }
+}
+
+body .layout-sidebar .clinic-sidebar-account {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    border: 1px solid var(--pastel-border);
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    padding: .9rem;
+    color: var(--pastel-ink-muted);
+    text-decoration: none;
+    &:hover, &:focus-visible { background: var(--pastel-primary-50); }
+    .clinic-account-copy { flex: 1; }
+}
+
+/* Keep form and dialog actions separate from dense table and calendar controls. */
+body {
+    --action-gap: .75rem;
+    .p-dialog, .sa-modal, .document-preview-dialog, .visit-history-dialog, .invoice-preview-shell, .pdf-dialog {
+        border-radius: 16px;
+        box-shadow: 0 18px 60px #13254530;
+        max-width: calc(100vw - 1.5rem);
+    }
+    .p-dialog {
+        max-height: 92dvh;
+        .p-dialog-header { padding: 1.25rem 1.5rem 1rem; gap: 1rem; }
+        .p-dialog-title { color: var(--pastel-ink-strong); font-size: 1.3rem; }
+        .p-dialog-content { padding: .5rem 1.5rem 1.4rem; }
+        .p-dialog-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--pastel-border);
+        }
+        .p-dialog-close-button { width: 40px; height: 40px; flex-shrink: 0; }
+    }
+    :is(.p-dialog-footer, .sa-modal footer, .p-dialog footer.wide, .pf-btn-row, .form-actions,
+        .appointment-form-actions, .edit-form-actions, .payment-actions, .section-heading-actions,
+        .document-preview-actions, .clinic-logo-buttons, .profile-photo-actions) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--action-gap);
+        > :is(button, a, .p-button, label) {
+            margin: 0;
+            min-height: 42px;
+            border-radius: 9px;
+            gap: .5rem;
+            justify-content: center;
+        }
+    }
+    .p-dialog .p-dialog-footer, .sa-modal footer, .p-dialog footer.wide {
+        justify-content: flex-end;
+        button:not(.p-button-icon-only) {
+            padding: .7rem 1.05rem;
+            min-height: 44px;
+            margin: 0;
+            font-size: .94rem;
+            font-weight: 600;
+            border-radius: 9px;
+            justify-content: center;
+        }
+        button.p-button-outlined { color: var(--pastel-ink); background: white; border: 1px solid var(--pastel-border-strong); }
+        button.p-button-outlined:hover:not(:disabled) { background: var(--pastel-surface-subtle); }
+    }
+    .layout-main .action-row, .sa-actions { gap: .45rem; }
+    .layout-main :is(.appointment-page-actions,.invoice-heading-actions,.calendar-filter-actions,.profile-top-actions) {
+        gap: var(--action-gap);
+        flex-wrap: wrap;
+    }
+    @media (max-width: 540px) {
+        --action-gap: .6rem;
+        .p-dialog :is(.p-dialog-header,.p-dialog-content,.p-dialog-footer) { padding-inline: 1rem; }
+        .p-dialog .p-dialog-footer { padding-block: .75rem; }
+        .p-dialog .p-dialog-footer > button, .sa-modal footer > button, .p-dialog footer.wide > button {
+            flex: 1 1 auto;
+        }
+    }
+}
+
+// Keep each record and its actions together on narrow screens.
+@media screen and (max-width: 800px) {
+  body :is(p-table[data-records] table, table[data-records]) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    thead:not(:has(button)) {
+      // PrimeNG applies sticky positioning directly to the header.
+      position: absolute !important;
+      display: block;
+      inset: 0 auto auto 0;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      pointer-events: none;
+    }
+    thead:has(button) {
+      display: block;
+      tr { display: flex; flex-wrap: wrap; }
+      th:not(:has(button)) { position: absolute; clip-path: inset(50%); width: 1px; padding: 0; }
+      th:has(button) { width: auto; padding: .5rem; }
+    }
+    tbody { display: grid; grid-template-columns: minmax(0,1fr); gap: .9rem; }
+    tbody > tr:has([data-label]) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: .9rem;
+      padding: 1rem;
+      background: white;
+      border: 1px solid var(--pastel-border);
+      border-radius: 12px;
+      > td[data-label] {
+        display: block;
+        width: auto;
+        min-width: 0;
+        height: auto;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        color: var(--pastel-ink-strong);
+        font-size: .95rem;
+        &::before {
+          content: attr(data-label);
+          display: block;
+          margin-bottom: .35rem;
+          font-size: .82rem;
+          font-weight: 500;
+          color: var(--pastel-ink-muted);
+        }
+        .sa-cell { white-space: normal; }
+        &:first-child, &[data-label="Email"], &[data-label="Specialization"],
+        &[data-label="Actions"], &[data-label="Description"], &[data-label="Features"] {
+          grid-column: 1 / -1;
+        }
+        &:first-child {
+          font-size: 1.05rem;
+          font-weight: 650;
+          padding-bottom: .8rem;
+          border-bottom: 1px solid var(--pastel-border);
+        }
+        &[data-label="Actions"] {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: flex-end;
+          align-items: center;
+          padding-top: .75rem;
+          border-top: 1px solid var(--pastel-border);
+          &::before { display: none; }
+          .action-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+          button { min-width: 40px; min-height: 40px; }
+        }
+      }
+    }
+  }
+}
+
+body .sa-cell:is(.record-active, .record-inactive) {
+    display: inline-block;
+    padding: .35rem .65rem;
+    border-radius: var(--pastel-radius-pill);
+    font-weight: 650;
+    font-size: .85rem;
+    color: var(--pastel-ink-muted);
+    background: var(--pastel-surface-subtle);
+    &.record-active { background: #dcfce7; color: #14532d; }
 }

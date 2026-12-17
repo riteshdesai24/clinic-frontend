@@ -8,7 +8,8 @@
     },
     "scripts": {
         "ng": "ng",
-        "start": "ng serve",
+        "prestart": "node scripts/primeui-license.cjs --local",
+        "start": "ng serve --configuration local",
         "build": "node --max_old_space_size=4096 ./node_modules/@angular/cli/bin/ng build",
         "test": "ng test --watch=false",
         "lint": "eslint src",

@@ -1,3 +1,4 @@
+import { clinicViewRole } from 'src/app/core/session';
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/demo/service/auth.service';
@@ -25,6 +26,48 @@ interface MembershipPlan {
   styleUrls: ['./membership.component.scss']
 })
 export class MembershipComponent implements OnInit {
+  private readonly sessionToken = sessionStorage.getItem('token');
+  readonly canBuy = clinicViewRole(this.readStoredObject('user')) === 'ADMIN';
+  monthlyView = false;
+  pending = false;
+  get activating(): boolean {
+    return !this.status.active && !this.status.expiredTrial && this.router.url?.includes('activation=pending');
+  }
+  checking = false;
+  get status() { return this.membershipAccess.status(); }
+
+  checkAccess(): void {
+    if (this.checking || this.busyPlan) return;
+    this.checking = true;
+    const token = sessionStorage.getItem('token');
+    const previousExpiry = this.currentPlanExpiresAt;
+    this.auth.getCurrentUser().subscribe({
+      next: response => {
+        this.checking = false;
+        if (!token || token !== sessionStorage.getItem('token')) return;
+        const { clinic, membership } = response;
+        if (!clinic || !membership) {
+          this.showMessage('Could not confirm clinic access. Please sign in again.', 'error');
+          return;
+        }
+        sessionStorage.setItem('clinic', JSON.stringify(clinic));
+        sessionStorage.setItem('membership', JSON.stringify(membership));
+        window.dispatchEvent(new Event('clinic-membership-updated'));
+        this.readCurrentMembership();
+        if (this.status.active && (!this.pending || (!this.status.trial &&
+            this.currentPlanExpiresAt !== previousExpiry))) {
+          void this.router.navigate(['/']);
+        } else {
+          this.showMessage('No change yet. If you paid, please wait before checking again.', 'error');
+        }
+      },
+      error: () => {
+        this.checking = false;
+        this.showMessage('Unable to check membership. Try again.', 'error');
+      }
+    });
+  }
+
   private plans: MembershipPlan[] = [];
   planColumns = [
     { months: 3, label: '3 Months', plan: null as MembershipPlan | null },
@@ -37,13 +80,11 @@ export class MembershipComponent implements OnInit {
   busyPlan = '';
   message = '';
   messageType: 'success' | 'error' = 'success';
-  hasActiveMembership = false;
   currentPlanName = '';
   currentPlanExpiresAt = '';
   currentPlan: MembershipPlan | null = null;
 
   constructor(private auth: AuthService, private membershipAccess: MembershipAccessService, private router: Router) {
-    this.hasActiveMembership = this.membershipAccess.hasActivePlan();
     this.readCurrentMembership();
   }
 
@@ -67,7 +108,7 @@ export class MembershipComponent implements OnInit {
         })).filter((plan: MembershipPlan) => !!plan.name && Number.isFinite(plan.price) && plan.price >= 0);
         const features = new Set<string>();
         for (const column of this.planColumns) {
-          column.plan = this.plans.find(plan => plan.durationMonths === column.months) ?? null;
+          column.plan = this.plans.find(plan => plan.durationMonths === column.months && plan.price > 0) ?? null;
           for (const feature of column.plan?.features ?? []) features.add(feature);
         }
         this.comparisonFeatures = [...features].filter(feature => feature.toLowerCase() !== 'staff accounts');
@@ -95,19 +136,18 @@ export class MembershipComponent implements OnInit {
     this.currentPlan = this.plans.find(plan =>
       plan.name.toLowerCase() === currentName || plan.id.toLowerCase() === currentName
     ) || null;
-    this.hasActiveMembership = this.membershipAccess.hasActivePlan();
   }
 
   private readStoredObject(key: string): any {
     try {
-      return JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || '{}');
+      return JSON.parse(sessionStorage.getItem(key) || '{}');
     } catch {
       return {};
     }
   }
 
   async buy(plan: MembershipPlan): Promise<void> {
-    if (this.busyPlan) return;
+    if (this.busyPlan || this.pending || this.checking) return;
     this.message = '';
     this.busyPlan = plan.name;
 
@@ -163,7 +203,7 @@ export class MembershipComponent implements OnInit {
       description: `${plan.name} membership (${this.durationLabel(plan)})`,
       order_id: orderId,
       handler: (payment: any) => {
-        if (finished) return;
+        if (finished || this.sessionToken !== sessionStorage.getItem('token')) return;
         finished = true;
         if (payment?.razorpay_order_id !== orderId || !payment?.razorpay_payment_id || !payment?.razorpay_signature) {
           this.busyPlan = '';
@@ -176,7 +216,13 @@ export class MembershipComponent implements OnInit {
           razorpay_signature: payment.razorpay_signature
         }).subscribe({
           next: result => {
+            if (this.sessionToken !== sessionStorage.getItem('token')) return;
             this.busyPlan = '';
+            if (result?.success === false && ['authorized', 'created'].includes(result?.status)) {
+              this.pending = true;
+              this.showMessage('Payment pending. Check your status before making another payment.', 'error');
+              return;
+            }
             const membership = result?.membership;
             const start = Date.parse(membership?.activatedAt);
             const end = Date.parse(membership?.expiresAt);
@@ -189,6 +235,7 @@ export class MembershipComponent implements OnInit {
             this.refreshCurrentUserAndReturnToDashboard(membership.plan, membership.activatedAt, membership.expiresAt);
           },
           error: () => {
+            this.pending = true;
             this.busyPlan = '';
             this.showMessage('We could not verify this payment. Please contact the clinic before retrying.', 'error');
           }
@@ -199,7 +246,7 @@ export class MembershipComponent implements OnInit {
           if (!finished) this.busyPlan = '';
         }
       },
-      theme: { color: '#0d78ad' }
+      theme: { color: '#4055c7' }
     });
 
     checkout.on('payment.failed', () => {
@@ -212,6 +259,7 @@ export class MembershipComponent implements OnInit {
   private refreshCurrentUserAndReturnToDashboard(planName: string, activatedAt: string, expiresAt: string): void {
     this.auth.getCurrentUser().subscribe({
       next: response => {
+        if (this.sessionToken !== sessionStorage.getItem('token')) return;
         const data = response?.data?.data || response?.data || response;
         const user = response?.user || data?.user;
         const clinic = response?.clinic || data?.clinic;
@@ -227,12 +275,10 @@ export class MembershipComponent implements OnInit {
           clinic?.planExpiresAt || user?.planExpiresAt || expiresAt,
           clinic
         );
-        this.hasActiveMembership = true;
         this.showMessage(`${planName} membership activated successfully.`, 'success');
         this.router.navigate(['/']);
       },
       error: () => {
-        this.hasActiveMembership = true;
         this.showMessage('Payment is verified, but account details could not be refreshed. Please reload your dashboard.', 'error');
         this.router.navigate(['/']);
       }
@@ -251,7 +297,7 @@ export class MembershipComponent implements OnInit {
         document.head.appendChild(script);
       }
       script.onload = () => window.Razorpay ? resolve() : reject();
-      script.onerror = () => reject();
+      script.onerror = () => { script.remove(); reject(); };
     });
   }
 

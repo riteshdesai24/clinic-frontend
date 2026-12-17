@@ -1,9 +1,8 @@
 <main class="membership-page">
-  <header class="page-heading">
-    <!-- <a *ngIf="hasActiveMembership" routerLink="/" class="back-link"><i class="pi pi-arrow-left"></i> Dashboard</a> -->
-    <span class="eyebrow">TECHNO MY CLINIC</span>
-    <h1>Choose your membership</h1>
-    <p>Select a plan to continue to secure checkout.</p>
+  <header class="membership-intro">
+    <span class="eyebrow">CLINIC MEMBERSHIP</span>
+    <h1>{{ activating ? 'Checking your free month' : status.expiredTrial ? 'Your free month has ended' : 'Choose your clinic plan' }}</h1>
+    <p>{{ activating ? 'Your clinic is registered. Check your status to continue. No payment is needed.' : canBuy ? 'Choose a duration and pay once for the full term.' : 'Your clinic administrator manages billing.' }}</p>
   </header>
 
   <div *ngIf="message" class="checkout-message" [class.success-message]="messageType === 'success'" [class.error-message]="messageType === 'error'" role="status">
@@ -11,22 +10,60 @@
     {{ message }}
   </div>
 
-  <section *ngIf="hasActiveMembership" class="current-plan-card" aria-label="Current membership">
-    <div class="current-plan-icon"><i class="pi pi-check-circle" aria-hidden="true"></i></div>
-    <div class="current-plan-content">
-      <span class="current-plan-label">YOUR CURRENT PLAN</span>
-      <h2>{{ currentPlan?.name || currentPlanName || 'Active membership' }}</h2>
-      <p *ngIf="currentPlan?.description">{{ currentPlan.description }}</p>
-      <p class="upgrade-hint">Your membership is active. You can upgrade by choosing another plan below.</p>
-      <p *ngIf="currentPlanExpiresAt" class="expiry-date">Valid until {{ currentPlanExpiresAt | date:'mediumDate' }}</p>
+  <button type="button" class="buy-button check-access" *ngIf="!status.active || pending"
+    [disabled]="checking" (click)="checkAccess()">{{ checking ? 'Checking…' : 'Check membership status' }}</button>
+
+  <section *ngIf="status.active" class="access-summary" aria-label="Current membership">
+    <i class="pi pi-crown" aria-hidden="true"></i>
+    <div>
+      <h2>{{ status.trial ? (status.days === 1 ? 'Last day of your trial' : status.label + ' left') : 'Current plan · ' + currentPlanName }}</h2>
+      <p *ngIf="status.trial">{{ status.days <= 3 && canBuy ? 'Upgrade soon to keep access to all features.' : 'All features included. No automatic charge.' }}</p>
+      <p *ngIf="!status.trial && currentPlan?.description">{{ currentPlan.description }}</p>
     </div>
-    <!-- <a class="browse-plans" href="#available-plans">View upgrade options <i class="pi pi-arrow-down" aria-hidden="true"></i></a> -->
+    <div class="expiry" *ngIf="currentPlanExpiresAt">
+      <span>Valid until</span>
+      <strong>{{ currentPlanExpiresAt | date:'d MMM y, h:mm a' }}</strong>
+    </div>
   </section>
 
   <p *ngIf="loadingPlans" class="plans-state"><i class="pi pi-spin pi-spinner"></i> Loading memberships…</p>
   <p *ngIf="plansError" class="plans-state error-message" role="alert">{{ plansError }}</p>
   <section id="available-plans" class="plan-comparison" aria-label="Membership plan comparison"
-    tabindex="0" *ngIf="!loadingPlans && !plansError">
+    *ngIf="!loadingPlans && !plansError && !activating">
+    <div class="price-mode" role="group" aria-label="Show prices by">
+      <button type="button" [attr.aria-pressed]="!monthlyView" (click)="monthlyView = false">Full term</button>
+      <button type="button" [attr.aria-pressed]="monthlyView" (click)="monthlyView = true">Per month</button>
+    </div>
+    <div class="plans">
+      <article *ngFor="let column of planColumns" [class.current]="!status.trial && status.active && currentPlan && column.plan === currentPlan">
+        <h2>{{ column.label }}</h2>
+        <ng-container *ngIf="column.plan as plan; else unavailable">
+          <p class="plan-name">{{ plan.name }}</p>
+          <div class="price">
+            {{ (monthlyView ? plan.price / column.months : plan.price) | currency:'INR':'symbol':'1.0-2':'en-IN' }}
+            <small *ngIf="monthlyView">/ month</small>
+          </div>
+          <p class="billing">{{ monthlyView ? (plan.price | currency:'INR':'symbol':'1.0-2':'en-IN') + ' due upfront' : 'One payment for ' + column.label.toLowerCase() }}</p>
+          <button *ngIf="canBuy" type="button" class="choose" [disabled]="!!busyPlan || pending || checking"
+            [attr.aria-label]="'Buy ' + column.label + ' membership'" (click)="buy(plan)">
+            {{ busyPlan === plan.name ? 'Preparing checkout…' : 'Choose ' + column.label.toLowerCase() }}
+            <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          </button>
+          <div class="features">
+            <strong>{{ plan.description || 'Included features' }}</strong>
+            <ul>
+              <li *ngFor="let feature of plan.features"><i class="pi pi-check" aria-hidden="true"></i>{{ feature }}</li>
+              <li><i class="pi" [ngClass]="plan.staffAllowed ? 'pi-check' : 'pi-minus'" aria-hidden="true"></i>{{ plan.staffAllowed ? 'Staff accounts included' : 'No staff accounts' }}</li>
+            </ul>
+          </div>
+        </ng-container>
+        <ng-template #unavailable><p>Currently unavailable</p></ng-template>
+      </article>
+    </div>
+    <a *ngIf="status.active" class="continue" routerLink="/">{{ status.trial ? 'Continue free trial' : 'Back to dashboard' }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+    <details>
+      <summary>Compare all features</summary>
+      <div class="comparison-scroll" tabindex="0" role="region" aria-label="Feature comparison">
     <table class="comparison-table" aria-label="Membership plans and features">
       <thead>
         <tr>
@@ -55,22 +92,13 @@
           </td>
         </tr>
       </tbody>
-      <tfoot>
-        <tr>
-          <td></td>
-          <td *ngFor="let column of planColumns">
-            <button *ngIf="column.plan as plan" type="button" class="buy-button" [disabled]="!!busyPlan"
-              [attr.aria-label]="'Buy ' + column.label + ' membership'" (click)="buy(plan)">
-              {{ busyPlan === plan.name ? 'Preparing checkout…' : 'Buy membership' }}
-            </button>
-          </td>
-        </tr>
-      </tfoot>
     </table>
+      </div>
+    </details>
     <ng-template #availability let-included="included">
       <i class="pi" [ngClass]="included ? 'pi-check included' : 'pi-minus'" aria-hidden="true"></i>
-      <span class="p-sr-only">{{ included === undefined ? 'Unavailable' : included ? 'Included' : 'Not included' }}</span>
+      <span class="visually-hidden">{{ included === undefined ? 'Unavailable' : included ? 'Included' : 'Not included' }}</span>
     </ng-template>
   </section>
-  <p class="secure-note"><i class="pi pi-shield"></i> Payments are handled through secure Razorpay checkout.</p>
+  <p *ngIf="!activating" class="secure-note"><i class="pi pi-shield"></i> Payments are handled through secure Razorpay checkout.</p>
 </main>

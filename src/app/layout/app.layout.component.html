@@ -1,5 +1,5 @@
 <div class="layout-wrapper" [ngClass]="containerClass" [class.membership-only]="!hasActiveMembership">
-    <app-topbar></app-topbar>
+    <app-topbar [membershipLabel]="membershipLabel"></app-topbar>
     <div class="layout-sidebar">
         <app-sidebar></app-sidebar>
     </div>

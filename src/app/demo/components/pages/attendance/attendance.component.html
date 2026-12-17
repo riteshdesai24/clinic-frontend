@@ -12,9 +12,9 @@
 
       <ng-container *ngIf="role === 'ADMIN'">
         <h3>Staff summary</h3>
-        <p-table [value]="summary" responsiveLayout="scroll">
+        <p-table data-records [value]="summary" responsiveLayout="scroll">
           <ng-template #header><tr><th>Staff member</th><th>Role</th><th>Present</th><th>Absent</th><th>Late</th><th>Hours</th></tr></ng-template>
-          <ng-template #body let-item><tr><td>{{ item.staffname }}</td><td>{{ item.role }}</td><td>{{ item.present }}</td><td>{{ item.absent }}</td><td>{{ item.late }}</td><td>{{ item.totalHours }}</td></tr></ng-template>
+          <ng-template #body let-item><tr><td data-label="Staff member">{{ item.staffname }}</td><td data-label="Role">{{ item.role }}</td><td data-label="Present">{{ item.present }}</td><td data-label="Absent">{{ item.absent }}</td><td data-label="Late">{{ item.late }}</td><td data-label="Hours">{{ item.totalHours }}</td></tr></ng-template>
           <ng-template #emptymessage><tr><td colspan="6">No attendance summary available.</td></tr></ng-template>
         </p-table>
       </ng-container>
@@ -37,18 +37,18 @@
 
       <ng-container *ngIf="role === 'ADMIN' || role === 'STAFF' || role === 'DOCTOR'">
         <h3>{{ role === 'ADMIN' ? 'Recent staff attendance' : 'My recent attendance' }}</h3>
-        <p-table [value]="visibleRecords" [loading]="loading" responsiveLayout="scroll" [paginator]="false">
+        <p-table data-records [value]="visibleRecords" [loading]="loading" responsiveLayout="scroll" [paginator]="false">
           <ng-template #header>
             <tr><th *ngIf="role === 'ADMIN'">Staff member</th><th>Date</th><th>Status</th><th>Clock in</th><th>Clock out</th><th>Duration</th></tr>
           </ng-template>
           <ng-template #body let-record>
             <tr>
-              <td *ngIf="role === 'ADMIN'">{{ record.staffId?.staffname || 'Staff' }}</td>
-              <td>{{ record.date }}</td>
-              <td>{{ record.status }}</td>
-              <td>{{ record.clockIn ? (record.clockIn | date:'shortTime') : '—' }}</td>
-              <td>{{ record.clockOut ? (record.clockOut | date:'shortTime') : '—' }}</td>
-              <td>{{ record.durationMinutes == null ? '—' : (record.durationMinutes + ' min') }}</td>
+              <td data-label="Staff member" *ngIf="role === 'ADMIN'">{{ record.staffId?.staffname || 'Staff' }}</td>
+              <td data-label="Date">{{ record.date }}</td>
+              <td data-label="Status">{{ record.status }}</td>
+              <td data-label="Clock in">{{ record.clockIn ? (record.clockIn | date:'shortTime') : '—' }}</td>
+              <td data-label="Clock out">{{ record.clockOut ? (record.clockOut | date:'shortTime') : '—' }}</td>
+              <td data-label="Duration">{{ record.durationMinutes == null ? '—' : (record.durationMinutes + ' min') }}</td>
             </tr>
           </ng-template>
           <ng-template #emptymessage><tr><td [attr.colspan]="role === 'ADMIN' ? 6 : 5">No attendance records yet.</td></tr></ng-template>

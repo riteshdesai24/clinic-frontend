@@ -1,3 +1,4 @@
+import { MembershipAccessService } from '../core/membership-access.service';
 import { clinicViewRole } from 'src/app/core/session';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -11,6 +12,7 @@ import { AuthService } from '../demo/service/auth.service';
     templateUrl: './app.menu.component.html',
 })
 export class AppMenuComponent implements OnInit {
+    private readonly membership = inject(MembershipAccessService);
     model: any[] = [];
     canManageStaff = false;
     clinicPlan = '';
@@ -42,7 +44,10 @@ export class AppMenuComponent implements OnInit {
         }
         this.user.role = clinicViewRole(this.user);
         this.clinicPlan = clinic.plan || this.user.plan || '';
+        const status = this.membership.status();
+        this.canManageStaff = status.active && status.trial && this.user.role === 'ADMIN';
         this.buildMenu();
+        if (this.canManageStaff) return;
         if (String(this.user.role || '').toUpperCase() === 'ADMIN' && this.clinicPlan) {
             this.authService.getPlans().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
                 next: (response: any) => {
@@ -64,7 +69,7 @@ export class AppMenuComponent implements OnInit {
         if (role === 'DOCTOR' || role === 'DR') {
             this.model = [
                 {
-                    label: 'Menus',
+                    label: 'Workspace',
                     items: [
                         {
                             label: 'Dashboard',
@@ -100,7 +105,7 @@ export class AppMenuComponent implements OnInit {
         if (role === 'STAFF' || role === 'ST') {
             this.model = [
                 {
-                    label: 'Menus',
+                    label: 'Workspace',
                     items: [
                         {
                             label: 'Dashboard',
@@ -140,7 +145,7 @@ export class AppMenuComponent implements OnInit {
 
         this.model = [
             {
-                label: 'Menus',
+                label: 'Workspace',
                 items: [
                     {
                         label: 'Dashboard',

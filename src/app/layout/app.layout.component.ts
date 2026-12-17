@@ -51,6 +51,8 @@ import { MembershipAccessService } from 'src/app/core/membership-access.service'
 export class AppLayoutComponent implements OnDestroy {
 
     hasActiveMembership = false;
+    membershipLabel = '';
+    private membershipTimer?: number;
 
     overlayMenuOpenSubscription: Subscription;
 
@@ -101,9 +103,21 @@ export class AppLayoutComponent implements OnDestroy {
             });
     }
 
+    @HostListener('window:focus')
+    @HostListener('document:visibilitychange')
     @HostListener('window:clinic-membership-updated')
     refreshMembershipState(): void {
-        this.hasActiveMembership = this.membershipAccess.hasActivePlan();
+        window.clearTimeout(this.membershipTimer);
+        const status = this.membershipAccess.status();
+        const wasActive = this.hasActiveMembership;
+        this.hasActiveMembership = status.active;
+        this.membershipLabel = status.label;
+        if (status.active) {
+            const nextDay = status.remaining - (status.days - 1) * 86400000;
+            this.membershipTimer = window.setTimeout(() => this.refreshMembershipState(), nextDay + 10);
+        } else if (wasActive && status.remaining <= 0 && !this.router.url.startsWith('/pages/membership')) {
+            void this.router.navigateByUrl('/pages/membership', { replaceUrl: true });
+        }
     }
 
     @HostListener('document:keydown.escape')
@@ -168,6 +182,7 @@ export class AppLayoutComponent implements OnDestroy {
     }
 
     ngOnDestroy(): void {
+        window.clearTimeout(this.membershipTimer);
         this.overlayMenuOpenSubscription.unsubscribe();
         this.hideMenu();
         this.hideProfileMenu();

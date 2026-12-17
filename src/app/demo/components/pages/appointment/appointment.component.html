@@ -115,13 +115,15 @@
   </form>
 </main>
 
-<p-dialog header="Select time" [(visible)]="timePickerOpen" [modal]="true" [draggable]="false"
-  [resizable]="false" [style]="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }" appendTo="body">
+<p-dialog styleClass="appointment-clock-dialog" header="Select time" [(visible)]="timePickerOpen" [modal]="true" [draggable]="false"
+  [resizable]="false" [style]="{ width: '39rem', maxWidth: 'calc(100vw - 2rem)' }" appendTo="body">
+  <p class="clock-hours"><i class="pi pi-clock" aria-hidden="true"></i> Clinic hours · 9:00 AM – 8:30 PM</p>
   <div *ngIf="!keyboardTimeEntry; else keyboardEntry" class="appointment-clock-layout">
     <div class="appointment-clock-controls">
+      <div class="clock-labels" aria-hidden="true"><span>Hour</span><span>Minute</span></div>
       <div class="appointment-clock-digits">
         <button type="button" [class.selected]="clockMode === 'hour'" [attr.aria-pressed]="clockMode === 'hour'"
-          aria-label="Select hour" (click)="clockMode = 'hour'">{{ draftHour }}</button>
+          aria-label="Select hour" (click)="clockMode = 'hour'">{{ twoDigits(draftHour) }}</button>
         <span aria-hidden="true">:</span>
         <button type="button" [class.selected]="clockMode === 'minute'" [attr.aria-pressed]="clockMode === 'minute'"
           aria-label="Select minutes" (click)="clockMode = 'minute'">{{ twoDigits(draftMinute) }}</button>
@@ -144,9 +146,9 @@
   </div>
 
   <ng-template #keyboardEntry>
-    <div class="pf-field">
+    <div class="pf-field clock-entry">
       <label for="appointment-keyboard-time">Appointment time</label>
-      <input pInputText id="appointment-keyboard-time" type="time" [value]="keyboardTime"
+      <input pInputText id="appointment-keyboard-time" type="time" min="09:00" max="20:30" [value]="keyboardTime"
         (input)="enterTime($any($event.target).value)">
     </div>
   </ng-template>
@@ -157,11 +159,11 @@
 
   <ng-template #footer>
     <div class="appointment-clock-actions">
-      <button pButton type="button" class="p-button-text"
+      <button pButton type="button" class="p-button-text clock-switch"
         (click)="keyboardTimeEntry = !keyboardTimeEntry"><i pButtonIcon [class]="keyboardTimeEntry ? 'pi pi-clock' : 'pi pi-pencil'" aria-hidden="true"></i><span pButtonLabel>{{ keyboardTimeEntry ? 'Use clock' : 'Type time' }}</span></button>
-      <div>
-        <button pButton type="button" class="p-button-text" (click)="timePickerOpen = false"><span pButtonLabel>Cancel</span></button>
-        <button class="primary-action" pButton type="button" [disabled]="!draftTimeAllowed" (click)="confirmTime()"><span pButtonLabel>OK</span></button>
+      <div class="clock-decisions">
+        <button pButton type="button" class="p-button-outlined" (click)="timePickerOpen = false"><span pButtonLabel>Cancel</span></button>
+        <button class="primary-action" pButton type="button" [disabled]="!draftTimeAllowed" (click)="confirmTime()"><span pButtonLabel>Set time</span></button>
       </div>
     </div>
   </ng-template>

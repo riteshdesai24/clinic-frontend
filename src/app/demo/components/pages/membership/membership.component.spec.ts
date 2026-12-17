@@ -42,6 +42,16 @@ describe('Membership checkout', () => {
     expect(api.verifyPayment).toHaveBeenCalledWith(payment);
     expect(access.savePlan).toHaveBeenCalledWith(plan.name, membership.activatedAt, membership.expiresAt);
   });
+  it('blocks duplicate purchases while capture is pending', async () => {
+    api.verifyPayment.mockReturnValue(of({ success: false, status: 'authorized' }));
+    await component.buy(plan);
+    callback(payment);
+    await component.buy(plan);
+    expect(component.pending).toBe(true);
+    expect(api.createPaymentOrder).toHaveBeenCalledOnce();
+    expect(access.savePlan).not.toHaveBeenCalled();
+  });
+
   it('rejects a callback for a different order', async () => {
     await component.buy(plan);
     callback({ ...payment, razorpay_order_id: 'different' });

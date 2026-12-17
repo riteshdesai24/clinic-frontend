@@ -1,5 +1,5 @@
 import { clearSession } from '../core/session';
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 import { LayoutService } from "./service/app.layout.service";
 import { Router } from '@angular/router';
@@ -29,6 +29,7 @@ import { Router } from '@angular/router';
     `]
 })
 export class AppTopBarComponent implements OnInit {
+    @Input() membershipLabel = '';
 
     items!: MenuItem[];
     clinicName: string = '';

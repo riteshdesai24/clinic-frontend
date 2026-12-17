@@ -1251,3 +1251,84 @@
     min-height: 160px;
   }
 }
+
+.dashboard {
+  .welcome-card {
+    background: #c82550 var(--clinic-banner);
+    border: none;
+    min-height: 108px;
+    padding: 1.25rem;
+    box-shadow: none;
+    :is(h1,.eyebrow,.welcome-date) { color: white; }
+    .welcome-date { background: transparent; border: none; padding: 0; }
+    .welcome-actions a { background: white; color: #98213e; border: 0; min-height: 44px; }
+  }
+  .overview-stat-card {
+    background: white;
+    border: 0;
+    border-radius: 15px;
+    box-shadow: var(--pastel-shadow-sm);
+    min-height: 152px;
+    padding: 1.2rem;
+    h2 { font-size: 1rem; color: var(--pastel-ink-muted); }
+    strong { color: var(--pastel-ink-strong); font-size: 1.85rem; margin-top: .8rem; }
+    > i { background: var(--stat-end); top: .85rem; right: .85rem; }
+    .overview-progress { height: 5px; background: var(--stat-start); }
+  }
+  .dashboard-insights-grid { display: contents; }
+  .dashboard-insights-grid .monthly-income-panel {
+    background: #192b4f var(--clinic-night);
+    color: white;
+    border: 0;
+    order: 1;
+    :is(h2,.panel-kicker,.income-year-filter,.activity-empty,.activity-loading) { color: white; }
+    .income-chart { height: 230px; }
+    .income-chart p-chart { display: block; height: 100%; width: 100%; }
+    .panel-heading { flex-wrap: wrap; gap: .85rem; align-items: center; }
+    .income-year-filter { justify-content: flex-start; }
+    .income-year-filter p-datepicker { width: 8rem; }
+  }
+  .live-activity-panel {
+    display: flex;
+    flex-direction: column;
+    .activity-empty {
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      i { padding: 1rem; background: var(--pastel-primary-50); border-radius: 50%; font-size: 1.3rem; }
+    }
+    .activity-view-all { padding-top: 1rem; border-top: 1px solid var(--pastel-border); }
+  }
+  .dashboard-toolbar {
+    padding: .5rem 0 0;
+  }
+  .welcome-card .welcome-actions a.secondary-action {
+    background: transparent;
+    border: 1px solid #ffffffaa;
+    color: white;
+    &:hover { background: #ffffff1c; }
+  }
+  .dashboard-activity-grid .live-activity-panel { order: 1; grid-column: auto; }
+  .dashboard-activity-grid .quick-actions-panel { order: 2; }
+  .appointment-status-panel { order: 7; grid-column: 1 / -1; }
+  .finance-unavailable + .dashboard-activity-grid .live-activity-panel { grid-column: 1 / -1; }
+}
+@media (max-width: 1050px) {
+  .dashboard { grid-template-columns: minmax(0,1fr); }
+  .dashboard .dashboard-insights-grid .monthly-income-panel { order: 2; }
+}
+
+@media (max-width: 700px) {
+  .dashboard .overview-stat-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: .75rem;
+    .overview-stat-card {
+      padding: .85rem;
+      min-height: 126px;
+      h2 { padding-right: 0; font-size: .87rem; overflow-wrap: anywhere; }
+      strong { font-size: 1.45rem; }
+      i { display: none; }
+    }
+  }
+}

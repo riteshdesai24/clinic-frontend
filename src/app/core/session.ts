@@ -1,13 +1,14 @@
 export function clearSession(): void {
     for (const storage of [localStorage, sessionStorage]) {
-        for (const key of ['token', 'user', 'clinic']) storage.removeItem(key);
+        for (const key of ['token', 'user', 'clinic', 'membership']) storage.removeItem(key);
     }
 }
 
-export function startSession(response: { token?: string; user?: unknown; clinic?: unknown } | null): boolean {
+export function startSession(response: { token?: string; user?: unknown; clinic?: unknown; membership?: unknown } | null): boolean {
     clearSession();
     if (typeof response?.token !== 'string' || !response.token.trim() || !response.user) return false;
     sessionStorage.setItem('user', JSON.stringify(response.user));
+    if (response.membership) sessionStorage.setItem('membership', JSON.stringify(response.membership));
     if (response.clinic) sessionStorage.setItem('clinic', JSON.stringify(response.clinic));
     sessionStorage.setItem('token', response.token.trim());
     if (sessionRole()) return true;

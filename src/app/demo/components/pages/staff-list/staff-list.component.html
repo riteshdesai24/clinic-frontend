@@ -1,29 +1,13 @@
 <div class="grid">
   <div class="col-12">
-    <div class="pl-card">
-
-      <!-- Header -->
-      <div class="pl-header">
-        <div class="pl-header-left">
-          <div class="pl-icon">
-            <i class="pi pi-users"></i>
-          </div>
-          <div>
-            <h5 class="pl-title">Staff List</h5>
-            <p class="pl-sub">{{ filteredStaffList.length }} staff members found</p>
-          </div>
-        </div>
-        <button
-          pButton
-
-
-          class="pl-add-btn"
+    <header class="pl-page-heading listing-heading">
+      <div><h1>Staff</h1><p>{{ filteredStaffList.length }} staff {{ filteredStaffList.length === 1 ? 'member' : 'members' }} found</p></div>
+      <button pButton class="pl-add-btn"
           (click)="createNewStaff()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Staff</span>
         </button>
-      </div>
-
-      <!-- Search -->
-      <div class="pl-search-wrap">
+    </header>
+    <div class="pl-card">
+      <div class="pl-search-wrap listing-tools">
         <span class="p-input-icon-left pl-search">
           <i class="pi pi-search"></i>
           <input
@@ -36,7 +20,7 @@
       </div>
 
       <!-- Table -->
-      <p-table
+      <p-table data-records
         [value]="visibleStaffList"
         [loading]="loading"
         responsiveLayout="scroll"
@@ -58,7 +42,7 @@
         <!-- Body -->
         <ng-template #body let-staff>
           <tr>
-            <td>
+            <td data-label="Staff">
               <div class="patient-cell">
                 <div class="patient-avatar">
                   {{ staff.staffname?.charAt(0) }}
@@ -69,20 +53,20 @@
                 </div>
               </div>
             </td>
-            <td>
+            <td data-label="Phone">
               <span class="cell-text">
                 <i class="pi pi-phone cell-icon"></i> {{ staff.phone }}
               </span>
             </td>
-            <td>
+            <td data-label="Email">
               <span class="cell-text">{{ staff.email || '—' }}</span>
             </td>
-            <td>
+            <td data-label="Role">
               <span class="spec-badge">
                 {{ staff.role }}
               </span>
             </td>
-            <td>
+            <td data-label="Actions">
               <div class="action-row">
                 <button
                   pButton

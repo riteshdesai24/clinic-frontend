@@ -13,7 +13,7 @@
       <h1>More time for care.<br><span>Less time on admin.</span></h1>
       <p>Bring appointments, patient records, billing, and your team together in one clear, easy-to-use clinic workspace.</p>
       <div class="hero-actions">
-        <a class="primary-cta" routerLink="/auth/login">Get started <i class="pi pi-arrow-right"></i></a>
+        <a class="primary-cta" routerLink="/auth/register">Start your free month <i class="pi pi-arrow-right"></i></a>
         <a class="text-cta" [routerLink]="['/landing']" fragment="platform">Explore the platform <i class="pi pi-angle-down"></i></a>
       </div>
       <div class="hero-proof"><span class="proof-icon"><i class="pi pi-shield"></i></span><span><b>Built for your clinic</b><small>One connected workspace for your team</small></span></div>
@@ -55,9 +55,18 @@
   <section class="membership-section" id="membership">
     <div class="section-heading"><span class="eyebrow">MEMBERSHIP PLANS</span><h2>Choose what works for you</h2><p>Simple plans for keeping your clinic moving forward.</p></div>
     <div class="membership-grid">
-      <article class="membership-card"><span class="plan-period">1 MONTH</span><h3>Monthly</h3><div class="plan-price"><span>₹</span>1,999</div><ul class="plan-features"><li><i class="pi pi-check"></i>Clinic dashboard</li><li><i class="pi pi-check"></i>Patient records</li><li><i class="pi pi-check"></i>Appointments and calendar</li><li><i class="pi pi-check"></i>Invoices and payment tracking</li></ul><a routerLink="/auth/login" class="plan-link">Choose monthly <i class="pi pi-arrow-right"></i></a></article>
-      <article class="membership-card featured-plan"><span class="popular-tag">POPULAR</span><span class="plan-period">3 MONTHS</span><h3>Quarterly</h3><div class="plan-price"><span>₹</span>6,999</div><ul class="plan-features"><li><i class="pi pi-check"></i>Everything in Monthly</li><li><i class="pi pi-check"></i>Doctor and staff management</li><li><i class="pi pi-check"></i>Attendance tracking</li><li><i class="pi pi-check"></i>Insurance records</li><li><i class="pi pi-check"></i>Treatments and conditions</li></ul><a routerLink="/auth/login" class="plan-link">Choose quarterly <i class="pi pi-arrow-right"></i></a></article>
-      <article class="membership-card"><span class="plan-period">12 MONTHS</span><h3>Yearly</h3><div class="plan-price"><span>₹</span>10,499</div><ul class="plan-features"><li><i class="pi pi-check"></i>Everything in Quarterly</li><li><i class="pi pi-check"></i>Appointment activity summaries</li><li><i class="pi pi-check"></i>Income and invoice summaries</li><li><i class="pi pi-check"></i>Patient visit history</li></ul><a routerLink="/auth/login" class="plan-link">Choose yearly <i class="pi pi-arrow-right"></i></a></article>
+      <article class="membership-card featured-plan">
+        <span class="plan-period">NEW CLINICS</span><h3>One month free</h3>
+        <p>Try every feature without entering payment details. Choose a paid plan when you’re ready.</p>
+        <a routerLink="/auth/register" class="plan-link">Create clinic <i class="pi pi-arrow-right"></i></a>
+      </article>
+      <article class="membership-card" *ngFor="let plan of plans$ | async">
+        <span class="plan-period">{{ plan.durationMonths }} {{ plan.durationMonths === 1 ? 'MONTH' : 'MONTHS' }}</span>
+        <h3>{{ plan.name }}</h3>
+        <div class="plan-price">{{ plan.price | currency:'INR':'symbol':'1.0-2':'en-IN' }}</div>
+        <ul class="plan-features"><li *ngFor="let feature of plan.features"><i class="pi pi-check"></i>{{ feature }}</li></ul>
+        <a routerLink="/auth/login" [queryParams]="{returnUrl:'/pages/membership'}" class="plan-link">View membership <i class="pi pi-arrow-right"></i></a>
+      </article>
     </div>
   </section>
 

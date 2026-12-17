@@ -1,10 +1,9 @@
-<header class="pl-page-heading">
-  <div><h1>Treatments</h1><p>Manage your treatment catalog.</p></div>
+<header class="pl-page-heading listing-heading">
+  <div><h1>Treatments</h1><p>{{ totalRecords }} {{ totalRecords === 1 ? 'treatment' : 'treatments' }} found · Manage your treatment catalog.</p></div>
   <button class="pl-primary primary-action" type="button" pButton (click)="addTreatment()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Treatment</span></button>
 </header>
 <section class="pl-card">
-  <header class="pl-card-heading">
-    <div><h2>Treatment List</h2><p>{{ totalRecords }} {{ totalRecords === 1 ? 'treatment' : 'treatments' }} found</p></div>
+  <header class="pl-card-heading listing-tools">
     <div class="pl-toolbar treatment-toolbar">
       <form class="treatment-filters" (ngSubmit)="applyFilters()">
         <label>Search<span class="p-input-icon-left"><i class="pi pi-search" aria-hidden="true"></i><input pInputText type="search" name="search" placeholder="Search treatments" [(ngModel)]="searchTerm"></span></label>
@@ -23,7 +22,7 @@
   <ng-container [ngTemplateOutlet]="treatmentExcel.feedback"></ng-container>
 
   <p *ngIf="error" class="p-error" role="alert">{{ error }}</p>
-  <p-table [value]="treatments" [loading]="loading" [paginator]="false" responsiveLayout="scroll" styleClass="pl-table">
+  <p-table data-records [value]="treatments" [loading]="loading" [paginator]="false" responsiveLayout="scroll" styleClass="pl-table">
     <ng-template #header>
       <tr>
         <th scope="col" [attr.aria-sort]="sortBy === 'category' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null">
@@ -40,16 +39,16 @@
     </ng-template>
     <ng-template #body let-treatment>
       <tr>
-        <td>{{ categoryName(treatment) }}</td><td><strong>{{ treatment.name || treatment.treatmentName }}</strong></td>
-        <td><span class="flag" [class.flag-yes]="treatment.smsEnabled">{{ treatment.smsEnabled ? 'Yes' : 'No' }}</span></td>
-        <td><span class="flag" [class.flag-yes]="treatment.whatsappEnabled">{{ treatment.whatsappEnabled ? 'Yes' : 'No' }}</span></td>
-        <td class="amount">{{ (treatment.taxRate ?? 0) | number:'1.2-2' }}</td>
-        <td class="amount">{{ treatment.price == null ? '—' : (treatment.price | currency:'INR':'symbol':'1.2-2':'en-IN') }}</td>
-        <td class="amount">{{ (totalCharge(treatment) | currency:'INR':'symbol':'1.2-2':'en-IN') ?? '—' }}</td>
-        <td><span class="flag" [class.flag-yes]="treatment.labTaskApplicable">{{ treatment.labTaskApplicable ? 'Yes' : 'No' }}</span></td>
-        <td>{{ treatment.treatmentCode || '—' }}</td>
-        <td><span class="flag" [class.flag-yes]="treatment.status !== 'INACTIVE' && treatment.status !== 'IN'">{{ treatment.status === 'INACTIVE' || treatment.status === 'IN' ? 'No' : 'Yes' }}</span></td>
-        <td class="actions"><div class="action-row">
+        <td data-label="Treatment Category">{{ categoryName(treatment) }}</td><td data-label="Treatment"><strong>{{ treatment.name || treatment.treatmentName }}</strong></td>
+        <td data-label="SMS"><span class="flag" [class.flag-yes]="treatment.smsEnabled">{{ treatment.smsEnabled ? 'Yes' : 'No' }}</span></td>
+        <td data-label="WhatsApp"><span class="flag" [class.flag-yes]="treatment.whatsappEnabled">{{ treatment.whatsappEnabled ? 'Yes' : 'No' }}</span></td>
+        <td data-label="Tax Rate (%)" class="amount">{{ (treatment.taxRate ?? 0) | number:'1.2-2' }}</td>
+        <td data-label="Default Charges" class="amount">{{ treatment.price == null ? '—' : (treatment.price | currency:'INR':'symbol':'1.2-2':'en-IN') }}</td>
+        <td data-label="Total Charges" class="amount">{{ (totalCharge(treatment) | currency:'INR':'symbol':'1.2-2':'en-IN') ?? '—' }}</td>
+        <td data-label="Lab Task Applicable"><span class="flag" [class.flag-yes]="treatment.labTaskApplicable">{{ treatment.labTaskApplicable ? 'Yes' : 'No' }}</span></td>
+        <td data-label="Treatment Code">{{ treatment.treatmentCode || '—' }}</td>
+        <td data-label="Active"><span class="flag" [class.flag-yes]="treatment.status !== 'INACTIVE' && treatment.status !== 'IN'">{{ treatment.status === 'INACTIVE' || treatment.status === 'IN' ? 'No' : 'Yes' }}</span></td>
+        <td data-label="Actions" class="actions"><div class="action-row">
           <button pButton type="button" class="action-btn action-edit" aria-label="Edit treatment" pTooltip="Edit" (click)="editTreatment(treatment)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i></button>
           <button pButton type="button" class="action-btn action-delete" aria-label="Delete treatment" pTooltip="Delete" (click)="deleteTreatment(treatment)"><i pButtonIcon class="pi pi-trash" aria-hidden="true"></i></button>
         </div></td>

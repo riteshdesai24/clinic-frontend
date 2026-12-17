@@ -27,7 +27,7 @@ For mobile screenshots, set `CLINIC_SCREENSHOTS` to an existing output directory
 
 ## Deployment
 
-The production API is selected through `src/environments/environment.prod.ts`. Check this setting before a staging build. Use `npm run build` so the postbuild script runs. Configure `PRIMEUI_LICENSE_KEY` in the build environment with a valid [PrimeUI browser license](https://primeng.org/installation). It is embedded in generated HTML and readable by browsers. Never supply a private server credential here. Without a license, local checks run with a visible PrimeUI warning.
+The production API is selected through `src/environments/environment.prod.ts`. Check this setting before a staging build. Use `npm run build` so the postbuild script runs. Configure `PRIMEUI_LICENSE_KEY` in the build environment with a valid [PrimeUI browser license](https://primeng.org/installation). It is embedded in generated HTML and readable by browsers. Never supply a private server credential here. For local development export the same browser key before running `npm start`. Restart after changing the key. The generated `src/index.local.html` is ignored by Git. Direct `ng serve` uses the original index without the key.
 
 Publish only the generated dist/clinic-frontend directory. Netlify header and route rules live in netlify.toml. Verify equivalent rules when hosting elsewhere. Do not ship the local browser fixtures.
 

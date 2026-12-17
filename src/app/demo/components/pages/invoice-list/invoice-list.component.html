@@ -1,6 +1,6 @@
 <main class="invoice-page">
-  <header class="invoice-heading">
-    <div class="invoice-title"><h1>Invoices</h1><p>Manage billing and invoices for your patients.</p></div>
+  <header class="invoice-heading listing-heading">
+    <div class="invoice-title"><h1>Invoices</h1><p>Showing {{ selectedStatus === 'ALL' ? 'all ' : '' }}{{ filteredInvoices.length }} {{ filteredInvoices.length === 1 ? 'invoice' : 'invoices' }} · Manage billing and invoices for your patients.</p></div>
     <div class="invoice-heading-actions">
       <button type="button" class="header-action" (click)="selectStatus('UNPAID')" title="Show invoices with balances due"><i aria-hidden="true">₹</i> Payments</button>
       <button type="button" class="header-action" (click)="openInsuranceClaims()"><i class="pi pi-file"></i> Insurance Claims</button>
@@ -29,25 +29,24 @@
   </div>
 
   <section class="invoice-card" *ngIf="!loading && !error">
-    <div class="invoice-card-heading">
-      <div><h2>{{ selectedStatus === 'ALL' ? 'All Invoices' : selectedStatus === 'UNPAID' ? 'Unpaid Invoices' : selectedStatus === 'PAID' ? 'Paid Invoices' : 'Partially Paid Invoices' }}</h2><p>Showing {{ selectedStatus === 'ALL' ? 'all ' : '' }}{{ filteredInvoices.length }} {{ filteredInvoices.length === 1 ? 'invoice' : 'invoices' }}.</p></div>
+    <div class="invoice-card-heading listing-tools">
       <label class="invoice-sort"><span class="sr-only">Sort invoices</span><select aria-label="Sort invoices" [value]="sortOrder" (change)="onSortChange($event)"><option value="NEWEST">Newest First</option><option value="OLDEST">Oldest First</option></select><i class="pi pi-chevron-down" aria-hidden="true"></i></label>
     </div>
     <div class="empty-state" *ngIf="filteredInvoices.length === 0"><i class="pi pi-file"></i><h2>{{ (searchQuery || selectedDoctorId || selectedStatus !== 'ALL') ? 'No matching invoices' : 'No invoices yet' }}</h2><p *ngIf="!searchQuery && !selectedDoctorId && selectedStatus === 'ALL'">Complete a treatment record to issue its invoice.</p></div>
     <div class="table-wrap" *ngIf="filteredInvoices.length">
-      <table>
+      <table data-records>
         <thead><tr><th>Invoice #</th><th>Patient</th><th>Date</th><th>Amount</th><th>Balance</th><th>Status</th><th>Insurance</th><th class="actions-heading">Actions</th></tr></thead>
         <tbody>
           <ng-container *ngFor="let invoice of visibleInvoices">
             <tr>
-              <td><strong>{{ invoice.invoiceNumber }}</strong><small>{{ invoice.treatmentName || 'Clinic services' }}</small></td>
-              <td><div class="invoice-patient"><img *ngIf="invoice.patientDisplayPhoto" [src]="invoice.patientDisplayPhoto" [alt]="invoice.patientDisplayName" /><span *ngIf="!invoice.patientDisplayPhoto" class="patient-avatar-fallback">{{ (invoice.patientDisplayName || 'P').charAt(0) }}</span><span class="patient-copy"><strong>{{ invoice.patientDisplayName }}</strong><small>{{ patientReference(invoice) }}</small></span></div></td>
-              <td><strong class="date-primary">{{ invoiceDate(invoice) | date:'yyyy-MM-dd' }}</strong><small>Due: {{ (invoiceDueDate(invoice) | date:'yyyy-MM-dd') || 'Not set' }}</small></td>
-              <td class="amount-cell">{{ invoice.totalAmount | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td>
-              <td>{{ balance(invoice) | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td>
-              <td><span class="status" [ngClass]="'status-' + invoiceStatusClass(invoice)">{{ invoiceStatusLabel(invoice) }}</span></td>
-              <td><span class="claim-status" [ngClass]="'claim-' + insuranceClaimClass(invoice)">{{ insuranceClaimStatus(invoice) }}</span></td>
-              <td class="invoice-actions-cell">
+              <td data-label="Invoice #"><strong>{{ invoice.invoiceNumber }}</strong><small>{{ invoice.treatmentName || 'Clinic services' }}</small></td>
+              <td data-label="Patient"><div class="invoice-patient"><img *ngIf="invoice.patientDisplayPhoto" [src]="invoice.patientDisplayPhoto" [alt]="invoice.patientDisplayName" /><span *ngIf="!invoice.patientDisplayPhoto" class="patient-avatar-fallback">{{ (invoice.patientDisplayName || 'P').charAt(0) }}</span><span class="patient-copy"><strong>{{ invoice.patientDisplayName }}</strong><small>{{ patientReference(invoice) }}</small></span></div></td>
+              <td data-label="Date"><strong class="date-primary">{{ invoiceDate(invoice) | date:'yyyy-MM-dd' }}</strong><small>Due: {{ (invoiceDueDate(invoice) | date:'yyyy-MM-dd') || 'Not set' }}</small></td>
+              <td data-label="Amount" class="amount-cell">{{ invoice.totalAmount | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td>
+              <td data-label="Balance">{{ balance(invoice) | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td>
+              <td data-label="Status"><span class="status" [ngClass]="'status-' + invoiceStatusClass(invoice)">{{ invoiceStatusLabel(invoice) }}</span></td>
+              <td data-label="Insurance"><span class="claim-status" [ngClass]="'claim-' + insuranceClaimClass(invoice)">{{ insuranceClaimStatus(invoice) }}</span></td>
+              <td data-label="Actions" class="invoice-actions-cell">
                 <button type="button" class="invoice-more-button" aria-haspopup="dialog"
                   [attr.aria-expanded]="invoiceActions.overlayVisible()"
                   [attr.aria-label]="'Actions for invoice ' + invoice.invoiceNumber"

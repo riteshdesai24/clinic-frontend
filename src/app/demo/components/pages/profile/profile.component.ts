@@ -53,7 +53,7 @@ export class ProfileComponent implements OnInit {
   readonly latestBirthDate = new Date();
   readonly profileRoles = ['Owner', 'Owner and Doctor', 'Doctor', 'Staff'];
   readonly profileGroups = [
-    { title: 'Profile information', fields: [
+    { tab: 'Basic info', title: 'Profile information', fields: [
       { key: 'firstName', label: 'First name' },
       { key: 'profileRole', label: 'Role', options: this.profileRoles },
       { key: 'lastName', label: 'Last name' },
@@ -62,7 +62,7 @@ export class ProfileComponent implements OnInit {
       { key: 'gender', label: 'Gender', options: ['Male', 'Female', 'Transgender', 'Other', 'Prefer not to say'] },
       { key: 'dateOfBirth', label: 'Date of birth', type: 'date' }
     ] },
-    { title: 'Contact information', fields: [
+    { tab: 'Contact', title: 'Contact information', fields: [
       { key: 'email', label: 'Personal email (sign-in)', type: 'email' },
       { key: 'whatsapp', label: 'WhatsApp' }, { key: 'website', label: 'Website' },
       { key: 'workEmail', label: 'Work email', type: 'email' },
@@ -71,12 +71,12 @@ export class ProfileComponent implements OnInit {
       { key: 'phone2CountryCode', label: 'Second mobile calling code', type: 'tel' },
       { key: 'phone2', label: 'Second mobile / clinic contact', type: 'tel' },
     ] },
-    { title: 'Professional details', fields: [
+    { tab: 'Professional', title: 'Professional details', fields: [
       { key: 'registrationNumber', label: 'Registration / clinic identification number' },
       { key: 'registrationAuthority', label: 'Registration authority' }, { key: 'qualifications', label: 'Qualification' },
       { key: 'specialization', label: 'Specialty' }, { key: 'yearsExperience', label: 'Years of experience', type: 'number' },
     ] },
-    { title: 'About the user', fields: [
+    { tab: 'Professional', title: 'About the user', fields: [
       { key: 'professionalBio', label: 'Biographical information', type: 'textarea' }
     ] }
   ];
@@ -86,7 +86,7 @@ export class ProfileComponent implements OnInit {
     { key: 'isAccountant', label: 'Accountant' }, { key: 'loginEnabled', label: 'Enable login' },
     { key: 'mobileAppAccessEnabled', label: 'Enable mobile app access' }
   ];
-  readonly profileTabs = ['Basic info', 'Access', 'Working hours'];
+  readonly profileTabs = ['Basic info', 'Contact', 'Professional', 'Access', 'Working hours'];
   profileTab = 'Basic info';
   readonly days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   readonly timeFields = [
@@ -262,6 +262,9 @@ export class ProfileComponent implements OnInit {
 
   saveDoctorProfile(): void {
     if (this.profileForm.invalid) {
+      const invalidGroup = this.profileGroups.find(group =>
+        group.fields.some(field => this.profileForm.get(field.key)?.invalid));
+      this.profileTab = invalidGroup?.tab ?? 'Working hours';
       this.profileForm.markAllAsTouched();
       return;
     }

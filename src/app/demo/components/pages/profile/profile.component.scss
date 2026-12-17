@@ -98,10 +98,27 @@
 .logo-upload-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 :host ::ng-deep .p-inputtext { border-radius: var(--pastel-radius-sm); }
 .profile-spinner { display: block; margin: 3rem auto; }
-@media(max-width: 900px) { .profile-content-grid, .profile-lower-grid { grid-template-columns: minmax(0, 1fr); } .quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media(max-width: 900px) { .profile-content-grid, .profile-page .profile-lower-grid { grid-template-columns: minmax(0, 1fr); } .quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media(max-width: 700px) { .profile-page { padding: .25rem 0 1rem; } .page-heading { margin-bottom: 1rem; } .page-heading h1 { font-size: 1.4rem; } .profile-card, .profile-side-card, .quick-actions-card, .documents-card { padding: 1rem; border-radius: 11px; } .profile-hero { min-height: 100px; gap: .85rem; margin-bottom: 1.6rem; } .profile-avatar, .profile-photo { width: 72px; height: 72px; flex-basis: 72px; font-size: 1.4rem; } .identity-line h2 { font-size: 1.25rem; } .profile-identity p { font-size: .95rem; } .information-row { align-items: flex-start; gap: .75rem; } .information-label { flex: 1; } .information-row strong { max-width: 58%; } .section-heading h3 { font-size: 1rem; } .section-heading-actions { justify-content: flex-start; } .clinic-card-heading { flex-direction: column; } .clinic-edit-form { grid-template-columns: minmax(0, 1fr); } .clinic-edit-form .edit-field { grid-column: 1; } .clinic-logo-section { align-items: flex-start; } .clinic-logo-buttons { flex-wrap: wrap; } .quick-actions { grid-template-columns: minmax(0, 1fr); } .clinic-details-list > div { grid-template-columns: 1.1rem 4rem minmax(0, 1fr); } .documents-card td, .documents-card th { padding: .6rem .45rem; } }
 
-.profile-content-grid.editing-admin-profile { grid-template-columns: minmax(0, 1fr); }
+.profile-content-grid.editing-admin-profile {
+  grid-template-columns: minmax(0, 1fr);
+  > .account-editor { min-width: 0; }
+}
+@container profile (min-width: 690px) {
+  .profile-content-grid.editing-admin-profile {
+    grid-template-columns: minmax(0, 1.55fr) minmax(275px, 1fr);
+    .clinic-card-heading { flex-wrap: wrap; }
+    .clinic-edit-form { grid-template-columns: minmax(0, 1fr); }
+    .clinic-logo-section { align-items: center; }
+    .profile-hero { margin-bottom: .6rem; }
+    .profile-photo-actions { margin-top: .45rem; }
+    .security-section { padding: 0; }
+    .section-heading { margin-bottom: .5rem; }
+    .account-management { padding: 1.15rem; }
+    .profile-section:not(.security-section) { padding: 1.25rem; }
+  }
+}
 .profile-editor-grid .full-width { grid-column: 1 / -1; }
 .profile-editor-tabs, .profile-editor-group { min-width: 0; }
 .profile-editor-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -143,3 +160,126 @@
 .clinic-card.account-editor .clinic-details-list > div { grid-template-columns: 1.1rem minmax(0, 1fr); padding: .8rem; border: 1px solid var(--pastel-border); border-radius: .65rem; background: var(--pastel-canvas); }
 .clinic-card.account-editor .clinic-details-list strong { grid-column: 2; text-align: start; }
 @media (max-width: 760px) { .clinic-card.account-editor .clinic-logo-preview { max-width: 18rem; } }
+
+.profile-page {
+  container: profile / inline-size;
+  max-width: 1420px;
+  margin-inline: auto;
+  .profile-content-grid { align-items: start; }
+  .profile-card:not(.account-editor):has(> details) { order: 1; }
+  .security-section { scroll-margin-top: 5.5rem; padding-bottom: .5rem; }
+  .security-section .section-action { width: 100%; min-height: 42px; padding: .6rem; }
+  .account-editor {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    background: white;
+    > .account-management {
+      padding: 1.5rem;
+      background: linear-gradient(115deg, #eef1ff, #fafbff);
+      border-radius: 15px;
+      border: 1px solid var(--pastel-border);
+      margin: 1rem 1rem 0;
+    }
+    .profile-hero { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; margin: 0 0 1rem; min-height: 0; align-items: center; }
+    .profile-avatar, .profile-photo {
+      width: 86px;
+      height: 86px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 4px solid white;
+      background: var(--pastel-primary-600);
+      color: white;
+      font-size: 1.65rem;
+      box-shadow: 0 4px 16px #192b4f17;
+    }
+    .identity-line, .profile-photo-actions { justify-content: flex-start; }
+    .identity-line h2 { width: auto; font-size: 1.28rem; overflow-wrap: anywhere; }
+    .profile-identity p { font-size: .9rem; }
+    .profile-identity { max-width: 100%; }
+    .profile-editor-tabs {
+      padding: .35rem;
+      background: var(--pastel-canvas);
+      border-radius: 12px;
+      gap: .25rem;
+      button { flex: 1 1 auto; min-height: 42px; color: var(--pastel-ink-muted); }
+      button.selected { background: white; color: var(--pastel-primary-700); box-shadow: 0 2px 8px #192b4f15; }
+    }
+    .profile-editor-group {
+      padding: .8rem 0 1rem;
+      border: 0;
+      border-bottom: 1px solid var(--pastel-border);
+      border-radius: 0;
+      background: white;
+      legend { padding: 0; font-size: 1.08rem; }
+    }
+    .edit-field { min-width: 0; }
+    .edit-field label { font-size: .9rem; color: var(--pastel-ink-muted); }
+    .profile-identity { flex: 1 1 10rem; }
+    .security-section:not(:has(form)) {
+      display: inline-block;
+      padding: 0;
+      border: 0;
+      .section-heading { margin: 0; }
+    }
+    .account-record-details:not([open]) { float: right; line-height: 42px; }
+    .photo-upload-button:focus-within { outline: 2px solid var(--pastel-primary-600); }
+  }
+  .clinic-logo-heading h3 { overflow-wrap: anywhere; font-size: 1.25rem; }
+  .clinic-card.account-editor {
+    .account-management { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 1rem; align-items: center; }
+    .clinic-logo-heading { margin: 0; }
+    .clinic-logo-section { display: contents; }
+    .clinic-logo-preview {
+      grid-area: 1 / 1;
+      width: 68px;
+      height: 68px;
+      background: white;
+      border-radius: 14px;
+      i { font-size: 1.8rem; opacity: 1; }
+    }
+    .clinic-logo-controls, .logo-save-hint { grid-column: 1 / -1; }
+    .clinic-card-heading { align-items: center; flex-flow: row wrap; margin: 0; }
+    .clinic-details-list {
+      grid-template-columns: 1fr;
+      gap: 0;
+      > div { padding: 1.15rem 0; border: 0; border-radius: 0; background: transparent; gap: .4rem .85rem; }
+      > div + div { border-top: 1px solid var(--pastel-border); }
+      i { color: var(--pastel-primary-600); }
+      strong { font-size: 1rem; }
+    }
+  }
+  @container profile (max-width: 970px) {
+    .account-editor .profile-editor-tabs button { flex: 1 1 29%; padding-inline: .3rem; }
+  }
+  @container profile (max-width: 440px) {
+    .account-editor .profile-hero { justify-content: center; text-align: center; }
+    .account-editor :is(.identity-line, .profile-photo-actions) { justify-content: center; }
+  }
+  @container profile (min-width: 690px) and (max-width: 840px) {
+    .account-editor .profile-editor-grid { grid-template-columns: minmax(0, 1fr); }
+    .clinic-card.account-editor .account-management { padding: .85rem; gap: .65rem; }
+    .clinic-card.account-editor .clinic-logo-preview { width: 46px; height: 46px; }
+  }
+  @container profile (max-width: 840px) {
+    .account-editor > .account-management { margin: .9rem; padding: 1rem; }
+    .account-editor > .profile-section { padding: 1rem; }
+
+  }
+}
+
+.clinic-column { display: contents; }
+.profile-content-grid:not(.editing-admin-profile) .profile-lower-grid {
+  grid-column: 1 / -1;
+  margin-top: 0;
+  order: 2;
+}
+.profile-page .editing-admin-profile .clinic-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.15rem;
+  min-width: 0;
+  .profile-lower-grid { margin: 0; grid-template-columns: minmax(0, 1fr); }
+  .quick-actions-card, .documents-card { padding: 1.2rem; }
+  .quick-actions { grid-template-columns: 1fr; }
+  .documents-state { padding: 1rem 0; }
+}

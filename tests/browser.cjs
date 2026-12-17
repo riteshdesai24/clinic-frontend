@@ -134,7 +134,8 @@ function createStatefulApi() {
             return route.fulfill({ headers, status: 201, json: {
                 token: 'new-clinic-token',
                 user: { _id: 'owner-new', firstName: body.firstName, lastName: body.lastName, profileRole: 'Owner', clinicName: body.clinicName },
-                clinic: { _id: 'clinic-new', clinicName: body.clinicName, plan: 'FREE' }
+                clinic: { _id: 'clinic-new', clinicName: body.clinicName, plan: 'PLATINUM', planExpiresAt: new Date(Date.now() + 28 * 86400000).toISOString() },
+                membership: { isTrial: true, trialUsed: true, status: 'ACTIVE' }
             } });
         }
         if (path === '/api/auth/login' && method === 'POST') return route.fulfill({ headers, json: account });
@@ -585,7 +586,16 @@ async function runManualQaJourneys(browser) {
         await page.locator('p-password[formcontrolname=password] input').fill('Clinic@123');
         await page.locator('p-password[formcontrolname=confirmPassword] input').fill('Clinic@123');
         await page.locator('button[type=submit]').click();
+        await page.waitForURL(u => u.hash === '#/');
+        await page.locator('.membership-pill', { hasText: 'Trial' }).waitFor();
+        await page.locator('.layout-sidebar').getByText('Staff', { exact: true }).first().waitFor();
+        await page.evaluate(() => {
+            const clinic = JSON.parse(sessionStorage.getItem('clinic'));
+            sessionStorage.setItem('clinic', JSON.stringify({ ...clinic, planExpiresAt: new Date(0) }));
+            window.dispatchEvent(new Event('focus'));
+        });
         await page.waitForURL(u => u.hash === '#/pages/membership');
+        await page.getByText('Your free month has ended').waitFor();
         checks++;
 
         // Membership locked layout & checkout flow
@@ -725,7 +735,7 @@ async function runManualQaJourneys(browser) {
         await page.locator('#appointment-time').click();
         await page.getByRole('button', { name: 'Type time' }).click();
         await page.locator('#appointment-keyboard-time').fill('11:30');
-        await page.getByRole('button', { name: 'OK' }).click();
+        await page.getByRole('button', { name: 'Set time', exact: true }).click();
         await page.getByRole('button', { name: 'Schedule Appointment' }).click();
         await page.waitForURL(u => u.hash === '#/pages/appointment-list');
 
@@ -794,12 +804,18 @@ async function runManualQaJourneys(browser) {
 
         // 8. Admin Profile tabs & Clinic edit + Logout via topbar
         await page.goto(origin + '/#/pages/profile');
+        await page.getByRole('button', { name: 'Contact', exact: true }).click();
+        await page.locator('#admin-whatsapp').fill('9876543210');
+        await page.getByRole('button', { name: 'Professional', exact: true }).click();
+        await page.locator('#admin-professionalBio').waitFor();
+        await page.getByRole('button', { name: 'Contact', exact: true }).click();
+        assert.equal(await page.locator('#admin-whatsapp').inputValue(), '9876543210');
         await page.getByRole('button', { name: 'Working hours' }).click();
         await page.getByRole('button', { name: 'Access' }).click();
         await page.getByRole('button', { name: 'Edit Clinic' }).click();
         await page.locator('#clinicName').fill('Smile Care Plus');
         await page.getByRole('button', { name: 'Save Clinic' }).click();
-        await page.locator('.clinic-details-list').filter({ hasText: 'Smile Care Plus' }).waitFor();
+        await page.locator('.clinic-logo-heading').filter({ hasText: 'Smile Care Plus' }).waitFor();
 
         await page.getByRole('button', { name: 'Profile', exact: true }).click();
         await page.getByText('LogOut').click();
@@ -898,6 +914,14 @@ async function auditUiContrastAndLayout(browser) {
     const superadminRoutes = ['/superadmin/clinics', '/superadmin/memberships'];
 
     const evaluatePageAudit = async (page, routePath, viewportName) => {
+        if (page.viewportSize().width <= 800) {
+            const clipped = await page.locator('[data-records] td[data-label], [data-records] td button').evaluateAll(elements =>
+                elements.filter(el => {
+                    const rect = el.getBoundingClientRect();
+                    return rect.width && (rect.left < -1 || rect.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 3);
+                }).map(el => el.dataset.label || el.getAttribute('aria-label')));
+            assert.deepEqual(clipped, [], routePath + ' ' + viewportName + ' clipped record fields: ' + clipped.join(', '));
+        }
         const result = await page.evaluate(() => {
             const parseColor = (str) => {
                 if (!str || str === 'transparent') return null;
@@ -1074,6 +1098,29 @@ async function auditUiContrastAndLayout(browser) {
             await page.locator('.p-datepicker-panel').waitFor();
             await evaluatePageAudit(page, '/pages/patient[datepicker-open]', vp.name);
             await page.keyboard.press('Escape');
+
+            await page.goto(origin + '/#/pages/appointment');
+            const trigger = page.locator('#appointment-time');
+            const beforeTime = await trigger.innerText();
+            await trigger.click();
+            const picker = page.locator('.appointment-clock-dialog');
+            const mark = value => picker.locator('.appointment-clock-face').getByRole('button', { name: value, exact: true });
+            await mark('10').click();
+            await mark('25').click();
+            await picker.getByRole('button', { name: 'AM', exact: true }).click();
+            await evaluatePageAudit(page, '/pages/appointment[clock]', vp.name);
+            await picker.getByRole('button', { name: 'Cancel', exact: true }).click();
+            await picker.waitFor({ state: 'hidden' });
+            assert.equal(await trigger.innerText(), beforeTime);
+            await trigger.click();
+            await picker.getByRole('button', { name: 'Type time' }).click();
+            const typedTime = page.locator('#appointment-keyboard-time');
+            const applyTime = picker.getByRole('button', { name: 'Set time', exact: true });
+            await typedTime.fill('20:31');
+            assert(await applyTime.isDisabled());
+            await typedTime.fill('20:30');
+            await applyTime.click();
+            assert.match(await trigger.innerText(), /8:30 PM/);
 
             // Audit open dialog/popover states across viewports
             await page.goto(origin + '/#/pages/patient-list');

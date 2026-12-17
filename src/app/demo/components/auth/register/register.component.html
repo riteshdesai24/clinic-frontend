@@ -11,7 +11,7 @@
       </div>
 
       <h2 class="form-title">Create Account</h2>
-      <p class="form-sub">Register to get started</p>
+      <p class="form-sub">One month free with every feature. No card required.</p>
 
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
 
@@ -90,7 +90,7 @@
 
         <div class="register-spacer"></div>
 
-        <div *ngIf="error" class="error-text mb-2">{{ error }}</div>
+        <div *ngIf="error" role="alert" class="error-text mb-2">{{ error }}</div>
         <div *ngIf="success" class="success-text mb-2">{{ success }}</div>
 
         <div class="register-row">
@@ -100,7 +100,7 @@
 
         <button pButton type="submit" class="full-btn"
           [disabled]="registerForm.invalid || loading">
-          <span *ngIf="!loading">Sign Up</span>
+          <span *ngIf="!loading">Create clinic &amp; start free month</span>
           <span *ngIf="loading">Creating account...</span>
         </button>
 

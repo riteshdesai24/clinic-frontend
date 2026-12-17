@@ -1,12 +1,11 @@
 <main class="profile-page">
-  <header class="page-heading"><h1>Profile</h1><p>Manage your profile settings and account preferences.</p></header>
+  <header class="page-heading"><h1>Profile</h1><p>Personal details, account security and clinic settings</p></header>
   <p-progressspinner *ngIf="loading" styleClass="profile-spinner"></p-progressspinner>
 
   <ng-container *ngIf="!loading && profileForm">
     <div class="profile-content-grid" [class.editing-admin-profile]="editingDoctor">
     <section class="profile-card" [class.account-editor]="isAdminDoctor()">
       <aside class="account-management">
-        <h2 *ngIf="isAdminDoctor()">Account management</h2>
       <div class="profile-hero">
         <img *ngIf="profilePhoto" [src]="profilePhoto" alt="Profile photo" class="profile-photo">
         <span *ngIf="!profilePhoto" class="profile-avatar">{{ initials() }}</span>
@@ -20,12 +19,17 @@
       </div>
 
       <section #passwordSection class="profile-section security-section">
-        <div class="section-heading"><h3 [hidden]="!editingPassword && !isAdminDoctor()"><i class="pi pi-lock"></i> Password</h3><button *ngIf="!editingPassword && !isAdminDoctor()" type="button" class="section-action" (click)="startPasswordEdit()">Change Password</button><button class="primary-action" *ngIf="editingPassword && !isAdminDoctor()" pButton type="button" [loading]="savingPassword" [disabled]="savingPassword" (click)="changePassword()"><span pButtonLabel>Save</span></button></div>
-        <form *ngIf="editingPassword || isAdminDoctor()" [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="password-edit-form">
+        <div class="section-heading">
+          <h3 *ngIf="editingPassword"><i class="pi pi-lock"></i> Password</h3>
+          <button *ngIf="!editingPassword" type="button" class="section-action" (click)="startPasswordEdit()">
+            <i class="pi pi-lock" aria-hidden="true"></i> Change Password
+          </button>
+        </div>
+        <form *ngIf="editingPassword" [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="password-edit-form">
           <div class="edit-field"><label for="oldPassword">Current Password</label><input pInputText id="oldPassword" type="password" autocomplete="current-password" formControlName="oldPassword"></div>
           <div class="edit-field"><label for="newPassword">New Password</label><input pInputText id="newPassword" type="password" autocomplete="new-password" formControlName="newPassword"><small class="p-error" *ngIf="passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.invalid">Use 8+ characters with uppercase, lowercase, number and a special character.</small></div>
           <div class="edit-field"><label for="confirmPassword">Confirm New Password</label><input pInputText id="confirmPassword" type="password" autocomplete="new-password" formControlName="confirmPassword"><small class="p-error" *ngIf="passwordForm.get('confirmPassword')?.hasError('mismatch')">Passwords do not match.</small></div>
-          <div class="edit-form-actions"><button pButton type="button" class="p-button-outlined" (click)="cancelPasswordEdit()"><span pButtonLabel>{{ isAdminDoctor() ? 'Clear' : 'Cancel' }}</span></button><button pButton type="submit" [loading]="savingPassword" [disabled]="savingPassword"><i pButtonIcon class="pi pi-lock" aria-hidden="true"></i><span pButtonLabel>Change Password</span></button></div>
+          <div class="edit-form-actions"><button pButton type="button" class="p-button-outlined" (click)="cancelPasswordEdit()"><span pButtonLabel>Cancel</span></button><button pButton type="submit" [loading]="savingPassword" [disabled]="savingPassword"><i pButtonIcon class="pi pi-lock" aria-hidden="true"></i><span pButtonLabel>Change Password</span></button></div>
         </form>
       </section>
       <details *ngIf="isAdminDoctor()" class="account-record-details">
@@ -38,8 +42,8 @@
       </details>
       </aside>
       <section class="profile-section">
-        <div class="section-heading">
-          <h3><i class="pi pi-user"></i> {{ isAdminDoctor() ? 'Profile information' : 'Basic Information' }}</h3>
+        <div class="section-heading" *ngIf="!isAdminDoctor()">
+          <h3><i class="pi pi-user"></i> Basic information</h3>
           <button class="primary-action" *ngIf="editingProfile && !isAdminDoctor()" pButton type="button" [loading]="saving" [disabled]="saving" (click)="save()"><span pButtonLabel>Save</span></button>
         </div>
         <div *ngIf="!editingProfile && !editingDoctor" class="information-list">
@@ -55,8 +59,8 @@
                 [class.selected]="profileTab === tab" [attr.aria-pressed]="profileTab === tab" (click)="profileTab = tab">{{ tab }}</button>
             </nav>
 
-            <ng-container *ngIf="profileTab === 'Basic info'">
-              <fieldset *ngFor="let group of profileGroups" class="profile-editor-group">
+            <ng-container *ngFor="let group of profileGroups">
+              <fieldset *ngIf="profileTab === group.tab" class="profile-editor-group">
                 <legend>{{ group.title }}</legend>
                 <div class="profile-editor-grid">
                   <div *ngFor="let field of group.fields" class="edit-field" [class.full-width]="field.type === 'textarea'">
@@ -94,7 +98,7 @@
                 </label>
               </div>
               <p *ngIf="profileForm.get('loginEnabled')?.value === false" class="p-error">Turning off login blocks future sign-ins for this account.</p>
-              <button type="button" pButton class="p-button-outlined" (click)="passwordSection.scrollIntoView()">Change password</button>
+              <button type="button" pButton class="p-button-outlined" (click)="startPasswordEdit(); passwordSection.scrollIntoView()">Change password</button>
             </fieldset>
 
             <ng-container *ngIf="profileTab === 'Working hours'">
@@ -125,7 +129,7 @@
                 </div>
               </fieldset>
             </ng-container>
-            <small class="p-error full-width" *ngIf="profileForm.invalid && profileForm.touched">Check the highlighted fields in Basic info.</small>
+            <small class="p-error full-width" *ngIf="profileForm.invalid && profileForm.touched">Check the highlighted fields before saving.</small>
           </ng-container>
           <ng-template #standardProfileFields>
           <div class="edit-field" *ngFor="let field of detailsFields"><label [for]="field">{{ label(field) }}</label><input pInputText [id]="field" [type]="field === 'email' ? 'email' : 'text'" [formControlName]="field"><small class="p-error" *ngIf="profileForm.get(field)?.touched && profileForm.get(field)?.invalid">{{ field === 'email' && profileForm.get(field)?.hasError('email') ? 'Enter a valid email address.' : 'This field is required.' }}</small></div>
@@ -152,10 +156,11 @@
       </details>
     </section>
 
+    <div class="clinic-column">
     <section class="clinic-card" [class.profile-side-card]="!isAdminDoctor()"
       [class.profile-card]="isAdminDoctor()" [class.account-editor]="isAdminDoctor()" aria-labelledby="clinic-details-title">
       <div class="account-management">
-        <div class="clinic-logo-heading"><h3>Clinic Logo</h3><span>Shown across your clinic workspace</span></div>
+        <div class="clinic-logo-heading"><span>Clinic</span><h3>{{ profile.clinicName || 'Clinic profile' }}</h3></div>
         <section class="clinic-logo-section" aria-label="Clinic logo">
           <div class="clinic-logo-preview"><img *ngIf="clinicLogo" [src]="clinicLogo" alt="Clinic logo preview" (error)="removeClinicLogo()"><i *ngIf="!clinicLogo" class="pi pi-building"></i></div>
           <div class="clinic-logo-controls" *ngIf="!isAdminDoctor() || editingClinic">
@@ -172,7 +177,7 @@
       </div>
       <div class="profile-section">
         <div class="clinic-card-heading">
-          <div><h2 id="clinic-details-title">Clinic Details</h2><p>Contact and location information for your clinic.</p></div>
+          <div><h2 id="clinic-details-title">Clinic Details</h2></div>
           <div class="section-heading-actions" *ngIf="isAdminDoctor()">
             <button *ngIf="!editingClinic" pButton type="button" [loading]="loadingClinicDetails" [disabled]="loadingClinicDetails || saving" (click)="startClinicEdit()"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i><span pButtonLabel>Edit Clinic</span></button>
             <button class="primary-action" *ngIf="editingClinic" pButton type="button" [loading]="saving" [disabled]="saving" (click)="saveClinicDetails()"><span pButtonLabel>Save Clinic</span></button>
@@ -180,7 +185,6 @@
           </div>
         </div>
         <div class="clinic-details-list" *ngIf="!editingClinic">
-          <div><i class="pi pi-building"></i><span>Clinic</span><strong>{{ profile.clinicName || '—' }}</strong></div>
           <div><i class="pi pi-phone"></i><span>Phone</span><strong>{{ clinicPhoneLabel() }}</strong></div>
           <div><i class="pi pi-map-marker"></i><span>Address</span><strong>{{ clinicAddress() }}</strong></div>
           <div><i class="pi pi-map"></i><span>Pincode</span><strong>{{ profile.pincode || '—' }}</strong></div>
@@ -192,7 +196,6 @@
         </form>
       </div>
     </section>
-    </div>
 
     <div class="profile-lower-grid">
     <section class="quick-actions-card">
@@ -214,6 +217,8 @@
         </tbody></table>
       </div>
     </section>
+    </div>
+    </div>
     </div>
   </ng-container>
 </main>

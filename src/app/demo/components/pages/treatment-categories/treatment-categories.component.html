@@ -1,26 +1,25 @@
-<header class="pl-page-heading">
-  <div><h1 id="treatment-categories-title">Treatment Categories</h1><p>Manage category codes and appointment defaults.</p></div>
+<header class="pl-page-heading listing-heading">
+  <div><h1 id="treatment-categories-title">Treatment Categories</h1><p>{{ totalRecords }} {{ totalRecords === 1 ? 'category' : 'categories' }} found · Manage category codes and appointment defaults.</p></div>
   <button pButton type="button" class="pl-primary primary-action" (click)="open()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Category</span></button>
 </header>
 <section class="pl-card" aria-labelledby="treatment-categories-title">
-  <header class="pl-card-heading">
-    <div><h2>Category List</h2><p>{{ totalRecords }} {{ totalRecords === 1 ? 'category' : 'categories' }} found</p></div>
+  <header class="pl-card-heading listing-tools">
     <div class="pl-toolbar">
       <app-treatment-excel-upload #categoryExcel [categories]="true" (imported)="loadCategories(1)"></app-treatment-excel-upload>
     </div>
   </header>
   <ng-container [ngTemplateOutlet]="categoryExcel.feedback"></ng-container>
   <p *ngIf="listError" class="p-error" role="alert">{{ listError }}</p>
-  <p-table [value]="categories" [loading]="loading" [paginator]="false" responsiveLayout="scroll" styleClass="pl-table">
+  <p-table data-records [value]="categories" [loading]="loading" [paginator]="false" responsiveLayout="scroll" styleClass="pl-table">
     <ng-template #header>
       <tr><th scope="col">Category</th><th scope="col">Code</th><th scope="col">Default appointment duration</th><th scope="col" class="category-actions">Actions</th></tr>
     </ng-template>
     <ng-template #body let-category>
       <tr>
-        <td><span class="category-swatch" [style.background-color]="category.color"></span><strong>{{ category.name }}</strong></td>
-        <td>{{ category.codeType === 'HS' ? 'HSN' : 'SAC' }}{{ category.code ? ' · ' + category.code : '' }}</td>
-        <td>{{ category.setAppointmentDuration ? category.durationMinutes + ' min' : 'Disabled' }}</td>
-        <td><div class="action-row">
+        <td data-label="Category"><span class="category-swatch" [style.background-color]="category.color"></span><strong>{{ category.name }}</strong></td>
+        <td data-label="Code">{{ category.codeType === 'HS' ? 'HSN' : 'SAC' }}{{ category.code ? ' · ' + category.code : '' }}</td>
+        <td data-label="Default appointment duration">{{ category.setAppointmentDuration ? category.durationMinutes + ' min' : 'Disabled' }}</td>
+        <td data-label="Actions"><div class="action-row">
           <button pButton type="button" class="action-btn action-edit"
             [attr.aria-label]="'Edit ' + category.name" (click)="open(category)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i></button>
         </div></td>

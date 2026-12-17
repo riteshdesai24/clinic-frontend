@@ -67,10 +67,10 @@ export class RegisterComponent implements OnInit {
         this.authService.registerAdmin({ firstName, lastName, email, phone, clinicName, password, confirmPassword }).subscribe({
             next: (res) => {
                 if (startSession(res)) {
-                    const destination = this.membershipAccess.hasActivePlan() ? '/' : '/pages/membership';
+                    const destination = this.membershipAccess.hasActivePlan() ? '/' : '/pages/membership?activation=pending';
                     this.router.navigateByUrl(destination);
                 } else {
-                    this.router.navigate(['/auth/login'], { queryParams: { returnUrl: '/pages/membership' } });
+                    this.router.navigate(['/auth/login']);
                 }
             },
             error: (err) => {

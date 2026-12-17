@@ -1,13 +1,12 @@
 <div class="grid">
   <div class="col-12">
-    <div class="pl-page-heading">
+    <div class="pl-page-heading listing-heading">
       <div><h1>Patients</h1><p>Manage your patients and their medical records.</p></div>
       <button pButton class="pl-primary" (click)="createPatient()"><i pButtonIcon class="pi pi-plus" aria-hidden="true"></i><span pButtonLabel>Add Patient</span></button>
     </div>
 
     <section class="pl-card">
-      <div class="pl-card-heading">
-        <div><h2>Patients List</h2><p>A list of all patients in your clinic with their details.</p></div>
+      <div class="pl-card-heading listing-tools">
         <div class="pl-toolbar">
           <span class="p-input-icon-left pl-search"><i class="pi pi-search"></i><input pInputText type="search" [value]="searchTerm" (input)="onSearch($event)" placeholder="Search patients..." aria-label="Search patients" /></span>
           <div class="pl-file-actions" role="group" aria-label="Patient file actions">
@@ -36,17 +35,17 @@
         </div>
       </p-popover>
 
-      <p-table [value]="patientList" [loading]="loading" responsiveLayout="scroll" [paginator]="false" styleClass="pl-table">
+      <p-table data-records [value]="patientList" [loading]="loading" responsiveLayout="scroll" [paginator]="false" styleClass="pl-table">
         <ng-template #header><tr><th>Name</th><th>Age/Gender</th><th>Status</th><th>Last Visit</th><th>Condition</th><th>Doctor</th><th class="actions-heading">Actions</th></tr></ng-template>
         <ng-template #body let-p>
           <tr>
-            <td><a class="patient-name-button" [routerLink]="['/pages/patient']" [queryParams]="{ view: true, id: p._id }"><img *ngIf="p.profilePhoto || p.photo || p.avatar" [src]="p.profilePhoto || p.photo || p.avatar" alt=""><span *ngIf="!(p.profilePhoto || p.photo || p.avatar)" class="patient-avatar">{{ p.firstName?.charAt(0) }}{{ p.lastName?.charAt(0) }}</span><strong>{{ p.firstName }} {{ p.lastName }}</strong></a></td>
-            <td>{{ patientAge(p) ?? '—' }} <span *ngIf="patientAge(p) !== null && p.gender">•</span> {{ p.gender || '—' }}</td>
-            <td><span class="status-pill" [class.inactive]="(p.status || (p.isActive === false ? 'Inactive' : 'Active')).toLowerCase() === 'inactive'">{{ p.status || (p.isActive === false ? 'Inactive' : 'Active') }}</span></td>
-            <td>{{ p.lastVisit || p.lastVisitDate ? (p.lastVisit || p.lastVisitDate | date:'yyyy-MM-dd') : '—' }}</td>
-            <td>{{ patientConditions(p).join(', ') || p.condition || '—' }}</td>
-            <td>{{ displayName(p.doctor || p.primaryDoctor || p.generalPractitioner || p.doctorName) || '—' }}</td>
-            <td><div class="action-row"><app-patient-visit-history [patientId]="p._id" [patientName]="(p.firstName || '') + ' ' + (p.lastName || '')" buttonClass="action-btn" [compact]="true"></app-patient-visit-history><button pButton type="button" class="action-btn action-view" pTooltip="View" aria-label="View patient" (click)="viewPatient(p)"><i pButtonIcon class="pi pi-eye" aria-hidden="true"></i></button><button pButton type="button" class="action-btn action-edit" pTooltip="Edit" aria-label="Edit patient" (click)="editPatient(p)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i></button><button pButton type="button" class="action-btn action-delete" pTooltip="Delete" aria-label="Delete patient" (click)="deletePatient(p)"><i pButtonIcon class="pi pi-trash" aria-hidden="true"></i></button></div></td>
+            <td data-label="Name"><a class="patient-name-button" [routerLink]="['/pages/patient']" [queryParams]="{ view: true, id: p._id }"><img *ngIf="p.profilePhoto || p.photo || p.avatar" [src]="p.profilePhoto || p.photo || p.avatar" alt=""><span *ngIf="!(p.profilePhoto || p.photo || p.avatar)" class="patient-avatar">{{ p.firstName?.charAt(0) }}{{ p.lastName?.charAt(0) }}</span><strong>{{ p.firstName }} {{ p.lastName }}</strong></a></td>
+            <td data-label="Age/Gender">{{ patientAge(p) ?? '—' }} <span *ngIf="patientAge(p) !== null && p.gender">•</span> {{ p.gender || '—' }}</td>
+            <td data-label="Status"><span class="status-pill" [class.inactive]="(p.status || (p.isActive === false ? 'Inactive' : 'Active')).toLowerCase() === 'inactive'">{{ p.status || (p.isActive === false ? 'Inactive' : 'Active') }}</span></td>
+            <td data-label="Last Visit">{{ p.lastVisit || p.lastVisitDate ? (p.lastVisit || p.lastVisitDate | date:'yyyy-MM-dd') : '—' }}</td>
+            <td data-label="Condition">{{ patientConditions(p).join(', ') || p.condition || '—' }}</td>
+            <td data-label="Doctor">{{ displayName(p.doctor || p.primaryDoctor || p.generalPractitioner || p.doctorName) || '—' }}</td>
+            <td data-label="Actions"><div class="action-row"><app-patient-visit-history [patientId]="p._id" [patientName]="(p.firstName || '') + ' ' + (p.lastName || '')" buttonClass="action-btn" [compact]="true"></app-patient-visit-history><button pButton type="button" class="action-btn action-view" pTooltip="View" aria-label="View patient" (click)="viewPatient(p)"><i pButtonIcon class="pi pi-eye" aria-hidden="true"></i></button><button pButton type="button" class="action-btn action-edit" pTooltip="Edit" aria-label="Edit patient" (click)="editPatient(p)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i></button><button pButton type="button" class="action-btn action-delete" pTooltip="Delete" aria-label="Delete patient" (click)="deletePatient(p)"><i pButtonIcon class="pi pi-trash" aria-hidden="true"></i></button></div></td>
           </tr>
         </ng-template>
         <ng-template #emptymessage><tr><td colspan="7"><div class="empty-state"><i class="pi pi-users"></i><p>No patients found</p><span>Try adjusting your search or filters, or add a new patient.</span></div></td></tr></ng-template>
