@@ -105,6 +105,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   caps: AttendanceLeaveCapabilities = attendanceCapabilities(null);
   todayAttendance: any = null;
   attendanceLoading = false;
+  attendanceFailed = false;
   attendancePunching = false;
   attendanceFeedback = '';
   liveShiftTimer = '00:00:00';
@@ -155,7 +156,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     } catch {
       this.clinicName = '';
     }
-    if (this.isAdmin) this.loadDoctors();
+    if (this.isFounder) this.loadDoctors();
     this.configureIncomeChart();
     this.loadAppointments();
     this.loadPendingAppointments();
@@ -168,7 +169,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.loadOverviewStaff();
     this.loadWeeklyInvoices();
     this.loadInvoiceAmountCards();
-    if (this.isAdmin) this.loadMonthlyIncome();
+    if (this.isFounder) this.loadMonthlyIncome();
     this.loadShiftAndLeaveSummary();
   }
 
@@ -176,10 +177,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (this.shiftInterval) clearInterval(this.shiftInterval);
   }
 
-  private loadShiftAndLeaveSummary(): void {
+  loadShiftAndLeaveSummary(): void {
     if (!this.leaveApi) return;
     if (this.caps.canPunchSelf) {
       this.attendanceLoading = true;
+      this.attendanceFailed = false;
       this.leaveApi.getTodayAttendance().subscribe({
         next: (res: any) => {
           this.todayAttendance = res?.data || null;
@@ -187,6 +189,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
           this.syncDashboardTimer();
         },
         error: () => {
+          this.attendanceFailed = true;
+          this.todayAttendance = null;
+          this.syncDashboardTimer();
           this.attendanceLoading = false;
         }
       });
@@ -241,10 +246,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   get canDashboardClockIn(): boolean {
+    if (!this.caps.canPunchSelf || this.attendanceFailed || this.attendanceLoading) return false;
     return !this.todayAttendance?.clockIn && String(this.todayAttendance?.status || '').toUpperCase() !== 'ON_LEAVE';
   }
 
   get canDashboardClockOut(): boolean {
+    if (!this.caps.canPunchSelf || this.attendanceFailed || this.attendanceLoading) return false;
     return !!this.todayAttendance?.clockIn && !this.todayAttendance?.clockOut;
   }
 
@@ -414,7 +421,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       // UTC, while the dashboard summary endpoint uses UTC day boundaries.
       date: localMidnight.toISOString().slice(0, 10)
     };
-    if (this.isAdmin && this.selectedDoctorId) params['doctorId'] = this.selectedDoctorId;
+    if (this.isFounder && this.selectedDoctorId) params['doctorId'] = this.selectedDoctorId;
 
     this.api.getAppointmentList(params).subscribe({
       next: (response: any) => {
@@ -430,7 +437,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.todayAppointmentsError = '';
     const today = this.localDateParam(new Date());
     const params: Record<string, string | number> = { date: today, page: 1, limit: 1000 };
-    const doctorId = this.isAdmin ? this.selectedDoctorId : this.isDoctor ? this.currentDoctorId : '';
+    const doctorId = this.isFounder ? this.selectedDoctorId : this.isDoctor ? this.currentDoctorId : '';
     if (doctorId) params['doctorId'] = doctorId;
 
     this.api.getAppointmentList(params).subscribe({
@@ -604,7 +611,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private belongsToDashboardDoctor(invoice: any): boolean {
     const doctor = invoice.doctorId || invoice.doctor || invoice.appointmentId?.doctorId || invoice.appointment?.doctorId || {};
     const id = typeof doctor === 'string' ? doctor : String(doctor?._id || doctor?.id || '');
-    if (this.isAdmin) return !this.selectedDoctorId || id === this.selectedDoctorId;
+    if (this.isFounder) return !this.selectedDoctorId || id === this.selectedDoctorId;
     return !this.isDoctor || !this.currentDoctorId || !id || id === this.currentDoctorId;
   }
 
@@ -708,7 +715,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private appointmentListParams(status?: 'PENDING' | 'COMPLETED' | 'CANCELLED'): Record<string, string | number> {
     const params: Record<string, string | number> = { page: 1, limit: 1000, period: this.period };
     if (status) params['status'] = status;
-    const doctorId = this.isAdmin ? this.selectedDoctorId : this.isDoctor ? this.currentDoctorId : '';
+    const doctorId = this.isFounder ? this.selectedDoctorId : this.isDoctor ? this.currentDoctorId : '';
     if (doctorId) params['doctorId'] = doctorId;
     return params;
   }
@@ -923,20 +930,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.selectedIncomeYear === 'ALL' ? 'All years' : String(this.selectedIncomeYear);
   }
 
-  get isAdmin(): boolean {
-    return this.role === 'ADMIN';
+  get isFounder(): boolean {
+    return this.role === 'Owner';
   }
 
   get isDoctor(): boolean {
-    return this.role === 'DOCTOR' || this.role === 'DR';
+    return this.role === 'Doctor';
   }
 
   get canViewInvoiceData(): boolean {
-    return this.role === 'ADMIN' || this.role === 'DOCTOR' || this.role === 'DR';
+    return this.role === 'Owner' || this.role === 'Doctor';
   }
 
   get dashboardDoctorId(): string | undefined {
-    if (this.isAdmin) return this.selectedDoctorId || undefined;
+    if (this.isFounder) return this.selectedDoctorId || undefined;
     if (this.isDoctor) return this.currentDoctorId || undefined;
     return undefined;
   }

@@ -1,3 +1,4 @@
+import { canOpenClinicPage } from '../core/session';
 import { MembershipAccessService } from '../core/membership-access.service';
 import { attendanceCapabilities, clinicViewRole } from 'src/app/core/session';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
@@ -54,7 +55,7 @@ export class AppMenuComponent implements OnInit {
         this.user.role = clinicViewRole(this.user);
         this.clinicPlan = clinic.plan || this.user.plan || '';
         const status = this.membership.status();
-        this.canManageStaff = status.active && status.trial && this.user.role === 'ADMIN';
+        this.canManageStaff = status.active && status.trial && ['Owner','Owner and Doctor'].includes(this.user.role);
         this.buildMenu();
         const caps = attendanceCapabilities(this.user);
         if (caps.canApproveLeave && this.leaveApi && (localStorage.getItem('token') || sessionStorage.getItem('token'))) {
@@ -63,7 +64,7 @@ export class AppMenuComponent implements OnInit {
                 .subscribe({ error: () => {} });
         }
         if (this.canManageStaff) return;
-        if (String(this.user.role || '').toUpperCase() === 'ADMIN' && this.clinicPlan) {
+        if (['Owner','Owner and Doctor'].includes(this.user.role) && this.clinicPlan) {
             this.authService.getPlans().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
                 next: (response: any) => {
                     const plans = Array.isArray(response?.data) ? response.data : Array.isArray(response) ? response : [];
@@ -80,95 +81,13 @@ export class AppMenuComponent implements OnInit {
     }
 
     buildMenu() {
-        const role = String(this.user.role || '').toUpperCase();
-        if (role === 'DOCTOR' || role === 'DR') {
-            this.model = [
-                {
-                    label: 'Workspace',
-                    items: [
-                        {
-                            label: 'Dashboard',
-                            icon: 'pi pi-fw pi-home',
-                            routerLink: ['/'],
-                        },
-                        {
-                            label: 'Membership',
-                            icon: 'pi pi-fw pi-star',
-                            routerLink: ['/pages/membership'],
-                        },
-                        {
-                            label: 'Calendar',
-                            icon: 'pi pi-fw pi-calendar',
-                            routerLink: ['/pages/appointment-calendar'],
-                        },
-                        {
-                            label: 'Appointment',
-                            icon: 'pi pi-fw pi-calendar',
-                            routerLink: ['/pages/appointment-list'],
-                        },
-                        {
-                            label: 'Attendance',
-                            icon: 'pi pi-fw pi-clock',
-                            routerLink: ['/pages/attendance'],
-                        },
-                        {
-                            label: 'Leave Management',
-                            icon: 'pi pi-fw pi-calendar-plus',
-                            routerLink: ['/pages/leaves'],
-                            ...(this.pendingLeaveCount > 0 ? { badge: String(this.pendingLeaveCount) } : {}),
-                        },
-                    ],
-                },
-            ];
+        const role = this.user.role;
+        if(role==='Doctor'||role==='Staff'){
+            const items=[{label:'Appointments',icon:'pi pi-calendar',routerLink:['/pages/appointment-list']}];
+            if(role==='Staff')items.push({label:'Patients',icon:'pi pi-users',routerLink:['/pages/patient-list']},{label:'Doctors',icon:'pi pi-user',routerLink:['/pages/doctor-list']});
+            this.model=[{label:'Workspace',items:items.filter(item=>canOpenClinicPage(item.routerLink[0]))}];
             return;
         }
-
-        if (role === 'STAFF' || role === 'ST') {
-            this.model = [
-                {
-                    label: 'Workspace',
-                    items: [
-                        {
-                            label: 'Dashboard',
-                            icon: 'pi pi-fw pi-home',
-                            routerLink: ['/'],
-                        },
-                        {
-                            label: 'Membership',
-                            icon: 'pi pi-fw pi-star',
-                            routerLink: ['/pages/membership'],
-                        },
-                        {
-                            label: 'Patients',
-                            icon: 'pi pi-fw pi-user',
-                            routerLink: ['/patient-list'],
-                        },
-                        {
-                            label: 'Calendar',
-                            icon: 'pi pi-fw pi-calendar',
-                            routerLink: ['/pages/appointment-calendar'],
-                        },
-                        {
-                            label: 'Appointment',
-                            icon: 'pi pi-fw pi-calendar',
-                            routerLink: ['/pages/appointment-list'],
-                        },
-                        {
-                            label: 'Attendance',
-                            icon: 'pi pi-fw pi-clock',
-                            routerLink: ['/pages/attendance'],
-                        },
-                        {
-                            label: 'Leave Management',
-                            icon: 'pi pi-fw pi-calendar-plus',
-                            routerLink: ['/pages/leaves'],
-                        },
-                    ],
-                },
-            ];
-            return;
-        }
-
         this.model = [
             {
                 label: 'Workspace',
@@ -217,9 +136,9 @@ export class AppMenuComponent implements OnInit {
                         icon: 'pi pi-fw pi-file-pdf',
                         routerLink: ['/pages/invoice-list'],
                     },
-                    ...(this.user.role === 'ADMIN' ||
-                    this.user.role === 'STAFF' || this.user.role === 'ST' ||
-                    this.user.role === 'DOCTOR' || this.user.role === 'DR'
+                    ...(['Owner','Owner and Doctor'].includes(this.user.role) ||
+                    this.user.role === 'Staff' ||
+                    this.user.role === 'Doctor'
                         ? [
                               {
                                   label: 'Attendance',

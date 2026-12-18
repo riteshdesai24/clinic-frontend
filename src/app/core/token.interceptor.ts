@@ -17,7 +17,10 @@ export class TokenInterceptor implements HttpInterceptor {
         if (url.origin !== new URL(environment.apiUrl).origin || !url.pathname.startsWith('/api/')) {
             return next.handle(req);
         }
-        const publicRequest = /^\/api\/(auth|admin|super-admin)\/(login|register|forgot-password|reset-password)(\/|$)/.test(url.pathname);
+        const publicRequest = /^\/api\/(auth|founder)\/(login|register|forgot-password|reset-password)(\/|$)/.test(url.pathname);
+        // Sign-in, sign-up and recovery forms report their own outcome inline; a toast would repeat it.
+        const inlineErrors = publicRequest;
+        const inlineSuccess = /^\/api\/auth\/(forgot-password|reset-password)(\/|$)/.test(url.pathname);
         const token = publicRequest ? null : sessionStorage.getItem('token');
         const request = token
             ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
@@ -25,7 +28,7 @@ export class TokenInterceptor implements HttpInterceptor {
 
         return next.handle(request).pipe(
             tap((event) => {
-                if (event instanceof HttpResponse) {
+                if (event instanceof HttpResponse && !inlineSuccess) {
                     const message = this.getSuccessMessage(event.body);
                     if (message) {
                         this.messageService.add({
@@ -47,11 +50,11 @@ export class TokenInterceptor implements HttpInterceptor {
                     return throwError(() => error);
                 }
                 if (error.status === 401 && token && token === sessionStorage.getItem('token')) {
-                    const login = sessionRole() === 'SUPER_ADMIN' ? '/superadmin/login' : '/auth/login';
+                    const login = '/auth/login';
                     clearSession();
                     void this.router.navigateByUrl(login, { replaceUrl: true });
                 }
-                this.messageService.add({
+                if (!inlineErrors) this.messageService.add({
                     severity: 'error',
                     summary: 'Error',
                     detail: this.getErrorMessage(error)

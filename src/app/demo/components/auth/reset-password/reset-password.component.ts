@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { AuthService } from 'src/app/demo/service/auth.service';
+
+const passwordSize: ValidatorFn = control =>
+  new TextEncoder().encode(control.value ?? '').length > 72 ? { tooLong: true } : null;
 
 @Component({
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -26,14 +29,13 @@ export class ResetPasswordComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    this.token = this.resolveToken();
-    if (!this.token) this.error = 'This link is incomplete. Request a new password reset email.';
+    this.syncTokenFromRoute();
 
     this.route.paramMap?.subscribe?.(() => this.syncTokenFromRoute());
     this.route.queryParamMap?.subscribe?.(() => this.syncTokenFromRoute());
 
     this.form = this.fb.group({
-      password: ['', [Validators.required, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/)]],
+      password: ['', [Validators.required, passwordSize, Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/)]],
       confirmPassword: ['', Validators.required]
     });
   }
@@ -51,47 +53,54 @@ export class ResetPasswordComponent implements OnInit {
 
   private syncTokenFromRoute(): void {
     const resolved = this.resolveToken();
-    if (resolved) {
-      this.token = resolved;
-      if (this.error === 'This link is incomplete. Request a new password reset email.') {
-        this.error = '';
-      }
-    }
+    if (resolved === this.token && this.token) return;
+    this.token = resolved;
+    this.message = '';
+    this.error = resolved ? '' : 'This link is incomplete. Request a new password reset email.';
+    this.form?.reset();
+  }
+
+  requestLink(): void {
+    this.router.navigate(['/auth/login'], { queryParams: { forgot: 1 }, replaceUrl: true });
   }
 
   goToLogin(): void {
     this.router.navigate(['/auth/login']);
   }
 
-  // ✅ Submit
   onSubmit(): void {
-  if (this.message || this.loading || !this.token) return;
-  if (this.form.invalid) {
-    this.form.markAllAsTouched();
-    return;
-  }
-
-  const { password, confirmPassword } = this.form.value;
-
-  // ✅ Validate match
-  if (password !== confirmPassword) {
-    this.error = 'Passwords do not match';
-    return;
-  }
-
-  this.loading = true;
-  this.error = '';
-  this.message = '';
-
-  this.authService.resetPassword(this.token, password).subscribe({
-    next: (res: any) => {
-      this.message = res.message || 'Password reset successful';
-      this.loading = false;
-    },
-    error: (err) => {
-      this.error = err?.error?.message || 'Something went wrong';
-      this.loading = false;
+    if (this.message || this.loading || !this.token) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
     }
-  });
-}
+    const { password, confirmPassword } = this.form.value;
+    if (password !== confirmPassword) {
+      this.error = 'Passwords do not match';
+      return;
+    }
+
+    this.loading = true;
+    this.error = '';
+    const token = this.token;
+    this.authService.resetPassword(token, password).subscribe({
+      next: res => {
+        this.loading = false;
+        if (token !== this.token) return;
+        this.form.reset();
+        this.message = res?.message || 'Password reset successful';
+      },
+      error: err => {
+        this.loading = false;
+        if (token !== this.token) return;
+        if (err.status === 400 && /token|expired/i.test(err.error?.message || '')) {
+          this.token = '';
+          this.form.reset();
+          this.error = 'This link is invalid or expired. Request a new one to continue.';
+        } else {
+          this.error = err.error?.message || 'Could not update your password. Please try again.';
+        }
+      }
+    });
+  }
 }

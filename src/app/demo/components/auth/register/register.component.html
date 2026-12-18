@@ -65,10 +65,9 @@
 
           <div class="field">
             <label for="password">Password</label>
-            <p-password autocomplete="new-password" inputId="password" formControlName="password"
-              placeholder="Password" [toggleMask]="true" [feedback]="false"
-              styleClass="w-full" inputStyleClass="w-full full-input">
-            </p-password>
+            <app-password-field #passwordField inputId="password">
+              <input pInputText id="password" [type]="passwordField.type" formControlName="password" autocomplete="new-password" placeholder="Password" class="full-input" />
+            </app-password-field>
             <div class="error-text" *ngIf="f['password'].touched && f['password'].invalid">
               <span *ngIf="f['password'].errors?.['required']">Password is required.</span>
               <span *ngIf="f['password'].errors?.['pattern']">Use 8+ characters with uppercase, lowercase, number and a special character.</span>
@@ -77,18 +76,15 @@
 
           <div class="field">
             <label for="confirmPassword">Confirm Password</label>
-            <p-password autocomplete="new-password" inputId="confirmPassword" formControlName="confirmPassword"
-              placeholder="Confirm password" [toggleMask]="true" [feedback]="false"
-              styleClass="w-full" inputStyleClass="w-full full-input">
-            </p-password>
+            <app-password-field #confirmPasswordField inputId="confirmPassword">
+              <input pInputText id="confirmPassword" [type]="confirmPasswordField.type" formControlName="confirmPassword" autocomplete="new-password" placeholder="Confirm password" class="full-input" />
+            </app-password-field>
             <div class="error-text" *ngIf="f['confirmPassword'].touched && registerForm.errors?.['passwordMismatch']">
               Passwords do not match.
             </div>
           </div>
 
         </div>
-
-        <div class="register-spacer"></div>
 
         <div *ngIf="error" role="alert" class="error-text mb-2">{{ error }}</div>
         <div *ngIf="success" class="success-text mb-2">{{ success }}</div>

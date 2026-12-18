@@ -81,7 +81,7 @@
                   aria-label="View doctor"
                   (click)="viewDoctor(doctor)"><i pButtonIcon class="pi pi-eye" aria-hidden="true"></i>
                 </button>
-                <button
+                <button *ngIf="mayManage"
                   pButton
                   type="button"
                   class="action-btn action-edit"
@@ -89,7 +89,7 @@
                   aria-label="Edit doctor"
                   (click)="editDoctor(doctor)"><i pButtonIcon class="pi pi-pencil" aria-hidden="true"></i>
                 </button>
-                <button
+                <button *ngIf="mayManage"
                   pButton
                   type="button"
                   class="action-btn action-delete"

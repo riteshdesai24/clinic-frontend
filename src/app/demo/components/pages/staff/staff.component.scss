@@ -163,14 +163,6 @@
 
 .req { color: var(--pastel-rose-800); }
 
-.password-field-wrap {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-
-  ::ng-deep .p-password { flex: 1; }
-}
-
 .gen-btn {
   flex-shrink: 0;
   height: 38px;
@@ -198,9 +190,11 @@
 .pf-divider { height: 1px; background: var(--pastel-border); margin: 1.5rem 0 1rem; }
 .pf-btn-row { display: flex; justify-content: flex-end; gap: 8px; }
 
-::ng-deep .p-select,
-::ng-deep .p-password,
-::ng-deep .p-password .p-inputtext { width: 100%; }
+::ng-deep .p-select { width: 100%; }
 
 @media (max-width: 960px) { .g3 { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 640px) { .g3, .g2 { grid-template-columns: 1fr; } .pf-card { padding: 1.15rem; } }
+
+.setup-note, .setup-result { overflow-wrap: anywhere; line-height: 1.5; }
+.setup-note { display: flex; align-items: baseline; gap: .65rem; padding: .9rem; background: var(--pastel-primary-50); color: var(--pastel-primary-800); border-radius: var(--pastel-radius-sm); }
+.setup-result button { width: 100%; min-height: 42px; }

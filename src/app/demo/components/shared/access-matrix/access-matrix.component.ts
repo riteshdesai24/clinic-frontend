@@ -69,9 +69,9 @@ export class AccessMatrixComponent {
     { key: 'sameDay', label: 'Same day' }, { key: 'anyDay', label: 'Any day' }
   ];
   readonly rows = [
-    { key: 'patient', label: 'Patient', actions: ['delete'] },
-    { key: 'appointment', label: 'Appointment', actions: ['delete', 'report'] },
-    { key: 'treatmentSettings', label: 'Treatment & Package (Settings)', actions: ['entry', 'edit', 'delete'] },
+    { key: 'patient', label: 'Patient', actions: ['entry', 'edit', 'delete', 'report'] },
+    { key: 'appointment', label: 'Appointment', actions: ['entry', 'edit', 'delete', 'report'] },
+    { key: 'treatmentSettings', label: 'Treatment & Package (Settings)', actions: ['entry', 'edit', 'delete', 'report'] },
     { key: 'clinicalNotes', label: 'Clinical Notes', actions: ['entry', 'edit', 'delete'] },
     { key: 'treatmentPlan', label: 'Treatment Plan & Done', actions: ['entry', 'edit', 'delete', 'report'] },
     { key: 'prescription', label: 'Prescription & Instruction', actions: ['entry', 'edit', 'delete'] },

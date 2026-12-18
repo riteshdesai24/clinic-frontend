@@ -22,7 +22,7 @@ describe('InvoiceListComponent', () => {
     };
 
     beforeEach(async () => {
-        startSession({ token: 'clinic', user: { profileRole: 'Owner' } });
+        startSession({ token: 'clinic', user: { role: 'Owner' } });
         await TestBed.configureTestingModule({
             imports: [InvoiceListModule],
             providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService]

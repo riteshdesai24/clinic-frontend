@@ -5,8 +5,8 @@
         <div class="att-header-left">
           <div class="attendance-icon"><i class="pi pi-clock" aria-hidden="true"></i></div>
           <div>
-            <h2>Attendance</h2>
-            <p>{{ role === 'ADMIN' || caps.canViewTeamAttendance ? 'Monitor live staff presence, summaries, reports, and audit corrections.' : 'Check in/out, monitor live working duration, and review monthly history.' }}</p>
+            <h1>Attendance</h1>
+            <p>{{ role === 'Owner' || caps.canViewTeamAttendance ? 'Review team shifts and correct attendance records.' : 'Clock in or out and review your recent shifts.' }}</p>
           </div>
         </div>
         <div class="att-header-actions">
@@ -14,7 +14,7 @@
             <i pButtonIcon class="pi pi-calendar-plus" aria-hidden="true"></i>
             <span pButtonLabel>{{ caps.canApproveLeave ? 'Leave Management' : 'Apply Leave' }}</span>
           </a>
-          <button pButton type="button" class="p-button-outlined" (click)="exportCsv()">
+          <button pButton type="button" class="p-button-outlined" *ngIf="caps.canExportReports && activeSection === 'monitor'" [disabled]="loading || exporting || !visibleRecords.length" (click)="exportCsv()">
             <i pButtonIcon class="pi pi-download" aria-hidden="true"></i>
             <span pButtonLabel>Export CSV</span>
           </button>
@@ -22,79 +22,84 @@
       </header>
 
       <div *ngIf="!role" class="role-message">
-        Attendance is available to clinic administrators, staff, and doctors.
+        Attendance is available to clinic owners.
       </div>
 
-      <!-- ADMIN / PERMITTED MANAGEMENT VIEW -->
-      <ng-container *ngIf="role === 'ADMIN' || caps.canViewTeamAttendance">
+      <!-- Owner management view -->
+      <ng-container *ngIf="role === 'Owner' || caps.canViewTeamAttendance">
+        <ng-container *ngIf="activeSection === 'monitor'">
+          <h3>{{ teamTotals ? 'Team overview' : 'Records on this page' }}</h3>
         <div class="att-kpi-grid">
-          <article class="att-kpi"><span>Total Staff</span><strong>{{ summaryKpis.total }}</strong></article>
-          <article class="att-kpi"><span>Present</span><strong class="tone-txt-mint">{{ summaryKpis.present }}</strong></article>
-          <article class="att-kpi"><span>Absent</span><strong class="tone-txt-rose">{{ summaryKpis.absent }}</strong></article>
-          <article class="att-kpi"><span>Late</span><strong class="tone-txt-peach">{{ summaryKpis.late }}</strong></article>
-          <article class="att-kpi"><span>On Leave</span><strong class="tone-txt-sky">{{ summaryKpis.onLeave }}</strong></article>
-          <article class="att-kpi"><span>Checked Out</span><strong>{{ summaryKpis.checkedOut }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-list" aria-hidden="true"></i>Records</span><strong>{{ summaryKpis.total }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-check-circle" aria-hidden="true"></i>Present</span><strong class="tone-txt-mint">{{ summaryKpis.present }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-times-circle" aria-hidden="true"></i>Absent</span><strong class="tone-txt-rose">{{ summaryKpis.absent }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-clock" aria-hidden="true"></i>Late</span><strong class="tone-txt-peach">{{ summaryKpis.late }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-calendar" aria-hidden="true"></i>On Leave</span><strong class="tone-txt-sky">{{ summaryKpis.onLeave }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-sign-out" aria-hidden="true"></i>Checked Out</span><strong>{{ summaryKpis.checkedOut }}</strong></article>
         </div>
 
+        </ng-container>
         <nav class="att-subtabs" role="tablist" aria-label="Attendance views">
-          <button type="button" role="tab" [attr.aria-selected]="activeSection === 'monitor'" [class.active]="activeSection === 'monitor'" (click)="switchSection('monitor')">Live Monitor &amp; Summary</button>
+          <button type="button" role="tab" [attr.aria-selected]="activeSection === 'monitor'" [class.active]="activeSection === 'monitor'" (click)="switchSection('monitor')">Team attendance</button>
           <button type="button" role="tab" [attr.aria-selected]="activeSection === 'audit'" [class.active]="activeSection === 'audit'" (click)="switchSection('audit')">Correction Audit Log</button>
         </nav>
 
         <ng-container *ngIf="activeSection === 'monitor'">
-          <div class="att-filters">
+          <div class="att-filters" [class.expanded]="filtersExpanded">
             <span class="p-input-icon-left att-search">
               <i class="pi pi-search" aria-hidden="true"></i>
-              <input pInputText type="search" [(ngModel)]="searchQuery" (input)="applyFilters()" placeholder="Search staff or department..." aria-label="Search attendance" />
+              <input pInputText type="search" [(ngModel)]="searchQuery" (ngModelChange)="applyFilters()" placeholder="Search staff" aria-label="Search attendance" />
             </span>
+            <button pButton type="button" class="p-button-outlined filter-toggle" [attr.aria-expanded]="filtersExpanded" aria-controls="attendance-filters" (click)="filtersExpanded = !filtersExpanded">
+              <i class="pi pi-filter" aria-hidden="true"></i>
+              Filters{{ activeFilterCount ? ' (' + activeFilterCount + ')' : '' }}
+            </button>
+            <div id="attendance-filters">
             <p-select [options]="departmentOptions" [(ngModel)]="selectedDepartment" (onChange)="applyFilters()" optionLabel="label" optionValue="value" ariaLabel="Filter by department"></p-select>
             <p-select [options]="statusOptions" [(ngModel)]="selectedStatus" (onChange)="applyFilters()" optionLabel="label" optionValue="value" ariaLabel="Filter by status"></p-select>
             <div class="att-date-wrap">
-              <p-datepicker [(ngModel)]="selectedDate" (onSelect)="applyFilters()" (onClearClick)="applyFilters()" [showIcon]="true" [showClear]="true" dateFormat="dd/mm/yy" placeholder="DD/MM/YYYY" appendTo="body" styleClass="w-full" inputStyleClass="w-full"></p-datepicker>
+              <p-datepicker [(ngModel)]="selectedDate" (ngModelChange)="applyFilters()" ariaLabel="Filter by date" [showIcon]="true" [showClear]="true" dateFormat="dd/mm/yy" placeholder="DD/MM/YYYY" appendTo="body" styleClass="w-full" inputStyleClass="w-full"></p-datepicker>
             </div>
             <button pButton type="button" class="p-button-outlined" (click)="resetFilters()"><span pButtonLabel>Reset</span></button>
+            </div>
           </div>
 
-          <h3>Staff summary</h3>
-          <p-table data-records [value]="summary" responsiveLayout="scroll" styleClass="pl-table">
-            <ng-template #header><tr><th>Staff member</th><th>Role</th><th>Present</th><th>Absent</th><th>Late</th><th>Hours</th></tr></ng-template>
-            <ng-template #body let-item><tr><td data-label="Staff member"><strong>{{ item.staffname }}</strong></td><td data-label="Role">{{ item.role }}</td><td data-label="Present">{{ item.present }}</td><td data-label="Absent">{{ item.absent }}</td><td data-label="Late">{{ item.late }}</td><td data-label="Hours">{{ item.totalHours }}</td></tr></ng-template>
-            <ng-template #emptymessage><tr><td colspan="6">No attendance summary available.</td></tr></ng-template>
-          </p-table>
         </ng-container>
 
         <ng-container *ngIf="activeSection === 'audit'">
           <h3>Manual Correction &amp; Status Audit Log</h3>
-          <p-table [value]="auditLogs" [loading]="auditLoading" responsiveLayout="scroll" styleClass="pl-table">
+          <p-table data-records [value]="auditLogs" [loading]="auditLoading" responsiveLayout="scroll" styleClass="pl-table">
             <ng-template #header><tr><th>Timestamp</th><th>Actor</th><th>Employee</th><th>Change</th><th>Reason</th></tr></ng-template>
             <ng-template #body let-log>
               <tr>
-                <td>{{ log.createdAt | date:'medium' }}</td>
-                <td>{{ log.actorName || log.actorRole }}</td>
-                <td>{{ log.employeeName || log.entityId }}</td>
-                <td>{{ log.summary || log.action }}</td>
-                <td>{{ log.reason || '—' }}</td>
+                <td data-label="Timestamp">{{ log.createdAt | date:'medium' }}</td>
+                <td data-label="Actor">{{ log.actorName || log.actorRole }}</td>
+                <td data-label="Employee">{{ log.employeeName || log.entityId }}</td>
+                <td data-label="Change">{{ log.summary || log.action }}</td>
+                <td data-label="Reason">{{ log.reason || '—' }}</td>
               </tr>
             </ng-template>
-            <ng-template #emptymessage><tr><td colspan="5">No attendance corrections logged yet.</td></tr></ng-template>
+            <ng-template #emptymessage><tr><td colspan="5">{{ auditFailed ? 'Unable to load corrections.' : 'No attendance corrections logged yet.' }}</td></tr></ng-template>
           </p-table>
         </ng-container>
       </ng-container>
 
       <!-- STAFF / DOCTOR SELF VIEW -->
-      <ng-container *ngIf="role === 'STAFF' || role === 'DOCTOR'">
-        <div class="today-panel" *ngIf="!todayLoading">
+      <ng-container *ngIf="role === 'Staff' || role === 'Doctor'">
+        <div *ngIf="todayFailed" role="alert" class="today-panel">
+          Shift status unavailable. <button pButton type="button" (click)="load()">Retry</button>
+        </div>
+        <div class="today-panel shift-panel" *ngIf="!todayLoading && !todayFailed">
           <div>
             <span class="today-label">Today's Shift</span>
             <div class="today-status-row">
-              <strong>{{ today?.status || 'Not clocked in' }}</strong>
-              <span class="att-badge" [ngClass]="statusTone(today?.status || 'ABSENT')">{{ today?.status || 'NOT CHECKED IN' }}</span>
+              <span class="att-badge" [ngClass]="statusTone(today?.status || '')">{{ (today?.clockOut ? 'Checked out' : today?.status || 'Not clocked in').replaceAll('_', ' ') | titlecase }}</span>
             </div>
             <small *ngIf="today?.clockIn">Clocked in {{ today.clockIn | date:'shortTime' }}</small>
             <small *ngIf="today?.clockOut">Clocked out {{ today.clockOut | date:'shortTime' }}</small>
           </div>
           <div class="live-clock-box">
-            <span>Working Duration</span>
+            <span>Time worked</span>
             <strong>{{ liveDuration }}</strong>
           </div>
           <div class="actions">
@@ -103,22 +108,23 @@
           </div>
         </div>
 
-        <div class="att-kpi-grid self">
-          <article class="att-kpi"><span>Present Days</span><strong class="tone-txt-mint">{{ myMonthlyStats.present }}</strong></article>
-          <article class="att-kpi"><span>Late Marks</span><strong class="tone-txt-peach">{{ myMonthlyStats.late }}</strong></article>
-          <article class="att-kpi"><span>Half Days</span><strong class="tone-txt-peach">{{ myMonthlyStats.halfDay }}</strong></article>
-          <article class="att-kpi"><span>On Leave</span><strong class="tone-txt-sky">{{ myMonthlyStats.onLeave }}</strong></article>
-          <article class="att-kpi"><span>Hours Logged</span><strong>{{ myMonthlyStats.totalHours }}</strong></article>
+        <h3 *ngIf="!caps.canViewTeamAttendance">{{ personalTotals ? 'All attendance records' : 'Records on this page' }}</h3>
+        <div *ngIf="!caps.canViewTeamAttendance" class="att-kpi-grid self">
+          <article class="att-kpi"><span><i class="pi pi-check-circle" aria-hidden="true"></i>Present Days</span><strong class="tone-txt-mint">{{ pageStats.present }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-clock" aria-hidden="true"></i>Late Marks</span><strong class="tone-txt-peach">{{ pageStats.late }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-stopwatch" aria-hidden="true"></i>Half Days</span><strong class="tone-txt-peach">{{ pageStats.halfDay }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-calendar" aria-hidden="true"></i>On Leave</span><strong class="tone-txt-sky">{{ pageStats.onLeave }}</strong></article>
+          <article class="att-kpi"><span><i class="pi pi-hourglass" aria-hidden="true"></i>Hours Logged</span><strong>{{ pageStats.totalHours }}</strong></article>
         </div>
       </ng-container>
 
       <!-- SHARED ATTENDANCE RECORDS TABLE -->
-      <ng-container *ngIf="(role === 'ADMIN' || role === 'STAFF' || role === 'DOCTOR') && activeSection === 'monitor'">
-        <h3>{{ role === 'ADMIN' || caps.canViewTeamAttendance ? 'Recent staff attendance' : 'My recent attendance' }}</h3>
+      <ng-container *ngIf="(role === 'Owner' || role === 'Staff' || role === 'Doctor') && activeSection === 'monitor'">
+        <h3>{{ role === 'Owner' || caps.canViewTeamAttendance ? 'Recent staff attendance' : 'My recent attendance' }}</h3>
         <p-table data-records [value]="visibleRecords" [loading]="loading" responsiveLayout="scroll" [paginator]="false" styleClass="pl-table">
           <ng-template #header>
             <tr>
-              <th *ngIf="role === 'ADMIN' || caps.canViewTeamAttendance">Staff member</th>
+              <th *ngIf="role === 'Owner' || caps.canViewTeamAttendance">Staff member</th>
               <th>Date</th>
               <th>Status</th>
               <th>Clock in</th>
@@ -129,9 +135,9 @@
           </ng-template>
           <ng-template #body let-record>
             <tr>
-              <td data-label="Staff member" *ngIf="role === 'ADMIN' || caps.canViewTeamAttendance"><strong>{{ record.staffId?.staffname || record.staffname || 'Staff' }}</strong></td>
-              <td data-label="Date">{{ record.date }}</td>
-              <td data-label="Status"><span class="att-badge" [ngClass]="statusTone(record.status)">{{ record.status }}</span></td>
+              <td data-label="Staff member" *ngIf="role === 'Owner' || caps.canViewTeamAttendance"><strong>{{ record.staffId?.staffname || record.staffname || 'Staff' }}</strong></td>
+              <td data-label="Date">{{ record.date | date:'d MMM y' }}</td>
+              <td data-label="Status"><span class="att-badge" [ngClass]="statusTone(record.status)">{{ (record.status || 'Unknown').replaceAll('_', ' ') | titlecase }}</span></td>
               <td data-label="Clock in">{{ record.clockIn ? (record.clockIn | date:'shortTime') : '—' }}</td>
               <td data-label="Clock out">{{ record.clockOut ? (record.clockOut | date:'shortTime') : '—' }}</td>
               <td data-label="Duration">{{ record.durationMinutes == null ? '—' : formatDuration(record.durationMinutes) }}</td>
@@ -144,9 +150,17 @@
               </td>
             </tr>
           </ng-template>
-          <ng-template #emptymessage><tr><td [attr.colspan]="caps.canCorrectAttendance ? 7 : ((role === 'ADMIN' || caps.canViewTeamAttendance) ? 6 : 5)">No attendance records yet.</td></tr></ng-template>
+          <ng-template #emptymessage><tr><td [attr.colspan]="caps.canCorrectAttendance ? 7 : ((role === 'Owner' || caps.canViewTeamAttendance) ? 6 : 5)">{{ activeFilterCount || searchQuery ? 'No matching shifts. Try clearing the filters.' : 'No attendance records yet.' }}</td></tr></ng-template>
         </p-table>
         <app-list-pagination [totalRecords]="totalRecords" [currentPage]="page" [rows]="pageSize" [showPagination]="!loading" (pageChange)="changePage($event)"></app-list-pagination>
+        <section class="team-summary" *ngIf="caps.canViewTeamAttendance">
+          <h3>Staff summary</h3>
+          <p-table data-records [value]="summary" responsiveLayout="scroll" styleClass="pl-table">
+            <ng-template #header><tr><th>Staff member</th><th>Role</th><th>Present</th><th>Absent</th><th>Late</th><th>Hours</th></tr></ng-template>
+            <ng-template #body let-item><tr><td data-label="Staff member"><strong>{{ item.staffname }}</strong></td><td data-label="Role">{{ item.role }}</td><td data-label="Present">{{ item.present }}</td><td data-label="Absent">{{ item.absent }}</td><td data-label="Late">{{ item.late }}</td><td data-label="Hours">{{ item.totalHours }}</td></tr></ng-template>
+            <ng-template #emptymessage><tr><td colspan="6">No attendance summary available.</td></tr></ng-template>
+          </p-table>
+        </section>
       </ng-container>
     </section>
   </div>
@@ -165,7 +179,7 @@
     <label>Audit Reason <span aria-hidden="true">*</span>
       <textarea pTextarea rows="3" [(ngModel)]="correctionReason" placeholder="Required reason for audit history..." class="w-full"></textarea>
     </label>
-    <small *ngIf="correctionError" class="clinic-field-error">{{ correctionError }}</small>
+    <small *ngIf="correctionError" role="alert" class="clinic-field-error">{{ correctionError }}</small>
     <footer class="correction-actions">
       <button pButton type="button" class="p-button-outlined" (click)="correctionVisible = false"><span pButtonLabel>Cancel</span></button>
       <button pButton type="button" class="pl-primary" [loading]="savingCorrection" (click)="submitCorrection()"><span pButtonLabel>Save &amp; Log Audit</span></button>

@@ -1,12 +1,15 @@
 <div class="grid">
   <div class="col-12">
     <header class="pl-page-heading">
-      <div>
-        <h1>Leave Management</h1>
-        <p>Manage personal leave balances, applications, team approvals, calendar, and clinic leave policies.</p>
+      <div class="leave-title">
+        <i class="pi pi-calendar-plus" aria-hidden="true"></i>
+        <div>
+          <h1>Leave Management</h1>
+          <p>{{ caps.canApproveLeave ? 'Review requests, check team availability and manage leave.' : 'Check balances, request time off and track your leave.' }}</p>
+        </div>
       </div>
-      <div class="leave-header-actions">
-        <button *ngIf="caps.canExportReports" pButton type="button" class="p-button-outlined" (click)="exportLeavesCsv()">
+      <div *ngIf="caps.canExportReports" class="leave-header-actions">
+        <button pButton type="button" class="p-button-outlined" (click)="exportLeavesCsv()">
           <i pButtonIcon class="pi pi-download" aria-hidden="true"></i>
           <span pButtonLabel>Export CSV</span>
         </button>
@@ -15,7 +18,7 @@
 
     <nav class="leave-tabs" role="tablist" aria-label="Leave management sections">
       <button type="button" role="tab" [attr.aria-selected]="activeTab === 'my-leaves'" [class.active]="activeTab === 'my-leaves'" (click)="setTab('my-leaves')">
-        <i class="pi pi-calendar-plus" aria-hidden="true"></i> My Leaves &amp; Apply
+        <i class="pi pi-calendar-plus" aria-hidden="true"></i> My Leave
       </button>
       <button *ngIf="caps.canApproveLeave" type="button" role="tab" [attr.aria-selected]="activeTab === 'approvals'" [class.active]="activeTab === 'approvals'" (click)="setTab('approvals')">
         <i class="pi pi-check-square" aria-hidden="true"></i> Leave Requests
@@ -47,7 +50,7 @@
             <span [style.width.%]="(bal.allocated + bal.carryForward) ? (bal.available / (bal.allocated + bal.carryForward)) * 100 : 0"></span>
           </div>
           <div class="balance-meta">
-            <span>Avail: {{ bal.allocated + bal.carryForward }}d</span>
+            <span>Total: {{ bal.allocated + bal.carryForward }}d</span>
             <span>Used: {{ bal.used }}d</span>
             <span>Pend: {{ bal.pending }}d</span>
           </div>
@@ -71,9 +74,9 @@
             </div>
 
             <div class="form-row">
-              <span>Duration Mode</span>
+              <span>Duration</span>
               <div class="mode-pills" role="group" aria-label="Leave duration mode">
-                <button type="button" *ngFor="let mode of durationModes" [class.active]="leaveForm.value.durationMode === mode.code" (click)="onDurationModeChange(mode.code)">{{ mode.label }}</button>
+                <button type="button" *ngFor="let mode of durationModes" [attr.aria-pressed]="leaveForm.value.durationMode === mode.code" [class.active]="leaveForm.value.durationMode === mode.code" (click)="onDurationModeChange(mode.code)">{{ mode.label }}</button>
               </div>
             </div>
 
@@ -82,19 +85,19 @@
               <p-select inputId="half-slot" formControlName="halfDaySlot" [options]="halfDaySlots" optionLabel="label" optionValue="code" styleClass="w-full"></p-select>
             </div>
 
-            <div class="date-pair">
+            <div class="date-pair" [style.grid-template-columns]="leaveForm.value.durationMode === 'MULTI' ? null : '1fr'">
               <div class="form-row">
                 <label for="leave-start">Start Date</label>
                 <p-datepicker inputId="leave-start" formControlName="startDate" [showIcon]="true" dateFormat="dd/mm/yy" placeholder="DD/MM/YYYY" appendTo="body" [readonlyInput]="true" styleClass="w-full" inputStyleClass="w-full"></p-datepicker>
               </div>
-              <div class="form-row">
+              <div class="form-row" *ngIf="leaveForm.value.durationMode === 'MULTI'">
                 <label for="leave-end">End Date</label>
                 <p-datepicker inputId="leave-end" formControlName="endDate" [minDate]="leaveForm.getRawValue().startDate" [showIcon]="true" dateFormat="dd/mm/yy" placeholder="DD/MM/YYYY" appendTo="body" [readonlyInput]="true" styleClass="w-full" inputStyleClass="w-full"></p-datepicker>
               </div>
             </div>
 
             <div class="days-summary">
-              <span>Net Calculated Duration</span>
+              <span>Working days</span>
               <strong>{{ calculatedDays }} {{ calculatedDays === 1 ? 'day' : 'days' }}</strong>
             </div>
 
@@ -122,7 +125,7 @@
             </div>
 
             <div class="form-row">
-              <label for="leave-doc">Supporting Document (Optional PDF/JPG/PNG, max 5 MB)</label>
+              <label for="leave-doc">Supporting document (PDF, JPG or PNG, up to 5 MB)</label>
               <div class="upload-inline">
                 <input #filePicker id="leave-doc" type="file" accept=".pdf,.png,.jpg,.jpeg" hidden (change)="onFileSelected($event)" />
                 <button pButton type="button" class="p-button-outlined" (click)="filePicker.click()">
@@ -135,7 +138,7 @@
               <small *ngIf="attachmentError" class="clinic-field-error">{{ attachmentError }}</small>
             </div>
 
-            <button pButton type="submit" class="pl-primary submit-leave-btn" [loading]="saving" [disabled]="saving || !!overlappingRequest || hasInsufficientBalance">
+            <button pButton type="submit" class="pl-primary submit-leave-btn" [loading]="saving" [disabled]="saving || !historyReady || !balances.length || !!overlappingRequest || hasInsufficientBalance">
               <i pButtonIcon class="pi pi-send" aria-hidden="true"></i>
               <span pButtonLabel>{{ editingId ? 'Update Pending Request' : 'Submit Leave Request' }}</span>
             </button>
@@ -145,11 +148,11 @@
         <section class="pl-card history-card">
           <header class="pl-card-heading">
             <div>
-              <h2>My Leave Requests &amp; History</h2>
-              <p>{{ visibleMyLeaves.length }} request(s)</p>
+              <h2>Request history</h2>
+              <p>{{ visibleMyLeaves.length }} {{ visibleMyLeaves.length === 1 ? 'request' : 'requests' }}</p>
             </div>
             <div class="status-filter-pills" role="group" aria-label="Filter leave history">
-              <button type="button" *ngFor="let st of ['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']" [class.active]="myStatusFilter === st" (click)="myStatusFilter = $any(st)">
+              <button type="button" *ngFor="let st of ['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED']" [attr.aria-pressed]="myStatusFilter === st" [class.active]="myStatusFilter === st" (click)="myStatusFilter = $any(st)">
                 {{ st === 'ALL' ? 'All' : (st | titlecase) }}
               </button>
             </div>
@@ -167,7 +170,7 @@
                   <strong>{{ item.leaveType | titlecase }} Leave · {{ item.days }}d</strong>
                   <span class="status-chip" [ngClass]="statusTone(item.status)">{{ item.status | titlecase }}</span>
                 </div>
-                <span class="request-dates">{{ item.startDate }}<ng-container *ngIf="item.endDate !== item.startDate"> → {{ item.endDate }}</ng-container></span>
+                <span class="request-dates">{{ item.startDate | date:'d MMM y' }}<ng-container *ngIf="item.endDate !== item.startDate"> → {{ item.endDate | date:'d MMM y' }}</ng-container></span>
               </div>
               <p class="request-reason">{{ item.reason }}</p>
               <div class="request-attachment" *ngIf="item.attachmentName">
@@ -196,12 +199,12 @@
         <section class="pl-card queue-card">
           <header class="pl-card-heading">
             <div>
-              <h2>Requests Queue</h2>
+              <h2>Review queue</h2>
               <p>{{ pendingQueueCount }} awaiting decision</p>
             </div>
             <div class="status-filter-pills">
-              <button type="button" [class.active]="queueFilter === 'PENDING'" (click)="queueFilter = 'PENDING'">Pending</button>
-              <button type="button" [class.active]="queueFilter === 'ALL'" (click)="queueFilter = 'ALL'">All</button>
+              <button type="button" [class.active]="queueFilter === 'PENDING'" (click)="setQueueFilter('PENDING')">Pending</button>
+              <button type="button" [class.active]="queueFilter === 'ALL'" (click)="setQueueFilter('ALL')">All</button>
             </div>
           </header>
 
@@ -211,12 +214,13 @@
           </div>
 
           <div class="queue-list" *ngIf="visibleQueue.length">
-            <button type="button" class="queue-row" *ngFor="let item of visibleQueue" [class.selected]="selectedRequest?._id === item._id" (click)="selectRequest(item)">
+            <button type="button" class="queue-row" [attr.aria-pressed]="selectedRequest?._id === item._id" [disabled]="deciding" *ngFor="let item of visibleQueue" [class.selected]="selectedRequest?._id === item._id" (click)="selectRequest(item)">
+              <span class="initial" aria-hidden="true">{{ item.employeeName.slice(0, 1) }}</span>
               <div class="queue-row-top">
                 <strong>{{ item.employeeName }}</strong>
                 <span class="status-chip" [ngClass]="statusTone(item.status)">{{ item.status | titlecase }}</span>
               </div>
-              <div class="queue-row-sub">{{ item.department }} · {{ item.leaveType | titlecase }} ({{ item.days }}d) · {{ item.startDate }}</div>
+              <div class="queue-row-sub">{{ item.department }} · {{ item.leaveType | titlecase }} ({{ item.days }}d) · {{ item.startDate | date:'d MMM y' }}</div>
               <div class="queue-conflict" *ngIf="item.conflictWarning"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ item.conflictWarning }}</div>
               <div class="queue-self" *ngIf="!canDecide(item).allowed && item.status === 'PENDING'"><i class="pi pi-lock" aria-hidden="true"></i> Self-approval blocked</div>
             </button>
@@ -228,12 +232,13 @@
             <header class="inspector-head">
               <div>
                 <div class="request-meta">
+                  <span class="initial" aria-hidden="true">{{ req.employeeName.slice(0, 1) }}</span>
                   <h2>{{ req.employeeName }}</h2>
                   <span class="status-chip" [ngClass]="statusTone(req.status)">{{ req.status | titlecase }}</span>
                 </div>
                 <p>{{ req.employeeRole }} · {{ req.department }} · {{ req.leaveType | titlecase }} Leave ({{ req.days }} {{ req.days === 1 ? 'day' : 'days' }})</p>
               </div>
-              <span class="request-dates">{{ req.startDate }}<ng-container *ngIf="req.endDate !== req.startDate"> → {{ req.endDate }}</ng-container></span>
+              <span class="request-dates">{{ req.startDate | date:'d MMM y' }}<ng-container *ngIf="req.endDate !== req.startDate"> → {{ req.endDate | date:'d MMM y' }}</ng-container></span>
             </header>
 
             <div *ngIf="req.conflictWarning" class="leave-alert warn">
@@ -253,14 +258,14 @@
               </div>
               <div class="detail-box">
                 <span class="detail-label">Supporting Attachment</span>
-                <p *ngIf="req.attachmentName"><i class="pi pi-paperclip"></i> {{ req.attachmentName }}</p>
+                <button type="button" pButton class="p-button-text" *ngIf="req.attachmentName" (click)="downloadProof(req)"><i class="pi pi-paperclip"></i> {{ req.attachmentName }}</button>
                 <p *ngIf="!req.attachmentName" class="muted">No supporting document attached</p>
               </div>
             </div>
 
-            <div class="decision-panel" *ngIf="req.status === 'PENDING'">
-              <label for="decision-comment">Approval Comment / Required Rejection Reason</label>
-              <textarea id="decision-comment" pTextarea rows="3" [(ngModel)]="decisionComment" [disabled]="!canDecide(req).allowed || deciding" placeholder="Add approval note or mandatory rejection reason..." class="w-full"></textarea>
+            <div class="decision-panel" *ngIf="canDecide(req).allowed">
+              <label for="decision-comment">Review note</label>
+              <textarea id="decision-comment" pTextarea rows="3" [(ngModel)]="decisionComment" [disabled]="!canDecide(req).allowed || deciding" placeholder="Required when rejecting a request" class="w-full"></textarea>
               <small *ngIf="decisionError" class="clinic-field-error">{{ decisionError }}</small>
               <div class="decision-actions">
                 <button pButton type="button" class="pl-primary" [disabled]="!canDecide(req).allowed || deciding" (click)="decideSelected('APPROVED')">
@@ -294,29 +299,52 @@
       <section class="pl-card">
         <header class="pl-card-heading">
           <div>
-            <h2>Leave &amp; Clinic Availability — {{ calendarMonthLabel }}</h2>
-            <p>Approved leaves automatically mark staff On Leave. Shortage badges highlight overlapping absences.</p>
+            <h2>{{ calendarMonthLabel }}</h2>
+            <p>{{ caps.canApproveLeave || caps.canViewTeamAttendance ? 'Review pending and approved leave across the team.' : 'Your pending and approved leave appears here.' }}</p>
           </div>
           <div class="calendar-nav">
             <button pButton type="button" class="p-button-outlined pl-icon-button" aria-label="Previous month" (click)="shiftCalendarMonth(-1)"><i pButtonIcon class="pi pi-chevron-left"></i></button>
-            <button pButton type="button" class="p-button-outlined" (click)="calendarMonth = $any(leaveForm.value.startDate || calendarMonth); rebuildCalendar()"><span pButtonLabel>Reset</span></button>
+            <button pButton type="button" class="p-button-outlined" (click)="resetCalendar()"><span pButtonLabel>Today</span></button>
             <button pButton type="button" class="p-button-outlined pl-icon-button" aria-label="Next month" (click)="shiftCalendarMonth(1)"><i pButtonIcon class="pi pi-chevron-right"></i></button>
           </div>
         </header>
 
-        <div class="calendar-grid">
-          <div class="cal-cell" *ngFor="let cell of calendarCells" [class.out-month]="!cell.inMonth" [class.weekend]="cell.isWeekend" [class.shortage]="cell.shortageWarning">
-            <div class="cal-cell-top">
-              <strong>{{ cell.dayNumber }}</strong>
-              <span *ngIf="cell.holiday" class="cal-badge holiday">{{ cell.holiday.name }}</span>
-              <span *ngIf="cell.shortageWarning" class="cal-badge warn">Shortage</span>
+        <div class="calendar-layout">
+          <div>
+            <div class="calendar-grid">
+              <span class="weekday" *ngFor="let name of calendarWeek">{{ name }}</span>
+              <button *ngFor="let cell of calendarCells" type="button" class="cal-cell"
+                [disabled]="!cell.inMonth" [class.weekend]="cell.isWeekend"
+                [attr.aria-pressed]="selectedDate === cell.iso"
+                [attr.aria-current]="cell.iso === todayIso ? 'date' : null"
+                [attr.aria-label]="(cell.iso | date:'fullDate') + ', ' + cell.leaves.length + ' leave requests' + (cell.holiday ? ', ' + cell.holiday.name : '')"
+                (click)="selectDay(cell.iso)">
+                {{ cell.dayNumber }}
+                <span class="markers" aria-hidden="true">
+                  <i *ngIf="cell.leaves.length" class="event-dot"></i>
+                  <i *ngIf="cell.holiday" class="holiday-dot"></i>
+                </span>
+              </button>
             </div>
-            <div class="cal-events">
-              <span class="cal-event" *ngFor="let ev of cell.leaves" [ngClass]="statusTone(ev.status)">
-                {{ ev.employeeName }} ({{ ev.leaveType | titlecase }})
-              </span>
-            </div>
+            <div class="legend"><span><i class="event-dot"></i>Leave</span><span><i class="holiday-dot"></i>Holiday</span></div>
           </div>
+          <section class="agenda" aria-live="polite">
+            <header>
+              <h3>{{ selectedDate ? (selectedDate | date:'EEE, d MMM') : 'Month at a glance' }}</h3>
+              <button *ngIf="selectedDate" type="button" (click)="selectDay(selectedDate)">Show month</button>
+            </header>
+            <p *ngIf="!agenda.length">No leave or holidays this month.</p>
+            <article *ngFor="let day of agenda">
+              <strong *ngIf="!selectedDate">{{ day.iso | date:'EEE, d MMM' }}</strong>
+              <span *ngIf="day.shortageWarning" class="status-chip tone-peach">Coverage risk</span>
+              <p *ngIf="day.holiday">{{ day.holiday.name }} · Holiday</p>
+              <p *ngIf="!day.leaves.length && !day.holiday">{{ day.isWeekend ? 'Weekend' : 'No leave scheduled.' }}</p>
+              <div class="agenda-event" *ngFor="let ev of day.leaves">
+                <div><strong>{{ ev.employeeName }}</strong><small>{{ ev.leaveType | titlecase }} leave</small></div>
+                <span class="status-chip" [ngClass]="statusTone(ev.status)">{{ ev.status | titlecase }}</span>
+              </div>
+            </article>
+          </section>
         </div>
       </section>
     </ng-container>
@@ -326,19 +354,18 @@
       <div class="policies-grid">
         <section class="pl-card">
           <header class="pl-card-heading">
-            <div><h2>Leave Types &amp; Annual Allowances</h2><p>Configure entitlements, paid status, carry-forward, and proof thresholds.</p></div>
+            <div><h2>Leave Types &amp; Annual Allowances</h2><p>Set annual days and document requirements for each leave type.</p></div>
           </header>
-          <p-table [value]="policy.leaveTypes" responsiveLayout="scroll" styleClass="pl-table">
+          <p-table data-records [value]="policy.leaveTypes" responsiveLayout="scroll" styleClass="pl-table">
             <ng-template #header>
-              <tr><th>Leave Type</th><th>Annual Days</th><th>Carry Forward</th><th>Doc After (Days)</th><th>Paid</th></tr>
+              <tr><th>Leave Type</th><th>Annual Days</th><th>Doc After (Days)</th><th>Paid</th></tr>
             </ng-template>
             <ng-template #body let-cfg>
               <tr>
-                <td><strong>{{ cfg.label }}</strong></td>
-                <td><input pInputText type="number" min="0" max="60" [(ngModel)]="cfg.annualAllowance" class="policy-num" [attr.aria-label]="cfg.label + ' annual days'" /></td>
-                <td><input pInputText type="number" min="0" max="30" [(ngModel)]="cfg.carryForwardMax" class="policy-num" [attr.aria-label]="cfg.label + ' carry forward max'" /></td>
-                <td><input pInputText type="number" min="1" max="30" [(ngModel)]="cfg.requiresDocumentAfterDays" class="policy-num" [attr.aria-label]="cfg.label + ' doc threshold'" /></td>
-                <td>{{ cfg.paid ? 'Yes' : 'Unpaid' }}</td>
+                <td data-label="Leave type"><strong>{{ cfg.label }}</strong></td>
+                <td data-label="Annual days"><input pInputText type="number" min="0" max="365" [(ngModel)]="cfg.annualAllowance" class="policy-num" [attr.aria-label]="cfg.label + ' annual days'" /></td>
+                <td data-label="Document after (days)"><input pInputText type="number" min="1" max="30" [(ngModel)]="cfg.requiresDocumentAfterDays" class="policy-num" [attr.aria-label]="cfg.label + ' doc threshold'" /></td>
+                <td data-label="Paid">{{ cfg.paid ? 'Yes' : 'Unpaid' }}</td>
               </tr>
             </ng-template>
           </p-table>
@@ -350,11 +377,10 @@
           </header>
           <div class="policy-fields">
             <label>Shift Start<input pInputText type="time" [(ngModel)]="policy.shiftStart" /></label>
-            <label>Shift End<input pInputText type="time" [(ngModel)]="policy.shiftEnd" /></label>
-            <label>Grace (min)<input pInputText type="number" min="0" max="120" [(ngModel)]="policy.graceMinutes" /></label>
-            <label>Half-Day Hours<input pInputText type="number" min="1" max="12" [(ngModel)]="policy.halfDayHours" /></label>
-            <label>Missed-Out Cutoff<input pInputText type="time" [(ngModel)]="policy.missedCheckoutCutoff" /></label>
-            <label>Min Dept Coverage<input pInputText type="number" min="0" max="20" [(ngModel)]="policy.minDepartmentCoverage" /></label>
+            <label>Grace (min)<input pInputText type="number" min="0" max="240" [(ngModel)]="policy.graceMinutes" /></label>
+            <label>Half-Day Hours<input pInputText type="number" min="0.5" step="0.5" max="12" [(ngModel)]="policy.halfDayHours" /></label>
+            <label>Missed checkout (hours)<input pInputText type="number" min="4" max="48" [(ngModel)]="policy.missedCheckoutHours" /></label>
+            <label>Minimum coverage (%)<input pInputText type="number" min="0" max="100" [(ngModel)]="policy.minCoveragePercent" /></label>
           </div>
 
           <div class="weekend-selector">
@@ -376,7 +402,7 @@
           </ul>
 
           <div class="policy-save-bar">
-            <button pButton type="button" class="pl-primary" [loading]="savingPolicy" (click)="savePolicies()">
+            <button pButton type="button" class="pl-primary" [disabled]="!policyReady" [loading]="savingPolicy" (click)="savePolicies()">
               <i pButtonIcon class="pi pi-save" aria-hidden="true"></i>
               <span pButtonLabel>Save Attendance &amp; Leave Policies</span>
             </button>

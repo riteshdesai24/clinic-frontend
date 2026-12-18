@@ -1,4 +1,4 @@
-import { sessionRole } from '../core/session';
+import { canOpenClinicPage, sessionRole } from '../core/session';
 import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivate, CanActivateChild, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { MembershipAccessService } from '../core/membership-access.service';
@@ -10,12 +10,16 @@ export class AuthGuard implements CanActivate, CanActivateChild {
 
   private checkAuth(url: string): boolean | UrlTree {
     const role = sessionRole();
-    if (role === 'SUPER_ADMIN') return this.router.parseUrl('/superadmin/clinics');
     if (!role) return this.router.parseUrl('/landing');
+    if(role==='Doctor'||role==='Staff'){
+      if(!this.membershipAccess.hasActivePlan())return this.router.parseUrl('/auth/access');
+      if(url==='/')return this.router.parseUrl(role==='Doctor'?'/pages/appointment-list':'/pages/patient-list');
+      return canOpenClinicPage(url)||this.router.parseUrl('/auth/access');
+    }
     if (url.split('?')[0].replace(/\/$/, '') === '/pages/membership') return true;
     if (!this.membershipAccess.hasActivePlan()) return this.router.parseUrl('/pages/membership');
 
-    return true;
+    return canOpenClinicPage(url) || this.router.parseUrl('/auth/access');
   }
 
   canActivate(_route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {

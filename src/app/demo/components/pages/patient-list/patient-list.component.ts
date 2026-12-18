@@ -1,3 +1,4 @@
+import { sessionRole } from 'src/app/core/session';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { EMPTY, Subscription, expand, firstValueFrom, of, reduce, switchMap, timer } from 'rxjs';
 import { Router } from '@angular/router';
@@ -13,6 +14,7 @@ import { AuthService } from 'src/app/demo/service/auth.service';
   styleUrls: ['./patient-list.component.scss']
 })
 export class PatientListComponent implements OnInit, OnDestroy {
+  readonly mayManage = ['Owner','Owner and Doctor'].includes(sessionRole() || '');
 
   @ViewChild('filterPanel') filterPanel!: Popover;
 

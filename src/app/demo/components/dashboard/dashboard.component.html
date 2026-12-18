@@ -3,10 +3,10 @@
     <article class="overview-stat-card revenue">
       <h2>Total Revenue</h2>
       <i aria-hidden="true">₹</i>
-      <strong>{{ isAdmin ? (overviewRevenue | currency:'INR':'symbol':'1.0-2':'en-IN') : '—' }}</strong>
+      <strong>{{ isFounder ? (overviewRevenue | currency:'INR':'symbol':'1.0-2':'en-IN') : '—' }}</strong>
       <div class="overview-progress" role="progressbar" aria-label="Collected share of invoiced revenue" [attr.aria-valuenow]="overviewRevenuePercent" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="overviewRevenuePercent"></span></div>
-      <p *ngIf="isAdmin">{{ overviewRevenuePercent }}% of {{ overviewBilledRevenue | currency:'INR':'symbol':'1.0-0':'en-IN' }} billed collected</p>
-      <p *ngIf="!isAdmin">Available to administrators</p>
+      <p *ngIf="isFounder">{{ overviewRevenuePercent }}% of {{ overviewBilledRevenue | currency:'INR':'symbol':'1.0-0':'en-IN' }} billed collected</p>
+      <p *ngIf="!isFounder">Available to administrators</p>
     </article>
     <article class="overview-stat-card appointments">
       <h2>Appointment Completion</h2>
@@ -41,7 +41,7 @@
     <div class="welcome-actions">
       <a *ngIf="!hasActiveMembership" class="secondary-action" routerLink="/pages/membership"><i class="pi pi-star" aria-hidden="true"></i> Membership plans</a>
       <a class="secondary-action" routerLink="/pages/appointment-calendar"><i class="pi pi-calendar" aria-hidden="true"></i> Calendar</a>
-      <a class="primary-action" routerLink="/pages/appointment" [queryParams]="{ returnUrl: currentRouteUrl }" *ngIf="role !== 'DOCTOR'">
+      <a class="primary-action" routerLink="/pages/appointment" [queryParams]="{ returnUrl: currentRouteUrl }" *ngIf="role !== 'Doctor'">
         <i class="pi pi-plus" aria-hidden="true"></i> New appointment
       </a>
     </div>
@@ -52,10 +52,10 @@
       <div class="shift-status-line">
         <span class="eyebrow">Today's Shift</span>
         <span class="shift-status-pill" [class.active]="!!todayAttendance?.clockIn && !todayAttendance?.clockOut" [class.leave]="todayAttendance?.status === 'ON_LEAVE'">
-          {{ todayAttendance?.status || 'NOT CLOCKED IN' }}
+          {{ attendanceLoading ? 'Loading shift…' : attendanceFailed ? 'Shift unavailable' : todayAttendance?.status || 'NOT CLOCKED IN' }}
         </span>
       </div>
-      <div class="shift-timer-row">
+      <div class="shift-timer-row" *ngIf="!attendanceLoading && !attendanceFailed">
         <strong class="shift-timer">{{ liveShiftTimer }}</strong>
         <span class="shift-sub" *ngIf="todayAttendance?.clockIn">Checked in {{ todayAttendance.clockIn | date:'shortTime' }}</span>
         <span class="shift-sub" *ngIf="!todayAttendance?.clockIn && todayAttendance?.status !== 'ON_LEAVE'">Ready to start shift</span>
@@ -65,13 +65,14 @@
         <span *ngIf="casualRemaining !== null">Casual: <b>{{ casualRemaining }}d</b></span>
         <span *ngIf="paidRemaining !== null">Paid: <b>{{ paidRemaining }}d</b></span>
       </div>
+      <button type="button" class="shift-btn outline" *ngIf="attendanceFailed" (click)="loadShiftAndLeaveSummary()">Retry shift</button>
       <small class="shift-error" *ngIf="attendanceFeedback">{{ attendanceFeedback }}</small>
     </div>
 
     <div class="shift-meta" *ngIf="!caps.canPunchSelf">
       <div class="shift-status-line">
         <span class="eyebrow">Workforce &amp; Leave Management</span>
-        <span class="shift-status-pill">{{ caps.granularRole === 'OWNER_DOCTOR' ? 'Owner and Doctor' : 'Owner' }}</span>
+        <span class="shift-status-pill">{{ caps.granularRole === 'Owner and Doctor' ? 'Owner and Doctor' : 'Owner' }}</span>
       </div>
       <div class="shift-timer-row">
         <span class="shift-sub">Monitor team attendance, review leave requests, and configure clinic leave policies.</span>
@@ -105,9 +106,9 @@
   <section class="dashboard-toolbar">
     <div>
       <h2>Appointments</h2>
-      <p>{{ role === 'DOCTOR' ? 'Your appointments' : 'Clinic appointments' }} · Today, this week, and this month</p>
+      <p>{{ role === 'Doctor' ? 'Your appointments' : 'Clinic appointments' }} · Today, this week, and this month</p>
     </div>
-    <label class="doctor-filter" *ngIf="role !== 'DOCTOR'">
+    <label class="doctor-filter" *ngIf="role !== 'Doctor'">
       <span>Doctor</span>
       <select [value]="selectedDoctorId" (change)="setDoctor($any($event.target).value)">
         <option value="">All doctors</option>
@@ -177,7 +178,7 @@
     </section>
   </section>
 
-  <section class="invoice-summary-grid" *ngIf="isAdmin" aria-label="Invoice payment collection">
+  <section class="invoice-summary-grid" *ngIf="isFounder" aria-label="Invoice payment collection">
     <article class="panel invoice-summary-card">
       <div class="panel-heading">
         <div><span class="panel-kicker">Payments collected</span><h2>This month</h2></div>
@@ -210,8 +211,8 @@
     </article>
   </section>
 
-  <section class="dashboard-insights-grid" [class.finance-unavailable]="!isAdmin" aria-label="Monthly finance and appointment status">
-    <article class="panel monthly-income-panel" *ngIf="isAdmin">
+  <section class="dashboard-insights-grid" [class.finance-unavailable]="!isFounder" aria-label="Monthly finance and appointment status">
+    <article class="panel monthly-income-panel" *ngIf="isFounder">
       <div class="panel-heading">
         <div><span class="panel-kicker">Collected payments by month</span><h2>Monthly Financials · {{ selectedIncomeYearLabel }}</h2></div>
         <div class="income-year-filter">
@@ -264,7 +265,7 @@
           <span class="activity-time">{{ appointment.time || appointment.appointmentTime || '—' }}</span>
           <span class="activity-details">
             <strong>{{ appointment.patientName }}</strong>
-            <small>{{ role === 'DOCTOR' ? appointment.treatmentName : (appointment.doctorName + ' · ' + appointment.treatmentName) }}</small>
+            <small>{{ role === 'Doctor' ? appointment.treatmentName : (appointment.doctorName + ' · ' + appointment.treatmentName) }}</small>
           </span>
           <span class="activity-status" [ngClass]="'activity-status-' + (appointment.status || 'PENDING').toLowerCase()">{{ appointment.status || 'Pending' }}</span>
         </a>

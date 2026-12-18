@@ -8,11 +8,9 @@ const pages = fs.readFileSync('src/app/demo/components/pages/pages-routing.modul
 const clinic = ['/', '/patient', '/patient-list',
     ...Array.from(pages.matchAll(/path: '([\w-]+)'/g), match => '/pages/' + match[1]),
 ];
-const admin = 'clinics countries states cities memberships treatmentmasters labmasters'.split(' ').map(x => '/superadmin/' + x);
 const publicPages = ['/landing', '/auth/login', '/auth/register', '/auth/error', '/auth/access', '/reset-password', '/notfound'];
-const account = { token: 'test-only', user: { profileRole: 'Owner', name: 'Dr. Owner', email: 'owner@clinic.test', _id: 'owner-1' },
+const account = { token: 'test-only', user: { role: 'Owner', name: 'Dr. Owner', email: 'owner@clinic.test', _id: 'owner-1' },
     clinic: { _id: 'clinic-1', clinicName: 'Smile Care Clinic', plan: 'PRO', planExpiresAt: '2099-01-01' } };
-const platform = { token: 'admin-test', user: { role: 'SUPER_ADMIN', email: 'super@clinic.test' } };
 const failures = [];
 let checks = 0;
 
@@ -31,7 +29,6 @@ async function intercept(route) {
     let json = { data: [], count: 0, totalPages: 1 };
     if (req.frame().url().includes('malformed=1')) json = [];
     if (url.pathname === '/api/auth/login') json = account;
-    if (url.pathname === '/api/super-admin/login') json = platform;
     if (url.pathname === '/api/auth/forgot-password') json = { message: 'Test email queued' };
     if (url.pathname.startsWith('/api/auth/reset-password/')) json = { message: 'Password updated' };
     if (url.pathname === '/api/patients') {
@@ -62,10 +59,10 @@ function createStatefulApi() {
             { _id: 'pat-1', firstName: 'Asha', lastName: 'Rao', gender: 'MA', phone: '9876543210', email: 'asha@example.org', status: 'Active', dob: '1992-05-10', age: 34, medicalConditions: ['Hypertension'], dentalConditions: ['Caries'], doctorName: 'Dr. Arjun Verma' }
         ],
         doctors: [
-            { _id: 'doc-1', staffname: 'Dr. Arjun Verma', firstName: 'Arjun', lastName: 'Verma', email: 'arjun@clinic.test', phone: '9811122233', specialization: 'Orthodontics', registrationNumber: 'REG-101', role: 'DOCTOR' }
+            { _id: 'doc-1', staffname: 'Dr. Arjun Verma', firstName: 'Arjun', lastName: 'Verma', email: 'arjun@clinic.test', phone: '9811122233', specialization: 'Orthodontics', registrationNumber: 'REG-101', role: 'Doctor' }
         ],
         staff: [
-            { _id: 'st-1', staffname: 'Neha Kulkarni', firstName: 'Neha', lastName: 'Kulkarni', email: 'neha@clinic.test', phone: '9822233344', role: 'STAFF', department: 'Front Desk', employeeId: 'EMP-10', employmentType: 'FT', employmentStatus: 'AC', accountStatus: 'AC', username: 'neha.k' }
+            { _id: 'st-1', staffname: 'Neha Kulkarni', firstName: 'Neha', lastName: 'Kulkarni', email: 'neha@clinic.test', phone: '9822233344', role: 'Staff', department: 'Front Desk', employeeId: 'EMP-10', employmentType: 'FT', employmentStatus: 'AC', accountStatus: 'AC', username: 'neha.k' }
         ],
         categories: [
             { _id: 'cat-1', name: 'General Dentistry', codeType: 'SA', code: '9993', color: '#0d78ad', setAppointmentDuration: true, durationMinutes: 30 }
@@ -96,14 +93,14 @@ function createStatefulApi() {
             OTHERS: { leaveType: 'OTHERS', allocated: 5, carryForward: 0, used: 0, pending: 0, available: 5 }
         },
         leaves: [
-            { _id: 'lr-owner', staffId: 'owner-1', employeeName: 'Dr. Owner', employeeRole: 'OWNER', department: 'Executive', leaveType: 'CASUAL', durationMode: 'FULL', startDate: '2026-12-26', endDate: '2026-12-26', days: 1, reason: 'Owner personal day', status: 'PENDING' },
-            { _id: 'lr-staff-pending', staffId: 'st-1', employeeName: 'Neha Kulkarni', employeeRole: 'STAFF', department: 'Front Desk', leaveType: 'SICK', durationMode: 'FULL', startDate: '2026-12-24', endDate: '2026-12-24', days: 1, reason: 'Dental checkup and rest', status: 'PENDING' }
+            { _id: 'lr-owner', staffId: 'owner-1', employeeName: 'Dr. Owner', employeeRole: 'Owner', department: 'Executive', leaveType: 'CASUAL', durationMode: 'FULL', startDate: '2026-12-26', endDate: '2026-12-26', days: 1, reason: 'Owner personal day', status: 'PENDING' },
+            { _id: 'lr-staff-pending', staffId: 'st-1', employeeName: 'Neha Kulkarni', employeeRole: 'Staff', department: 'Front Desk', leaveType: 'SICK', durationMode: 'FULL', startDate: '2026-12-24', endDate: '2026-12-24', days: 1, reason: 'Dental checkup and rest', status: 'PENDING' }
         ],
         attendancePolicy: null,
         notifications: [
             { _id: 'notif-1', title: 'Leave request pending', message: 'Neha Kulkarni submitted Sick Leave for Dec 24.', category: 'LEAVE', read: false, createdAt: new Date().toISOString(), route: '/pages/leaves' }
         ],
-        superadmin: {
+        locations: {
             clinics: [{ _id: 'cl-1', clinicName: 'Smile Care Clinic', email: 'owner@clinic.test', phone: '9876543210', plan: 'Yearly', isActive: true }],
             countries: [{ _id: 'co-1', name: 'India', code: 'IN', isActive: true }],
             states: [{ _id: 'st-m1', name: 'Maharashtra', country: { _id: 'co-1', name: 'India' }, isActive: true }],
@@ -115,8 +112,8 @@ function createStatefulApi() {
             treatmentmasters: [{ _id: 'tm-1', name: 'Scaling', description: 'Cleaning', duration: 30, price: 800, status: 'ACTIVE' }],
             labmasters: [{ _id: 'lb-1', name: 'Apex Labs', code: 'APEX', email: 'lab@apex.test', phone: '9800011122', isActive: true }]
         },
-        clinicProfile: { _id: 'owner-1', adminId: 'owner-1', clinicName: 'Smile Care Clinic', firstName: 'Dr.', lastName: 'Owner', email: 'owner@clinic.test', phone: '9876543210', role: 'ADMIN_DOCTOR', profileRole: 'Owner and Doctor', pincode: '411001', address: 'FC Road' },
-        staffProfile: { _id: 'st-1', staffname: 'Neha Kulkarni', firstName: 'Neha', lastName: 'Kulkarni', email: 'neha@clinic.test', phone: '9822233344', role: 'STAFF', department: 'Front Desk' }
+        clinicProfile: { _id: 'owner-1', founderId: 'owner-1', clinicName: 'Smile Care Clinic', firstName: 'Dr.', lastName: 'Owner', email: 'owner@clinic.test', phone: '9876543210', role: 'Owner and Doctor', profileRole: 'Owner and Doctor', pincode: '411001', address: 'FC Road' },
+        staffProfile: { _id: 'st-1', staffname: 'Neha Kulkarni', firstName: 'Neha', lastName: 'Kulkarni', email: 'neha@clinic.test', phone: '9822233344', role: 'Staff', department: 'Front Desk' }
     };
 
     return async function handleRoute(route) {
@@ -146,17 +143,16 @@ function createStatefulApi() {
         })();
 
         // Auth & Registration
-        if (path === '/api/admin/register' && method === 'POST') {
+        if (path === '/api/founder/register' && method === 'POST') {
             return route.fulfill({ headers, status: 201, json: {
                 token: 'new-clinic-token',
-                user: { _id: 'owner-new', firstName: body.firstName, lastName: body.lastName, profileRole: 'Owner', clinicName: body.clinicName },
+                user: { _id: 'owner-new', firstName: body.firstName, lastName: body.lastName, role: 'Owner', profileRole: 'Owner', clinicName: body.clinicName },
                 clinic: { _id: 'clinic-new', clinicName: body.clinicName, plan: 'PLATINUM', planExpiresAt: new Date(Date.now() + 28 * 86400000).toISOString() },
                 membership: { isTrial: true, trialUsed: true, status: 'ACTIVE' }
             } });
         }
         if (path === '/api/auth/login' && method === 'POST') return route.fulfill({ headers, json: account });
         if (path === '/api/auth/change-password') return route.fulfill({ headers, json: { message: 'Password updated' } });
-        if (path === '/api/super-admin/login') return route.fulfill({ headers, json: platform });
         if (path === '/api/users/me') {
             return route.fulfill({ headers, json: { user: { ...account.user, plan: 'Yearly', planExpiresAt: '2099-01-01' }, clinic: { ...account.clinic, plan: 'Yearly', planExpiresAt: '2099-01-01' } } });
         }
@@ -171,7 +167,7 @@ function createStatefulApi() {
         }
 
         // Profiles
-        if (path === '/api/admin/profile' || path.startsWith('/api/admin/owner-')) {
+        if (path === '/api/founder/profile' || path.startsWith('/api/founder/owner-')) {
             if (method === 'PUT') Object.assign(db.clinicProfile, body || {});
             return route.fulfill({ headers, json: { data: db.clinicProfile } });
         }
@@ -235,7 +231,7 @@ function createStatefulApi() {
         // Staff
         if (path === '/api/staff') {
             if (method === 'POST') {
-                const created = { _id: nextId('st'), role: 'STAFF', ...body };
+                const created = { _id: nextId('st'), role: 'Staff', ...body };
                 db.staff.push(created);
                 return route.fulfill({ headers, status: 201, json: { data: created } });
             }
@@ -414,7 +410,7 @@ function createStatefulApi() {
             return route.fulfill({ headers, json: { data: db.attendanceRecords, count: db.attendanceRecords.length, totalPages: 1 } });
         }
         if (path === '/api/attendance/summary') {
-            return route.fulfill({ headers, json: { data: [{ staffname: 'Neha Kulkarni', role: 'STAFF', present: 20, absent: 0, late: 0, totalHours: 160 }] } });
+            return route.fulfill({ headers, json: { data: [{ staffname: 'Neha Kulkarni', role: 'Staff', present: 20, absent: 0, late: 0, totalHours: 160 }] } });
         }
         if (path.match(/^\/api\/attendance\/[^/]+\/correct$/) && method === 'PATCH') {
             const id = path.split('/')[3];
@@ -453,7 +449,7 @@ function createStatefulApi() {
                 _id: nextId('lr'),
                 staffId: 'st-1',
                 employeeName: 'Neha Kulkarni',
-                employeeRole: 'STAFF',
+                employeeRole: 'Staff',
                 department: 'Front Desk',
                 status: 'PENDING',
                 ...body,
@@ -464,7 +460,7 @@ function createStatefulApi() {
             if (bal) { bal.pending += created.days; bal.available = Math.max(0, bal.allocated - bal.used - bal.pending); }
             return route.fulfill({ headers, status: 201, json: { data: created } });
         }
-        if (path.endsWith('/withdraw') && method === 'POST') {
+        if (path.startsWith('/api/leaves/') && method === 'DELETE') {
             const id = path.split('/')[3];
             const item = db.leaves.find(l => l._id === id);
             if (item && item.status === 'PENDING') {
@@ -497,14 +493,15 @@ function createStatefulApi() {
             }
             return route.fulfill({ headers, json: { data: item } });
         }
-        if (path === '/api/policies/attendance-leave') {
+        if (path === '/api/holidays') return route.fulfill({ headers, json: { data: [] } });
+        if (path === '/api/leave-policies') {
             if (method === 'PUT') db.attendancePolicy = body;
             return route.fulfill({ headers, json: { data: db.attendancePolicy } });
         }
         if (path === '/api/notifications' && method === 'GET') {
             return route.fulfill({ headers, json: { data: db.notifications } });
         }
-        if (path.endsWith('/read-all') && method === 'POST') {
+        if (path.endsWith('/read-all') && method === 'PATCH') {
             db.notifications.forEach(n => { n.read = true; });
             return route.fulfill({ headers, json: { ok: true } });
         }
@@ -514,34 +511,6 @@ function createStatefulApi() {
             return route.fulfill({ headers, json: { data: [{ name: 'Hypertension', status: 'AC' }, { name: 'Caries', status: 'AC' }] } });
         }
 
-        // Superadmin resources
-        if (path.startsWith('/api/super-admin/')) {
-            const parts = path.split('/');
-            const resource = parts[3];
-            const id = parts[4];
-            if (db.superadmin[resource]) {
-                if (method === 'POST') {
-                    const created = { _id: nextId(resource.slice(0, 2)), isActive: true, ...body };
-                    if (resource === 'states') {
-                        const country = db.superadmin.countries.find(c => c._id === body.country);
-                        if (country) created.country = country;
-                    }
-                    db.superadmin[resource].push(created);
-                    return route.fulfill({ headers, status: 201, json: { data: created } });
-                }
-                if (method === 'PUT' && id) {
-                    const idx = db.superadmin[resource].findIndex(r => r._id === id);
-                    if (idx >= 0) db.superadmin[resource][idx] = { ...db.superadmin[resource][idx], ...body };
-                    return route.fulfill({ headers, json: { data: db.superadmin[resource][idx] || {} } });
-                }
-                if (method === 'DELETE' && id) {
-                    const idx = db.superadmin[resource].findIndex(r => r._id === id);
-                    if (idx >= 0) db.superadmin[resource].splice(idx, 1);
-                    return route.fulfill({ headers, json: { message: 'Deleted' } });
-                }
-                return route.fulfill({ headers, json: { data: db.superadmin[resource] } });
-            }
-        }
 
         return route.fulfill({ headers, json: { data: [], count: 0, totalPages: 1 } });
     };
@@ -593,22 +562,22 @@ async function run(browser, mode, cases, session) {
     console.log(mode, checks - before);
 }
 
-async function login(page, adminLogin = false) {
+async function login(page, founderLogin = false) {
     const submit = page.locator('button[type=submit]').first();
-    if (!adminLogin) {
+    if (!founderLogin) {
         assert(await submit.isDisabled());
         await page.getByText('Forgot password?').click();
         await page.getByLabel('Email address').fill('test@example.org');
         await page.getByText('Send Reset Link').click();
-        await page.getByText('Test email queued').first().waitFor();
+        await page.getByRole('status').filter({ hasText: '15 minutes' }).waitFor();
         await page.getByText('Back to login', { exact: false }).click();
     }
     await page.locator('input[formcontrolname=email]').fill('test@example.org');
     await page.locator('input[type=password]').fill('Example123!');
     await submit.click();
-    await page.waitForURL(url => url.hash === (adminLogin ? '#/superadmin/clinics' : '#/'));
+    await page.waitForURL(url => url.hash === '#/');
     assert.equal(await page.evaluate(() => localStorage.getItem('token')), null);
-    if (!adminLogin) {
+    if (!founderLogin) {
         await page.goto(origin + '/#/pages/patient-list');
         await page.locator('.patient-name-button').filter({ hasText: 'Example' }).waitFor();
     }
@@ -691,8 +660,8 @@ async function runManualQaJourneys(browser) {
         await page.locator('#clinicName').fill('Sunrise Dental');
         await page.locator('#email').fill('kiran@sunrise.test');
         await page.locator('#phone').fill('9876501234');
-        await page.locator('p-password[formcontrolname=password] input').fill('Clinic@123');
-        await page.locator('p-password[formcontrolname=confirmPassword] input').fill('Clinic@123');
+        await page.locator('input#password').fill('Clinic@123');
+        await page.locator('input#confirmPassword').fill('Clinic@123');
         await page.locator('button[type=submit]').click();
         await page.waitForURL(u => u.hash === '#/');
         await page.locator('.membership-pill', { hasText: 'Trial' }).waitFor();
@@ -910,14 +879,14 @@ async function runManualQaJourneys(browser) {
         await insRow.waitFor({ state: 'detached' });
         checks++;
 
-        // 8. Admin Profile tabs & Clinic edit + Logout via topbar
+        // 8. Founder Profile tabs & Clinic edit + Logout via topbar
         await page.goto(origin + '/#/pages/profile');
         await page.getByRole('button', { name: 'Contact', exact: true }).click();
-        await page.locator('#admin-whatsapp').fill('9876543210');
+        await page.locator('#founder-whatsapp').fill('9876543210');
         await page.getByRole('button', { name: 'Professional', exact: true }).click();
-        await page.locator('#admin-professionalBio').waitFor();
+        await page.locator('#founder-professionalBio').waitFor();
         await page.getByRole('button', { name: 'Contact', exact: true }).click();
-        assert.equal(await page.locator('#admin-whatsapp').inputValue(), '9876543210');
+        assert.equal(await page.locator('#founder-whatsapp').inputValue(), '9876543210');
         await page.getByRole('button', { name: 'Working hours' }).click();
         await page.getByRole('button', { name: 'Access' }).click();
         await page.getByRole('button', { name: 'Edit Clinic' }).click();
@@ -943,18 +912,22 @@ async function runManualQaJourneys(browser) {
             sessionStorage.setItem('token', data.token);
             sessionStorage.setItem('user', JSON.stringify(data.user));
             sessionStorage.setItem('clinic', JSON.stringify(data.clinic));
-        }, { ...account, user: { profileRole: 'Staff', name: 'Neha Kulkarni', _id: 'st-1' } });
+        }, { ...account, user: { role: 'Staff', profileRole: 'Staff', name: 'Neha Kulkarni', _id: 'st-1' } });
         const page = await trackPage(context);
 
-        await page.goto(origin + '/#/pages/attendance');
-        await page.getByRole('button', { name: 'Clock in' }).click();
-        await page.locator('button:has-text("Clock out"):not([disabled])').waitFor();
-        await page.getByRole('button', { name: 'Clock out' }).click();
-        await page.locator('button:has-text("Clock out")[disabled]').waitFor();
+        // Staff are limited to appointments, patients and doctors: attendance, leave and the dashboard are closed.
+        for (const blocked of ['/pages/attendance', '/pages/leaves', '/pages/invoice-list']) {
+            await page.goto(origin + '/#' + blocked);
+            await page.waitForURL(u => u.hash === '#/auth/access');
+        }
+        await page.goto(origin + '/#/');
+        await page.waitForURL(u => u.hash === '#/pages/patient-list');
+        const staffMenu = await page.locator('.layout-sidebar').innerText();
+        assert(!/Attendance|Leave|Invoice/.test(staffMenu), 'staff menu exposes owner pages');
         checks++;
 
         // Doctor calendar hides + New button
-        await page.evaluate(() => sessionStorage.setItem('user', JSON.stringify({ profileRole: 'Doctor', name: 'Dr. Arjun Verma', _id: 'doc-1' })));
+        await page.evaluate(() => sessionStorage.setItem('user', JSON.stringify({ role: 'Doctor', profileRole: 'Doctor', name: 'Dr. Arjun Verma', _id: 'doc-1' })));
         await page.goto(origin + '/#/pages/appointment-calendar');
         assert.equal(await page.locator('.calendar-new-button').count(), 0);
         assert.equal(await page.locator('.calendar-doctor-filter').count(), 0);
@@ -963,45 +936,6 @@ async function runManualQaJourneys(browser) {
         await context.close();
     }
 
-    // Journey D: Superadmin End-to-End CRUD & In-Page Delete Modal
-    {
-        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
-        await context.route('**/*', createStatefulApi());
-        await context.addInitScript(data => {
-            if (window !== window.top) return;
-            sessionStorage.setItem('token', data.token);
-            sessionStorage.setItem('user', JSON.stringify(data.user));
-        }, platform);
-        const page = await trackPage(context);
-
-        await page.goto(origin + '/#/superadmin/clinics');
-        await page.locator('td').filter({ hasText: 'Smile Care Clinic' }).waitFor();
-        await page.getByRole('button', { name: 'Add Clinic' }).click();
-        await page.locator('.sa-modal').getByLabel('Clinic name').fill('Apollo Dental');
-        await page.locator('.sa-modal').getByLabel('Email').fill('apollo@clinic.test');
-        await page.locator('.sa-modal').getByLabel(/Initial password/i).fill('Admin@123');
-        await page.locator('.sa-modal select').selectOption('Yearly');
-        await page.getByRole('button', { name: 'Create Clinic' }).click();
-        const apolloRow = page.locator('tr').filter({ hasText: 'Apollo Dental' });
-        await apolloRow.waitFor();
-
-        // In-page alertdialog confirmation + Escape cancel + Confirm delete
-        await apolloRow.getByRole('button', { name: 'Delete record' }).click();
-        await page.locator('[role="alertdialog"]').waitFor();
-        await page.keyboard.press('Escape');
-        await page.locator('[role="alertdialog"]').waitFor({ state: 'detached' });
-
-        await apolloRow.getByRole('button', { name: 'Delete record' }).click();
-        await page.getByRole('button', { name: 'Delete Clinic' }).click();
-        await apolloRow.waitFor({ state: 'detached' });
-        checks++;
-
-        await page.getByRole('button', { name: 'Sign out' }).click();
-        await page.waitForURL(u => u.hash === '#/superadmin/login');
-        checks++;
-
-        await context.close();
-    }
 }
 
 async function auditUiContrastAndLayout(browser) {
@@ -1015,11 +949,10 @@ async function auditUiContrastAndLayout(browser) {
         '/pages/staff', '/pages/appointment-list', '/pages/appointment-calendar', '/pages/appointment',
         '/pages/treatment-list', '/pages/treatment-categories', '/pages/treatment',
         '/pages/treatment-record', '/pages/invoice-list', '/pages/invoice-create',
-        '/pages/insurance-list', '/pages/insurance', '/pages/attendance',
+        '/pages/insurance-list', '/pages/insurance', '/pages/attendance', '/pages/leaves',
         '/pages/membership', '/pages/profile'
     ];
-    const guestRoutes = ['/landing', '/auth/login', '/auth/register', '/reset-password/test', '/notfound', '/auth/access', '/auth/error', '/superadmin/login'];
-    const superadminRoutes = ['/superadmin/clinics', '/superadmin/memberships'];
+    const guestRoutes = ['/landing', '/auth/login', '/auth/register', '/reset-password/test', '/notfound', '/auth/access', '/auth/error'];
 
     const evaluatePageAudit = async (page, routePath, viewportName) => {
         if (page.viewportSize().width <= 800) {
@@ -1114,6 +1047,24 @@ async function auditUiContrastAndLayout(browser) {
                 }
             }
 
+            const fieldIssues = [];
+            for (const input of document.querySelectorAll('.p-input-icon-left > input, .rupee-input > input, .p-datepicker > input, .p-autocomplete > input, input.p-inputtext, textarea.p-textarea')) {
+                if (!isVisible(input)) continue;
+                const r = input.getBoundingClientRect();
+                const style = getComputedStyle(input);
+                const name = input.id || input.placeholder || input.getAttribute('aria-label') || input.tagName;
+                if (r.left < -1 || r.right > innerWidth + 1) fieldIssues.push(name + ' outside viewport');
+                if (!parseFloat(style.borderLeftWidth) && !parseFloat(getComputedStyle(input.parentElement).borderLeftWidth)) {
+                    fieldIssues.push(name + ' missing field border');
+                }
+                const prefix = input.parentElement.querySelector(':scope.p-input-icon-left > .pi:first-child, :scope.rupee-input > span:first-child');
+                if (prefix && isVisible(prefix)) {
+                    const icon = prefix.getBoundingClientRect();
+                    if (Math.abs(icon.top + icon.height / 2 - r.top - r.height / 2) > 3 ||
+                        icon.right > r.left + parseFloat(style.paddingLeft)) fieldIssues.push(name + ' misplaced prefix');
+                }
+            }
+
             const datePickerIssues = [];
             for (const dp of document.querySelectorAll('p-datepicker')) {
                 if (!isVisible(dp)) continue;
@@ -1137,11 +1088,12 @@ async function auditUiContrastAndLayout(browser) {
             }
 
             const overflow = document.documentElement.scrollWidth - window.innerWidth;
-            return { hasPastelCanvas, overflow, contrastIssues: contrastIssues.slice(0, 5), harshBlackButtons, datePickerIssues, zeroSizeIcons: zeroSizeIcons.slice(0, 5) };
+            return { hasPastelCanvas, overflow, fieldIssues, contrastIssues: contrastIssues.slice(0, 5), harshBlackButtons, datePickerIssues, zeroSizeIcons: zeroSizeIcons.slice(0, 5) };
         });
 
         if (!result.hasPastelCanvas) failures.push(`audit ${viewportName} ${routePath}: missing --pastel-canvas token`);
         if (result.overflow > 1) failures.push(`audit ${viewportName} ${routePath}: horizontal overflow +${result.overflow}px`);
+        for (const issue of result.fieldIssues) failures.push(`field ${viewportName} ${routePath}: ${issue}`);
         for (const btn of result.harshBlackButtons) failures.push(`audit ${viewportName} ${routePath}: harsh #171717 button (${btn})`);
         for (const dp of result.datePickerIssues) failures.push(`datepicker ${viewportName} ${routePath}: ${dp}`);
         for (const ic of result.zeroSizeIcons) failures.push(`icon ${viewportName} ${routePath}: missing/zero-size PrimeIcon (${ic})`);
@@ -1257,29 +1209,149 @@ async function auditUiContrastAndLayout(browser) {
 
             await context.close();
         }
-        // Superadmin routes
-        {
-            const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: vp.width, height: vp.height } });
-            await context.route('**/*', createStatefulApi());
-            await context.addInitScript(data => {
-                if (window !== window.top) return;
-                sessionStorage.setItem('token', data.token);
-                sessionStorage.setItem('user', JSON.stringify(data.user));
-            }, platform);
-            const page = await context.newPage();
-            for (const route of superadminRoutes) {
-                await page.goto(origin + '/#' + route);
-                await page.waitForLoadState('networkidle');
-                await page.waitForTimeout(150);
-                await evaluatePageAudit(page, route, vp.name);
+    }
+}
+
+async function checkPasswordFields(browser) {
+    for (const [session, routes] of [
+        [null, [['/auth/login', 1], ['/auth/register', 2], ['/reset-password/test', 2]]],
+        [account, [['/pages/profile', 3]]],
+    ]) {
+        const context = await browser.newContext({ serviceWorkers: 'block' });
+        await context.route('**/*', createStatefulApi());
+        if (session) await context.addInitScript(data => {
+            for (const key of ['token', 'user', 'clinic']) {
+                if (data[key]) sessionStorage.setItem(key, key === 'token' ? data[key] : JSON.stringify(data[key]));
             }
-            await page.goto(origin + '/#/superadmin/clinics');
-            await page.getByRole('button', { name: 'Add Clinic' }).click();
-            await page.locator('.sa-modal').waitFor();
-            await evaluatePageAudit(page, '/superadmin/clinics[add-modal]', vp.name);
-            await page.keyboard.press('Escape');
-            await context.close();
+        }, session);
+        for (const [route, count] of routes) {
+            const page = await context.newPage();
+            page.setDefaultTimeout(6000);
+            page.on('pageerror', err => failures.push(route + ': ' + err.message));
+            await page.goto(origin + '/#' + route);
+            if (route === '/pages/profile') await page.getByRole('button', { name: 'Change Password', exact: true }).first().click();
+            const fields = page.locator('app-password-field');
+            await fields.last().waitFor();
+            assert.equal(await fields.count(), count, route);
+            for (const width of [1280, 768, 390, 320]) {
+                await page.setViewportSize({ width, height: 840 });
+                for (const field of await fields.all()) {
+                    const input = field.locator('input');
+                    const toggle = field.getByRole('button');
+                    const sample = 'Example123!'.repeat(4);
+                    await input.fill(sample);
+                    for (const type of ['password', 'text']) {
+                        assert.equal(await input.getAttribute('type'), type, route);
+                        assert.equal(await input.inputValue(), sample, route);
+                        const aligned = await field.evaluate(el => {
+                            const input = el.querySelector('input');
+                            const button = el.querySelector('button');
+                            const r = input.getBoundingClientRect();
+                            const b = button.getBoundingClientRect();
+                            const style = getComputedStyle(input);
+                            return input.labels.length && button.getAttribute('aria-controls') === input.id &&
+                                r.left >= -1 && r.right <= innerWidth + 1 && parseFloat(style.borderLeftWidth) >= 1 &&
+                                parseFloat(style.paddingLeft) >= 10 && r.right - parseFloat(style.paddingRight) <= b.left &&
+                                b.right <= r.right && r.right - b.right < 4 && b.width >= 36 && b.height >= 34 &&
+                                Math.abs(b.top + b.height / 2 - r.top - r.height / 2) < 2;
+                        });
+                        assert.ok(aligned, route + ' ' + width + 'px ' + type + ' field geometry');
+                        if (type === 'password') await toggle.click();
+                        else await toggle.press('Space');
+                    }
+                    assert.equal(await input.getAttribute('type'), 'password');
+                    checks++;
+                }
+            }
+            await page.close();
         }
+        await context.close();
+    }
+}
+
+async function checkRecoveryAndStaff(browser) {
+    for (const width of [390, 1440]) {
+        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width, height: 860 } });
+        await context.route('**/*', createStatefulApi());
+        const page = await context.newPage();
+        page.setDefaultTimeout(7000);
+        page.on('pageerror', err => failures.push('Recovery and staff: ' + err.message));
+        const button = name => page.getByRole('button', { name, exact: true });
+        const field = name => page.locator('input[formcontrolname="' + name + '"]');
+        const email = 'qa-staff@clinic.test';
+        const token = 'a'.repeat(64);
+        const requestBodies = [];
+        await page.route('**/api/auth/forgot-password', route => {
+            requestBodies.push(route.request().postDataJSON());
+            return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { success: true } });
+        });
+        await page.goto(origin + '/#/auth/login');
+        await page.locator('#identifier').fill(email);
+        await button('Forgot password?').click();
+        const resetEmail = page.locator('#reset-email');
+        assert.equal(await resetEmail.inputValue(), email);
+        await resetEmail.fill('invalid');
+        assert.ok(await button('Send Reset Link').isDisabled());
+        await resetEmail.fill(email);
+        await button('Send Reset Link').click();
+        await page.locator('.success-text').filter({ hasText: '15 minutes' }).waitFor();
+        assert.deepEqual(requestBodies, [{ email }]);
+        checks++;
+
+        await page.route('**/api/auth/reset-password/*', route => {
+            const expired = route.request().url().endsWith('/expired');
+            return route.fulfill({ status: expired ? 400 : 200, headers: { 'access-control-allow-origin': '*' },
+                json: { message: expired ? 'Invalid or expired reset token' : 'Password updated' } });
+        });
+        for (const key of ['expired', token]) {
+            await page.goto(origin + '/#/reset-password/' + key);
+            await field('password').fill('Example123!');
+            await field('confirmPassword').fill('OtherPassword!');
+            assert.ok(await button('Reset Password').isDisabled());
+            await field('confirmPassword').fill('Example123!');
+            const request = page.waitForRequest(r => r.method() === 'PUT' && r.url().endsWith('/reset-password/' + key));
+            await button('Reset Password').click();
+            assert.deepEqual((await request).postDataJSON(), { newPassword: 'Example123!' });
+            if (key === 'expired') {
+                await button('Request a new link').click();
+                await resetEmail.waitFor();
+            } else {
+                await page.locator('.success-text').waitFor();
+                assert.equal(await page.locator('input[type=password]').count(), 0);
+                await page.getByText(/Sign in with new password/).click();
+                await page.locator('#identifier').waitFor();
+            }
+            checks++;
+        }
+
+        await page.evaluate(data => {
+            sessionStorage.setItem('token', data.token);
+            sessionStorage.setItem('user', JSON.stringify(data.user));
+            sessionStorage.setItem('clinic', JSON.stringify(data.clinic));
+        }, account);
+        await page.goto(origin + '/#/pages/staff-list');
+        await button('Add Staff').click();
+        await button('Create Staff').click();
+        await page.getByText('Check the highlighted fields before saving.').waitFor();
+        await field('firstName').fill('Anita');
+        await field('lastName').fill('Shah');
+        await field('email').fill(email);
+        await field('phone').fill('9000000111');
+        await page.getByRole('tab', { name: 'Access' }).click();
+        assert.equal(await page.locator('input[type=password]').count(), 0);
+        await page.locator('.setup-note').getByText(email).waitFor();
+        const posted = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/staff'));
+        await button('Create Staff').click();
+        const body = (await posted).postDataJSON();
+        assert.equal(body.staffname, 'Anita Shah');
+        assert.equal(body.email, email);
+        assert.equal(body.profileRole, 'ST');
+        assert.ok(!('password' in body) && !('sendInvite' in body));
+        await page.locator('.setup-result').getByText(email).waitFor();
+        await button('Done').click();
+        await page.locator('tr').filter({ hasText: 'Anita Shah' }).waitFor();
+        checks++;
+        await context.close();
     }
 }
 
@@ -1320,30 +1392,28 @@ async function main() {
             }]
         ], account);
         await run(browser, 'registration', [['/auth/register', undefined, invalidPhone]]);
-        await run(browser, 'guest', [...clinic.map(p => [p, '/landing']), ...admin.map(p => [p, '/superadmin/login']),
-            ...publicPages.map(p => [p]), ['/unknown', '/notfound'], ['/superadmin/register', '/superadmin/login']]);
+        await run(browser, 'guest', [...clinic.map(p => [p, '/landing']),
+            ...publicPages.map(p => [p]), ['/unknown', '/notfound']]);
         await run(browser, 'expired', [['/', '/pages/membership'], ['/patient', '/pages/membership']],
             { ...account, clinic: { plan: 'PRO', planExpiresAt: '2020-01-01' } });
         await run(browser, 'clinic', [...clinic.map(p => [p, p]),
-            ...admin.map(p => [p, '/superadmin/login'])], account);
+            ], account);
         for (const profileRole of ['Doctor', 'Staff']) {
-            await run(browser, profileRole, [['/'], ['/pages/appointment-list'], ['/pages/attendance', undefined,
-                page => page.locator('.today-panel').waitFor()]], { ...account, user: { profileRole } });
+            await run(browser, profileRole, [['/pages/appointment-list'], ['/pages/attendance','/auth/access']], { ...account, user:{role:profileRole} });
         }
-        await run(browser, 'admin', [...admin.map(p => [p]), ['/patient', '/superadmin/clinics']], platform);
         for (const size of ['mobile', 'tablet']) {
-            await run(browser, size, [...publicPages, '/superadmin/login'].map(p => [p]));
+            await run(browser, size, [...publicPages].map(p => [p]));
             await run(browser, size, clinic.map(p => [p]), account);
-            await run(browser, size, admin.map(p => [p]), platform);
         }
         await run(browser, 'malformed', ['/pages/patient-list', '/pages/staff-list', '/pages/doctor-list', '/pages/treatment', '/pages/treatment-categories'].map(p => [p]), account);
         await run(browser, 'forms', [['/auth/login', undefined, login],
-            ['/superadmin/login', undefined, page => login(page, true)],
             ['/reset-password/test', undefined, async page => {
                 for (const input of await page.locator('input[type=password]').all()) await input.fill('Example123!');
                 await page.locator('button[type=submit]').click();
                 await page.getByText('Password updated').first().waitFor();
             }]]);
+        await checkPasswordFields(browser);
+        await checkRecoveryAndStaff(browser);
         await runManualQaJourneys(browser);
         await runAttendanceAndLeaveE2E(browser);
         await auditUiContrastAndLayout(browser);
@@ -1354,30 +1424,30 @@ async function main() {
     assert.deepEqual(failures, []);
 }
 async function runAttendanceAndLeaveE2E(browser) {
-    // 1) Staff punches in on Dashboard and applies + withdraws leave on /pages/leaves
-    {
+    // 1) Doctor and Staff have no attendance or leave pages and no dashboard check-in.
+    for (const user of [
+        { _id: 'st-1', name: 'Neha Kulkarni', role: 'Staff', profileRole: 'Staff', home: '#/pages/patient-list' },
+        { _id: 'doc-1', name: 'Dr. Arjun Verma', role: 'Doctor', profileRole: 'Doctor', home: '#/pages/appointment-list' }
+    ]) {
         const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
         await context.route('**/*', createStatefulApi());
-        await context.addInitScript(() => {
+        await context.addInitScript(u => {
             if (window !== window.top) return;
-            sessionStorage.setItem('token', 'staff-test');
-            sessionStorage.setItem('user', JSON.stringify({ _id: 'st-1', name: 'Neha Kulkarni', profileRole: 'Staff' }));
+            sessionStorage.setItem('token', 'member-test');
+            sessionStorage.setItem('user', JSON.stringify(u));
             sessionStorage.setItem('clinic', JSON.stringify({ _id: 'clinic-1', clinicName: 'Smile Care Clinic', plan: 'Yearly', planExpiresAt: '2099-01-01' }));
-        });
+        }, user);
         const page = await context.newPage();
-        page.on('pageerror', err => failures.push('att-staff ' + err.message));
+        page.on('pageerror', err => failures.push('att-' + user.role + ' ' + err.message));
+        const clockCalls = [];
+        page.on('request', r => { if (/\/api\/attendance\/(clock-|me)/.test(r.url())) clockCalls.push(r.url()); });
         await page.goto(origin + '/#/');
-        await page.locator('.shift-quick-card').waitFor();
-        const checkInBtn = page.locator('.shift-quick-card button', { hasText: 'Check In' });
-        await checkInBtn.click();
-        await page.waitForFunction(() => document.querySelector('.shift-quick-card button')?.disabled === true);
-        checks++;
-
-        await page.goto(origin + '/#/pages/leaves');
-        await page.locator('.balance-grid').waitFor();
-        await page.locator('#leave-reason').fill('Annual dentist follow-up appointment');
-        await page.getByRole('button', { name: 'Submit Leave Request' }).click();
-        await page.getByText('Leave submitted').first().waitFor();
+        await page.waitForURL(u => u.hash === user.home);
+        for (const blocked of ['/pages/attendance', '/pages/leaves']) {
+            await page.goto(origin + '/#' + blocked);
+            await page.waitForURL(u => u.hash === '#/auth/access');
+        }
+        assert.deepEqual(clockCalls, [], user.role + ' triggered self-attendance calls');
         checks++;
         await context.close();
     }
@@ -1385,8 +1455,8 @@ async function runAttendanceAndLeaveE2E(browser) {
     // 2) Owner & Owner and Doctor must NOT see Check In / Check Out on Dashboard or Attendance,
     //    MUST see Leave Policy tab on /pages/leaves, can approve staff leave (blocking self-approval), and correct attendance.
     for (const ownerProfile of [
-        { _id: 'owner-1', name: 'Dr. Owner', profileRole: 'Owner' },
-        { _id: 'owner-doc-1', name: 'Dr. Owner Doctor', profileRole: 'Owner and Doctor' }
+        { _id: 'owner-1', name: 'Dr. Owner', role: 'Owner', profileRole: 'Owner' },
+        { _id: 'owner-doc-1', name: 'Dr. Owner Doctor', role: 'Owner and Doctor', profileRole: 'Owner and Doctor' }
     ]) {
         const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
         await context.route('**/*', createStatefulApi());
@@ -1417,6 +1487,13 @@ async function runAttendanceAndLeaveE2E(browser) {
 
             await page.goto(origin + '/#/pages/attendance');
             assert.equal(await page.locator('button', { hasText: /Clock in|Clock out/i }).count(), 0);
+            await page.setViewportSize({ width: 390, height: 844 });
+            const filters = page.getByRole('button', { name: 'Filters', exact: true });
+            await filters.click();
+            await page.locator('#attendance-filters').getByRole('button', { name: 'Reset' }).click();
+            await filters.click();
+            assert.equal(await filters.getAttribute('aria-expanded'), 'false');
+            checks++;
             await page.getByRole('button', { name: 'Correct attendance' }).first().click();
             await page.locator('.p-dialog textarea').waitFor();
             await page.locator('.p-dialog textarea').fill('Verified morning shift clock-in correction');
@@ -1426,38 +1503,6 @@ async function runAttendanceAndLeaveE2E(browser) {
             await page.getByText('Verified morning shift clock-in correction').waitFor();
             checks++;
         }
-        await context.close();
-    }
-
-    // 3) Doctor sees Check In / Check Out on Dashboard, can apply Half-Day & Multi-Day leave (and withdraw), and does NOT see Leave Policy tab
-    {
-        const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
-        await context.route('**/*', createStatefulApi());
-        await context.addInitScript(() => {
-            if (window !== window.top) return;
-            sessionStorage.setItem('token', 'doc-test');
-            sessionStorage.setItem('user', JSON.stringify({ _id: 'doc-1', name: 'Dr. Arjun Verma', profileRole: 'Doctor' }));
-            sessionStorage.setItem('clinic', JSON.stringify({ _id: 'clinic-1', clinicName: 'Smile Care Clinic', plan: 'Yearly', planExpiresAt: '2099-01-01' }));
-        });
-        const page = await context.newPage();
-        page.on('pageerror', err => failures.push('att-doctor ' + err.message));
-        await page.goto(origin + '/#/');
-        await page.locator('.shift-quick-card button', { hasText: 'Check In' }).waitFor();
-        await page.goto(origin + '/#/pages/leaves');
-        await page.locator('.balance-grid').waitFor();
-        assert.equal(await page.getByRole('tab', { name: /Leave Policy/i }).count(), 0);
-        // Apply Multi-Day leave via datepickers & submit
-        await page.getByRole('button', { name: 'Multi-Day' }).click();
-        await page.locator('p-datepicker[formcontrolname=startDate] button').click();
-        await page.locator('.p-datepicker-panel td:not(.p-datepicker-other-month) span.p-datepicker-day:not(.p-disabled)').nth(20).click();
-        await page.locator('.p-datepicker-panel').waitFor({ state: 'detached' });
-        await page.locator('p-datepicker[formcontrolname=endDate] button').click();
-        await page.locator('.p-datepicker-panel td:not(.p-datepicker-other-month) span.p-datepicker-day:not(.p-disabled)').nth(2).click();
-        await page.locator('.p-datepicker-panel').waitFor({ state: 'detached' });
-        await page.locator('#leave-reason').fill('Annual dental summit');
-        await page.getByRole('button', { name: 'Submit Leave Request' }).click();
-        await page.getByText('Leave submitted').first().waitFor();
-        checks++;
         await context.close();
     }
 }

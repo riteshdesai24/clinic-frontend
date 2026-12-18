@@ -1,3 +1,4 @@
+import { canOpenClinicPage } from './session';
 import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -11,7 +12,7 @@ describe('Clinic session', () => {
     const router = { navigateByUrl: vi.fn() };
     const interceptor = new TokenInterceptor(new MessageService(), router as unknown as Router, new MembershipAccessService());
     const clinic = { plan: 'PRO', planExpiresAt: '2099-01-01' };
-    const account = { token: 'test', user: { profileRole: 'Owner' }, clinic };
+    const account = { token: 'test', user: { role: 'Owner' }, clinic };
     const membership = new MembershipAccessService();
     const api = environment.apiUrl + '/api/patients';
 
@@ -50,22 +51,22 @@ describe('Clinic session', () => {
     });
 
     it('keeps clinic credentials in the current tab', () => {
-        expect(sessionRole()).toBe('CLINIC');
+        expect(sessionRole()).toBe('Owner');
         expect(localStorage.getItem('token')).toBeNull();
         expect(membership.hasActivePlan()).toBe(true);
     });
     it('clears clinic membership when changing accounts', () => {
-        startSession({ token: 'other', user: { role: 'SUPER_ADMIN' } });
-        expect(sessionRole()).toBe('SUPER_ADMIN');
+        startSession({ token: 'other', user: { role: 'INVALID' } });
+        expect(sessionRole()).toBeNull();
         expect(membership.hasActivePlan()).toBe(false);
     });
-    it('does not treat a display label as an administrator role', () => {
-        startSession({ token: 'test', user: { profileRole: 'SUPER_ADMIN' } });
+    it('does not treat a display label as a privileged role', () => {
+        startSession({ token: 'test', user: { profileRole: 'INVALID' } });
         expect(sessionRole()).toBeNull();
     });
-    for (const [profileRole, expected] of [['Staff', 'STAFF'], ['Doctor', 'DOCTOR'], ['Owner and Doctor', 'ADMIN']]) {
+    for (const [profileRole, expected] of [['Staff', 'Staff'], ['Doctor', 'Doctor'], ['Owner and Doctor', 'Owner']]) {
         it('renders the correct clinic view for ' + profileRole, () => {
-            expect(clinicViewRole({ profileRole })).toBe(expected);
+            expect(clinicViewRole({ role:profileRole })).toBe(expected);
         });
     }
     it('fails closed on missing or corrupted user data', () => {
@@ -97,7 +98,7 @@ describe('Clinic session', () => {
             handle: () => throwError(() => new HttpErrorResponse({
                 status: 403, error: { code: 'TRIAL_EXPIRED' }
             }))
-        }).subscribe({ error: () => expect(sessionRole()).toBe('CLINIC') });
+        }).subscribe({ error: () => expect(sessionRole()).toBe('Owner') });
         expect(membership.status().expiredTrial).toBe(true);
         expect(router.navigateByUrl).toHaveBeenCalledWith('/pages/membership', { replaceUrl: true });
     });
@@ -120,8 +121,39 @@ describe('Clinic session', () => {
                     if (stale) startSession({ ...account, token: 'new' });
                     return throwError(() => new HttpErrorResponse({ status: 401 }));
                 }
-            }).subscribe({ error: () => expect(sessionRole()).toBe(stale ? 'CLINIC' : null) });
+            }).subscribe({ error: () => expect(sessionRole()).toBe(stale ? 'Owner' : null) });
             expect(router.navigateByUrl.mock.calls.length).toBe(stale ? 0 : 1);
         });
     }
+});
+
+describe('clinic rights', () => {
+    afterEach(() => clearSession());
+    it('uses server rights for team navigation', () => {
+        startSession({token: 'test', user: {role: 'Staff', rights: {patient: {report: {scope: 'none'}}}}});
+        expect(canOpenClinicPage('/pages/patient-list')).toBe(false);
+        expect(canOpenClinicPage('/pages/appointment-list')).toBe(true);
+    });
+
+    it('leaves auth form outcomes to the forms but still reports other API errors', () => {
+        const messages = new MessageService();
+        const add = vi.spyOn(messages, 'add');
+        const local = new TokenInterceptor(messages, { navigateByUrl: vi.fn() } as unknown as Router, new MembershipAccessService());
+        const fail = (url: string) => local.intercept(new HttpRequest('POST', environment.apiUrl + url, {}), {
+            handle: () => throwError(() => new HttpErrorResponse({ status: 401, error: { message: 'Invalid credentials' } }))
+        }).subscribe({ error: () => undefined });
+        const succeed = (url: string) => local.intercept(new HttpRequest('POST', environment.apiUrl + url, {}), {
+            handle: () => of(new HttpResponse({ body: { message: 'Done' } }))
+        }).subscribe();
+
+        for (const url of ['/api/auth/login', '/api/founder/register', '/api/auth/forgot-password', '/api/auth/reset-password/abc']) fail(url);
+        succeed('/api/auth/forgot-password');
+        succeed('/api/auth/reset-password/abc');
+        expect(add).not.toHaveBeenCalled();
+
+        succeed('/api/founder/register');
+        expect(add).toHaveBeenLastCalledWith(expect.objectContaining({ severity: 'success' }));
+        fail('/api/patients');
+        expect(add).toHaveBeenLastCalledWith(expect.objectContaining({ severity: 'error', detail: 'Invalid credentials' }));
+    });
 });

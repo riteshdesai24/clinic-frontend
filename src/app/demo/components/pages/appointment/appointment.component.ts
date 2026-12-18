@@ -186,7 +186,7 @@ export class AppointmentComponent implements OnInit {
                     '{}',
             );
             const role = clinicViewRole(user);
-            this.isDoctor = role === 'DOCTOR' || role === 'DR';
+            this.isDoctor = role === 'Doctor';
         } catch {
             this.isDoctor = false;
         }

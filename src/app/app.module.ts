@@ -26,10 +26,11 @@ import { ToastModule } from 'primeng/toast';
         { provide: HTTP_INTERCEPTORS, useClass: TokenInterceptor, multi: true },
         provideZoneChangeDetection(),
         provideHttpClient(withInterceptorsFromDi()),
-        // providePrimeNG({
-        //     license: document.querySelector<HTMLMetaElement>('meta[name="primeui-license"]')?.content,
-        //     ripple: true, theme: { preset: PastelClinicPreset, options: { darkModeSelector: '.clinic-dark' } }
-        // }),
+        providePrimeNG({
+            // Filled from PRIMEUI_LICENSE_KEY by scripts/primeui-license.cjs at build time.
+            license: document.querySelector<HTMLMetaElement>('meta[name="primeui-license"]')?.content,
+            ripple: true, theme: { preset: PastelClinicPreset, options: { darkModeSelector: '.clinic-dark' } }
+        }),
         MessageService
     ],
     bootstrap: [AppComponent]

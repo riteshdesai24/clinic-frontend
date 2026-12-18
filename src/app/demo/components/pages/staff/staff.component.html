@@ -48,7 +48,7 @@
               <input pInputText formControlName="email" placeholder="Email address" class="w-full" />
             </span>
             <small class="p-error" *ngIf="f['email'].touched && f['email'].errors?.['required']">Email is required.</small>
-            <small class="p-error" *ngIf="f['email'].touched && f['email'].errors?.['email']">Enter a valid email.</small>
+
           </div>
 
           <div class="pf-field">
@@ -151,25 +151,22 @@
           <div class="field-grid g2 mb-section">
             <div class="pf-field">
               <label for="staff-profile-role">Profile role</label>
-              <p-select inputId="staff-profile-role" [options]="profileRoleOptions" formControlName="profileRole" styleClass="w-full"></p-select>
+              <input *ngIf="!isEdit" id="staff-profile-role" pInputText readonly [value]="f['profileRole'].value" />
+              <p-select *ngIf="isEdit" inputId="staff-profile-role" [options]="profileRoleOptions" formControlName="profileRole" styleClass="w-full"></p-select>
             </div>
           </div>
           <div class="field-grid g2 mb-section">
             <div class="pf-field"><label>Username</label><input pInputText formControlName="username" placeholder="Enter username" /></div>
             <div class="pf-field"><label>Account Status</label><p-select [options]="accountStatusOptions" optionLabel="label" optionValue="code" formControlName="accountStatus" styleClass="w-full"></p-select></div>
-            <div class="pf-field" *ngIf="!isEdit && !isview">
-              <label for="staff-init-password">Initial Password (optional)</label>
-              <p-password inputId="staff-init-password" formControlName="password" autocomplete="new-password" [toggleMask]="true" [feedback]="false" placeholder="Leave blank for server-generated password" styleClass="w-full" inputStyleClass="w-full"></p-password>
-              <small class="p-error" *ngIf="f['password'].touched && f['password'].invalid">Use at least 8 characters with uppercase, lowercase, a number, and a symbol (@$!%*?&amp;).</small>
-            </div>
             <div class="pf-field" *ngIf="isEdit && !isview && f['email'].value">
               <label>Password Recovery</label>
-              <button pButton type="button" class="p-button-outlined" [loading]="sendingResetEmail" [disabled]="sendingResetEmail" (click)="sendPasswordResetLink()">
+              <button pButton type="button" class="p-button-outlined" [loading]="sendingResetEmail" [disabled]="sendingResetEmail || f['email'].invalid || f['email'].dirty" (click)="sendPasswordResetLink()">
                 <i pButtonIcon class="pi pi-envelope" aria-hidden="true"></i>
                 <span pButtonLabel>Send Password Reset Email</span>
               </button>
+              <small *ngIf="f['email'].dirty">Save the email change before requesting a link.</small>
             </div>
-            <label class="access-checkbox"><input type="checkbox" formControlName="sendInvite" /> Send account invitation by email</label>
+
           </div>
         </section>
 
@@ -222,7 +219,11 @@
         </section>
 
         <!-- Error -->
-        <small class="p-error" *ngIf="error">{{ error }}</small>
+        <p class="setup-note" *ngIf="!isEdit && !isview">
+          <i class="pi pi-envelope" aria-hidden="true"></i>
+          <span>A one-hour password setup link will be emailed to <strong>{{ f['email'].valid ? f['email'].value : 'the new team member' }}</strong>.</span>
+        </p>
+        <small class="p-error" role="alert" *ngIf="error">{{ error }}</small>
 
         <!-- Buttons -->
         <div class="pf-divider"></div>
@@ -244,7 +245,7 @@
 
             class="p-button-sm pf-btn-primary"
             [loading]="loading"
-            [disabled]="staffForm.invalid || loading"><i pButtonIcon class="pi pi-check" aria-hidden="true"></i><span pButtonLabel>{{ isEdit ? 'Update' : (isUser === 'Doctor' ? 'Create Doctor' : 'Create Staff') }}</span>
+            [disabled]="loading || !!createdEmail"><i pButtonIcon class="pi pi-check" aria-hidden="true"></i><span pButtonLabel>{{ isEdit ? 'Update' : (isUser === 'Doctor' ? 'Create Doctor' : 'Create Staff') }}</span>
           </button>
         </div>
 
@@ -253,20 +254,13 @@
   </div>
 
   <p-toast key="tst"></p-toast>
-  <p-dialog [(visible)]="credentialsDialogVisible" header="Staff Login Credentials" [modal]="true" [closable]="false" [draggable]="false" [style]="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" appendTo="body">
-    <div class="credentials-summary" *ngIf="createdCredentials" style="display:grid; gap:.75rem;">
-      <p style="margin:0; color:var(--pastel-ink);">
-        {{ createdCredentials.emailSent ? 'Account created and email invite dispatched.' : 'Account created, but email delivery failed or is disabled on the backend server.' }}
-      </p>
-      <div style="padding:.85rem; border:1px solid var(--pastel-border); border-radius:8px; background:var(--pastel-surface-subtle); display:grid; gap:.35rem; font-size:.9rem;">
-        <div><strong>Email:</strong> {{ createdCredentials.email }}</div>
-        <div *ngIf="createdCredentials.username"><strong>Username:</strong> {{ createdCredentials.username }}</div>
-        <div *ngIf="createdCredentials.temporaryPassword"><strong>Password:</strong> <code>{{ createdCredentials.temporaryPassword }}</code></div>
-      </div>
-      <div style="display:flex; justify-content:flex-end; gap:.5rem;">
-        <button *ngIf="createdCredentials.temporaryPassword" pButton type="button" class="p-button-outlined" (click)="copyCredentials()"><i pButtonIcon class="pi pi-copy"></i><span pButtonLabel>Copy</span></button>
-        <button pButton type="button" class="pf-btn-primary" (click)="closeCredentialsDialog()"><span pButtonLabel>Done</span></button>
-      </div>
+  <p-dialog [(visible)]="setupDialogVisible" [header]="isUser === 'Doctor' ? 'Doctor created' : 'Staff member created'"
+    [modal]="true" [draggable]="false" [style]="{width:'30rem',maxWidth:'calc(100vw - 2rem)'}" appendTo="body" (onHide)="navigateBack()">
+    <div class="setup-result" role="status">
+      <p>Check <strong>{{ createdEmail }}</strong> for the password setup link. It expires in one hour.</p>
+      <p>If it expires or doesn’t arrive, use <strong>Forgot password?</strong> on the sign-in screen to request another link.</p>
+      <p *ngIf="selectedDocuments.length && !userId" class="p-error">Documents were not uploaded. Open the saved profile to add them.</p>
+      <button type="button" pButton class="pf-btn-primary" (click)="setupDialogVisible = false">Done</button>
     </div>
   </p-dialog>
   <div class="document-preview-backdrop" *ngIf="previewVisible" (click)="closeDocumentPreview()">

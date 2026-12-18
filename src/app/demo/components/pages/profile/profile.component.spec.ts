@@ -7,7 +7,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { clearSession, startSession } from 'src/app/core/session';
 import { AuthService } from 'src/app/demo/service/auth.service';
-import { SuperAdminApiService } from 'src/app/superadmin/superadmin-api.service';
+import { LocationCatalogService } from 'src/app/core/location-catalog.service';
 import { ProfileComponent } from './profile.component';
 import { ProfileModule } from './profile.module';
 
@@ -19,7 +19,7 @@ describe('ProfileComponent', () => {
         clearSession();
         startSession({
             token: 'owner-jwt',
-            user: { _id: 'owner-1', profileRole: 'Owner', firstName: 'Riya', lastName: 'Shah', email: 'riya@clinic.test' },
+            user: { _id: 'owner-1', role: 'Owner', firstName: 'Riya', lastName: 'Shah', email: 'riya@clinic.test' },
             clinic: { _id: 'c-1', clinicName: 'Smile Care', plan: 'PRO' }
         });
 
@@ -33,8 +33,8 @@ describe('ProfileComponent', () => {
                 {
                     provide: AuthService,
                     useValue: {
-                        getCurrentAdminProfile: vi.fn().mockReturnValue(of({
-                            data: { _id: 'owner-1', profileRole: 'Owner', firstName: 'Riya', lastName: 'Shah', email: 'riya@clinic.test', clinicId: 'c-1', clinicName: 'Smile Care' }
+                        getCurrentFounderProfile: vi.fn().mockReturnValue(of({
+                            data: { _id: 'owner-1', role: 'Owner', firstName: 'Riya', lastName: 'Shah', email: 'riya@clinic.test', owner_id: 'c-1', clinicName: 'Smile Care' }
                         })),
                         getCurrentProfile: vi.fn().mockReturnValue(of({ data: {} })),
                         getPlans: vi.fn().mockReturnValue(of({ data: [] })),
@@ -42,7 +42,7 @@ describe('ProfileComponent', () => {
                     }
                 },
                 {
-                    provide: SuperAdminApiService,
+                    provide: LocationCatalogService,
                     useValue: { list: vi.fn().mockReturnValue(of({ data: [] })) }
                 }
             ]
@@ -58,10 +58,10 @@ describe('ProfileComponent', () => {
         TestBed.resetTestingModule();
     });
 
-    it('detects Owner profileRole as Owner/Admin rather than downgrading to Staff', () => {
-        expect(component.roleLabel()).toBe('Admin Doctor');
-        expect(component.roleBadgeLabel()).toBe('Admin');
-        expect(component.isAdminDoctor()).toBe(true);
+    it('detects Owner profileRole as Owner/Founder rather than downgrading to Staff', () => {
+        expect(component.roleLabel()).toBe('Owner');
+        expect(component.roleBadgeLabel()).toBe('Owner');
+        expect(component.isFounderDoctor()).toBe(true);
     });
 
     it('blocks unsafe javascript: and data: document URLs during profile document download', () => {

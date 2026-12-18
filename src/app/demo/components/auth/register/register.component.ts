@@ -64,7 +64,7 @@ export class RegisterComponent implements OnInit {
         this.success = null;
 
         const { firstName, lastName, email, phone, clinicName, password, confirmPassword } = this.registerForm.getRawValue();
-        this.authService.registerAdmin({ firstName, lastName, email, phone, clinicName, password, confirmPassword }).subscribe({
+        this.authService.registerFounder({ firstName, lastName, email, phone, clinicName, password, confirmPassword }).subscribe({
             next: (res) => {
                 if (startSession(res)) {
                     const destination = this.membershipAccess.hasActivePlan() ? '/' : '/pages/membership?activation=pending';

@@ -449,7 +449,7 @@ body :is(button, .p-button, .logo-upload-button, .photo-upload-button, .sa-impor
     .create-invoice-button, .invoice-primary, .p-button-danger, .p-button-success,
     .p-button-warning, .p-button-text, .p-button-link, .p-confirm-dialog-accept,
     .p-datepicker-trigger, .p-autocomplete-dropdown, .p-dialog-close-button,
-    .layout-menu-button, .layout-topbar-button, .link-btn,
+    .layout-menu-button, .layout-topbar-button, .link-btn, .password-toggle,
     .appointment-clock-layout button, .appointment-time-trigger,
     .active, .selected, .p-highlight, [aria-selected="true"], [aria-pressed="true"]
 )) {
@@ -793,6 +793,33 @@ body .pf-card .pf-field .p-autocomplete {
     > .pi:first-child { position: absolute; inset: 50% auto auto .8rem; transform: translateY(-50%); margin: 0; pointer-events: none; z-index: 1; color: var(--pastel-ink-muted); }
     > .pi:first-child + input { padding-left: 2.45rem; }
 }
+
+/* Validation hints occupy their own row so they cannot shift the prefix. */
+body :is(.rupee-input, .p-input-icon-left):has(> .clinic-field-error) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    > input { grid-area: 1 / 1; }
+    > :is(span, .pi):first-child {
+        grid-area: 1 / 1;
+        position: static;
+        align-self: center;
+        justify-self: start;
+        transform: none;
+        margin-inline-start: .75rem;
+        z-index: 1;
+    }
+}
+
+/* Keep text clear of the reveal button in both password and plain-text modes. */
+body app-password-field > input.p-inputtext[autocomplete] {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-inline: 12px 46px;
+    border: 1px solid var(--pastel-border-strong);
+}
+app-password-field > input::-ms-reveal { display: none; }
 
 /* Focus visibility & validation feedback */
 body :is(button, a, input, textarea, select, [role=combobox], [tabindex]):focus-visible {

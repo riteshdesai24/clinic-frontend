@@ -9,7 +9,6 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 // PrimeNG
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { PasswordModule } from 'primeng/password';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
@@ -29,7 +28,6 @@ import { MessageService } from 'primeng/api';
     ReactiveFormsModule,
     ButtonModule,
     InputTextModule,
-    PasswordModule,
     SelectModule,
     ToastModule,
     TooltipModule,

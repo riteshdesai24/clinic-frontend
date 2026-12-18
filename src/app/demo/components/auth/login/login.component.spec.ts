@@ -21,7 +21,7 @@ describe('LoginComponent', () => {
         authService = {
             login: vi.fn().mockReturnValue(of({
                 token: 'clinic-jwt',
-                user: { _id: 'u-1', profileRole: 'Owner' },
+                user: { _id: 'u-1', role: 'Owner' },
                 clinic: { _id: 'c-1', plan: 'PRO', planExpiresAt: '2099-01-01' }
             })),
             forgotPassword: vi.fn().mockReturnValue(of({ message: 'Reset sent' }))
@@ -58,10 +58,10 @@ describe('LoginComponent', () => {
         expect(authService.login).not.toHaveBeenCalled();
     });
 
-    it('blocks open-redirect returnUrl targets like //evil.com, /\\evil.com, and /superadmin', () => {
+    it('blocks open-redirect returnUrl targets like //evil.com, /\\evil.com, and /internal', () => {
         const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
-        for (const unsafeUrl of ['//evil.example/phish', '/\\evil.example/phish', '/superadmin/clinics']) {
+        for (const unsafeUrl of ['//evil.example/phish', '/\\evil.example/phish', '/internal/clinics']) {
             navigateSpy.mockClear();
             vi.spyOn(router, 'url', 'get').mockReturnValue(`/auth/login?returnUrl=${encodeURIComponent(unsafeUrl)}`);
             component.loading = false;

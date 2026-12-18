@@ -22,10 +22,9 @@
 
         <div class="field">
           <label for="login-password">Password</label>
-          <p-password inputId="login-password" autocomplete="current-password" formControlName="password" placeholder="Enter password"
-            [toggleMask]="true" [feedback]="false"
-            styleClass="w-full" inputStyleClass="w-full full-input">
-          </p-password>
+          <app-password-field #passwordField inputId="login-password">
+            <input pInputText id="login-password" [type]="passwordField.type" formControlName="password" autocomplete="current-password" placeholder="Enter password" class="full-input" />
+          </app-password-field>
         </div>
 
         <div class="forgot-row">
@@ -49,17 +48,20 @@
       <!-- FORGOT FORM -->
       <form *ngIf="showForgot" [formGroup]="forgotForm" (ngSubmit)="onForgotSubmit()">
         <h2 class="form-title">Reset Password</h2>
-        <p class="form-sub">We'll send a reset link to your email</p>
+        <p class="form-sub">Enter your clinic account email to request a reset link.</p>
 
         <div class="field">
           <label for="reset-email">Email address</label>
-          <input pInputText formControlName="email" id="reset-email" type="email" autocomplete="email" placeholder="you@example.com" class="full-input" />
+          <input pInputText formControlName="email" id="reset-email" type="email" [readonly]="loading" (input)="resetMessage = null; error = null" autocomplete="email" placeholder="you@example.com" class="full-input" />
         </div>
 
-        <div *ngIf="resetMessage" role="status" class="success-text">{{ resetMessage }}</div>
+        <div *ngIf="resetMessage" role="status" class="success-text">
+          {{ resetMessage }}
+          <button type="button" class="link-btn" (click)="resetMessage = null">Request another link</button>
+        </div>
         <div *ngIf="error" role="alert" class="error-text">{{ error }}</div>
 
-        <button pButton type="submit" class="full-btn" [disabled]="loading || forgotForm.invalid">{{ loading ? "Sending…" : "Send Reset Link" }}</button>
+        <button *ngIf="!resetMessage" pButton type="submit" class="full-btn" [disabled]="loading || forgotForm.invalid">{{ loading ? "Sending…" : "Send Reset Link" }}</button>
 
         <div class="text-center mt-3">
           <button type="button" [disabled]="loading" class="link-btn" (click)="toggleForgot()">← Back to login</button>

@@ -34,6 +34,7 @@ export class LoginComponent implements OnInit {
 
     ngOnInit() {
         this.initForms();
+        this.showForgot = this.router.parseUrl(this.router.url).queryParams['forgot'] === '1';
     }
 
     // ✅ Initialize Forms
@@ -55,9 +56,13 @@ export class LoginComponent implements OnInit {
         this.error = null;
         this.resetMessage = null;
 
-        // Reset forms for better UX
-        this.loginForm.reset();
-        this.forgotForm.reset();
+        if (this.showForgot) {
+            const email = String(this.loginForm.value.email || '').trim();
+            this.forgotForm.reset({ email: email.includes('@') ? email : '' });
+            this.loginForm.controls['password'].reset();
+        } else if (this.forgotForm.valid) {
+            this.loginForm.controls['email'].setValue(this.forgotForm.value.email);
+        }
     }
 
     // ✅ LOGIN
@@ -84,7 +89,7 @@ export class LoginComponent implements OnInit {
                     && returnUrl.startsWith('/')
                     && !returnUrl.startsWith('//')
                     && !returnUrl.startsWith('/\\')
-                    && !/^\/superadmin(\/|$)/i.test(returnUrl);
+                    && !/^\/internal(\/|$)/i.test(returnUrl);
                 const destination = isSafeReturnUrl
                     ? returnUrl
                     : this.membershipAccess.hasActivePlan() ? '/' : '/pages/membership';
@@ -114,15 +119,16 @@ export class LoginComponent implements OnInit {
         this.error = null;
         this.resetMessage = null;
 
-        const { email } = this.forgotForm.value;
+        const email = this.forgotForm.value.email.trim().toLowerCase();
 
         this.authService.forgotPassword(email).subscribe({
-            next: (res) => {
-                this.resetMessage = res?.message || 'Reset link sent successfully';
+            next: () => {
+                this.resetMessage = 'If this email belongs to an active account, check your inbox and spam folder. The link expires in 15 minutes.';
             },
 
             error: (err) => {
-                this.error = err?.error?.message || 'Failed to send reset link';
+                this.error = err?.status === 429 ? 'Too many requests. Wait before requesting another link.'
+                    : 'Could not request a reset link. Check your connection and try again.';
                 this.loading = false;
             },
 

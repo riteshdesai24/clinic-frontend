@@ -5,7 +5,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from 'src/app/demo/service/auth.service';
-import { SuperAdminApiService } from 'src/app/superadmin/superadmin-api.service';
+import { LocationCatalogService } from 'src/app/core/location-catalog.service';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
@@ -94,13 +94,13 @@ export class ProfileComponent implements OnInit {
     { key: 'breakEnd', label: 'Break end' }, { key: 'closingTime', label: 'Closing time' }
   ];
   readonly scheduleFields = ['workingHours', 'specialWorkingHours1', 'specialWorkingHours2'];
-  private readonly adminProfileFields = [
+  private readonly founderProfileFields = [
     ...this.profileGroups.flatMap(group => group.fields.map(field => field.key)),
     ...this.accessFields.map(field => field.key),
     'accessMatrix', ...this.scheduleFields, 'specialWorkingHours1Enabled', 'specialWorkingHours2Enabled'
   ];
 
-  private adminFieldValue(field: string, data: Record<string, any>): any {
+  private founderFieldValue(field: string, data: Record<string, any>): any {
     if (this.scheduleFields.includes(field)) {
       return this.days.map(day => ({
         working: false, openingTime: '', breakStart: '', breakEnd: '', closingTime: '',
@@ -116,7 +116,7 @@ export class ProfileComponent implements OnInit {
     if (field === 'dateOfBirth') {
       return String(data[field] ?? '').slice(0, 10).split('-').reverse().join('/');
     }
-    if (field === 'profileRole') return data[field] || (data['role'] === 'ADMIN_DOCTOR' ? 'Owner and Doctor' : 'Owner');
+    if (field === 'profileRole') return data[field] || (data['role'] === 'Owner and Doctor' ? 'Owner and Doctor' : 'Owner');
     return data[field] ?? this.profileFormNameFallback[field] ?? '';
   }
 
@@ -141,10 +141,10 @@ export class ProfileComponent implements OnInit {
   private readonly clinicFields = ['clinicName', 'address', 'pincode'];
 
   private readonly editableFields: Record<string, string[]> = {
-    ADMIN: this.adminProfileFields,
-    ADMIN_DOCTOR: this.adminProfileFields,
-    STAFF: ['staffname', 'phone', 'email', 'address1', 'address2', 'address3', 'country', 'state', 'city', 'pincode'],
-    DOCTOR: ['staffname', 'phone', 'email', 'specialization', 'address1', 'address2', 'address3', 'country', 'state', 'city', 'pincode']
+    Owner: this.founderProfileFields,
+    'Owner and Doctor': this.founderProfileFields,
+    Staff: ['staffname', 'phone', 'email', 'address1', 'address2', 'address3', 'country', 'state', 'city', 'pincode'],
+    Doctor: ['staffname', 'phone', 'email', 'specialization', 'address1', 'address2', 'address3', 'country', 'state', 'city', 'pincode']
   };
 
   constructor(
@@ -152,7 +152,7 @@ export class ProfileComponent implements OnInit {
     private api: AuthService,
     private msg: MessageService,
     private router: Router,
-    private masterApi: SuperAdminApiService
+    private masterApi: LocationCatalogService
   ) {}
 
   ngOnInit(): void {
@@ -169,20 +169,20 @@ export class ProfileComponent implements OnInit {
   loadProfile(): void {
     this.loading = true;
     const storedUser = this.readStoredObject('user');
-    const storedRole = clinicViewRole(storedUser) || String(storedUser?.role || '').toUpperCase().replace(/[\s-]+/g, '_');
-    const adminProfileRequest = ['ADMIN', 'ADMIN_DOCTOR'].includes(storedRole) || !!storedUser?.adminId;
-    const profileRequest = adminProfileRequest ? this.api.getCurrentAdminProfile() : this.api.getCurrentProfile();
+    const storedRole = clinicViewRole(storedUser);
+    const founderProfileRequest = ['Owner', 'Owner and Doctor'].includes(storedRole) || !!storedUser?.founderId;
+    const profileRequest = founderProfileRequest ? this.api.getCurrentFounderProfile() : this.api.getCurrentProfile();
     profileRequest.subscribe({
       next: (response: any) => {
-        this.profile = { ...storedUser, ...this.unwrapEntity(response, adminProfileRequest ? 'admin' : 'profile') };
-        if (!this.profile.role && adminProfileRequest) this.profile.role = storedRole;
+        this.profile = { ...storedUser, ...this.unwrapEntity(response, founderProfileRequest ? 'founder' : 'profile') };
+        if (!this.profile.role && founderProfileRequest) this.profile.role = storedRole;
         this.clinicLogo = this.profile.clinicLogo || this.profile.logoUrl || this.profile.logo || this.readClinicLogo();
         this.profilePhoto = this.profile.profilePic || this.profile.profilePhoto || this.profile.photoUrl || this.profile.avatar || '';
         this.profilePicChanged = false;
         this.clinicLogoChanged = false;
-        const role = clinicViewRole(this.profile) || String(this.profile.role || '').toUpperCase().replace(/[\s-]+/g, '_');
+        const role = clinicViewRole(this.profile);
         this.fields = [...(this.editableFields[role] || [])];
-        if (this.isAdminDoctor()) {
+        if (this.isFounderDoctor()) {
           const existingName = this.profile.fullName || this.profile.name || this.profile.staffname || '';
           const nameParts = String(existingName).trim().split(/\s+/).filter(Boolean);
           this.profileFormNameFallback = {
@@ -192,7 +192,7 @@ export class ProfileComponent implements OnInit {
         }
         const controls: Record<string, any> = {};
         this.fields.forEach(field => {
-          const fallbackValue = this.isAdminDoctor() && (field === 'firstName' || field === 'lastName')
+          const fallbackValue = this.isFounderDoctor() && (field === 'firstName' || field === 'lastName')
             ? this.profile[field] || this.profileFormNameFallback[field]
             : this.profile[field];
           const validators = ['firstName', 'lastName'].includes(field)
@@ -200,13 +200,13 @@ export class ProfileComponent implements OnInit {
             : [];
           if (['email', 'workEmail'].includes(field)) validators.push(Validators.email);
           if (field === 'yearsExperience') validators.push(Validators.min(0));
-          controls[field] = [this.isAdminDoctor()
-            ? this.adminFieldValue(field, { ...this.profile, [field]: fallbackValue })
+          controls[field] = [this.isFounderDoctor()
+            ? this.founderFieldValue(field, { ...this.profile, [field]: fallbackValue })
             : fallbackValue || '', validators];
         });
         this.profileForm = this.fb.group(controls);
         validateFields(this.profileForm);
-        if (this.isAdminDoctor()) {
+        if (this.isFounderDoctor()) {
           const clinicControls: Record<string, any> = {};
           this.clinicFields.forEach(field => {
             const value = field === 'address'
@@ -275,15 +275,15 @@ export class ProfileComponent implements OnInit {
       if (this.scheduleFields.includes(field) || /^specialWorkingHours[12]Enabled$/.test(field)) continue;
       if (field === 'accessMatrix' && !this.profileForm.get(field)?.dirty) continue;
       const value = values[field] ?? '';
-      if (value === this.adminFieldValue(field, this.profile)) continue;
+      if (value === this.founderFieldValue(field, this.profile)) continue;
       changes[field] = field === 'dateOfBirth' ? value.split('/').reverse().join('-') : value;
     }
     for (const field of this.scheduleFields) {
       const enabledField = field + 'Enabled';
       const rows = values[field];
-      const hoursChanged = JSON.stringify(rows) !== JSON.stringify(this.adminFieldValue(field, this.profile));
+      const hoursChanged = JSON.stringify(rows) !== JSON.stringify(this.founderFieldValue(field, this.profile));
       const weekly = field === 'workingHours';
-      const enabledChanged = !weekly && values[enabledField] !== this.adminFieldValue(enabledField, this.profile);
+      const enabledChanged = !weekly && values[enabledField] !== this.founderFieldValue(enabledField, this.profile);
       if (!hoursChanged && !enabledChanged) continue;
       const workingHours = Object.fromEntries(this.days.map((day, index) => [day.toLowerCase(), rows[index]]));
       changes[field] = weekly ? workingHours : {
@@ -292,20 +292,20 @@ export class ProfileComponent implements OnInit {
       };
     }
     const photoChanged = this.profilePicChanged;
-    const id = this.currentAdminId();
+    const id = this.currentFounderId();
     if (!id) {
       this.saving = false;
-      this.msg.add({ severity: 'error', summary: 'Admin ID unavailable', detail: 'Could not find this Admin record.' });
+      this.msg.add({ severity: 'error', summary: 'Founder ID unavailable', detail: 'Could not find this Founder record.' });
       return;
     }
     if (!Object.keys(changes).length && !photoChanged) {
       this.saving = false;
       return;
     }
-    const payload = this.toAdminFormData(changes, 'profilePic', this.profilePicFile, this.profilePicChanged);
-    this.api.updateAdminProfile(id, payload).subscribe({
+    const payload = this.toFounderFormData(changes, 'profilePic', this.profilePicFile, this.profilePicChanged);
+    this.api.updateFounderProfile(id, payload).subscribe({
       next: (response: any) => {
-        const updated = this.unwrapEntity(response, 'admin');
+        const updated = this.unwrapEntity(response, 'founder');
         this.profile = { ...this.profile, ...changes, ...updated };
         if (updated.profilePic !== undefined) this.profilePhoto = updated.profilePic;
         else if (photoChanged && !this.profilePicFile) this.profilePhoto = '';
@@ -330,16 +330,16 @@ export class ProfileComponent implements OnInit {
     }
     this.saving = true;
     const changes = this.clinicForm.getRawValue();
-    const id = this.currentAdminId();
+    const id = this.currentFounderId();
     if (!id) {
       this.saving = false;
-      this.msg.add({ severity: 'error', summary: 'Admin ID unavailable', detail: 'Could not find this Admin record.' });
+      this.msg.add({ severity: 'error', summary: 'Founder ID unavailable', detail: 'Could not find this Founder record.' });
       return;
     }
-    const payload = this.toAdminFormData(changes, 'clinicLogo', this.clinicLogoFile, this.clinicLogoChanged);
-    this.api.updateAdminProfile(id, payload).subscribe({
+    const payload = this.toFounderFormData(changes, 'clinicLogo', this.clinicLogoFile, this.clinicLogoChanged);
+    this.api.updateFounderProfile(id, payload).subscribe({
       next: (response: any) => {
-        const updated = this.unwrapEntity(response, 'admin');
+        const updated = this.unwrapEntity(response, 'founder');
         this.profile = { ...this.profile, ...changes, ...updated };
         if (updated.clinicLogo !== undefined) this.clinicLogo = updated.clinicLogo;
         this.clinicLogoFile = null;
@@ -357,7 +357,7 @@ export class ProfileComponent implements OnInit {
   }
 
   resetDoctorForm(): void {
-    this.profileForm.reset(Object.fromEntries(this.fields.map(field => [field, this.adminFieldValue(field, this.profile)])));
+    this.profileForm.reset(Object.fromEntries(this.fields.map(field => [field, this.founderFieldValue(field, this.profile)])));
     this.profilePhoto = this.profile?.profilePic === undefined
       ? this.profile?.profilePhoto || this.profile?.photoUrl || this.profile?.avatar || ''
       : this.profile.profilePic || '';
@@ -367,20 +367,20 @@ export class ProfileComponent implements OnInit {
   }
 
   startClinicEdit(): void {
-    const id = this.currentAdminId();
+    const id = this.currentFounderId();
     if (!id) {
-      this.msg.add({ severity: 'error', summary: 'Admin ID unavailable', detail: 'Could not find this Admin record.' });
+      this.msg.add({ severity: 'error', summary: 'Founder ID unavailable', detail: 'Could not find this Founder record.' });
       return;
     }
     this.loadingClinicDetails = true;
-    this.api.getAdminProfile(id).subscribe({
+    this.api.getFounderProfile(id).subscribe({
       next: response => {
-        const admin = this.unwrapEntity(response, 'admin');
-        this.profile = { ...this.profile, ...admin };
+        const founder = this.unwrapEntity(response, 'founder');
+        this.profile = { ...this.profile, ...founder };
         this.clinicFields.forEach(field => {
-          this.clinicForm.get(field)?.setValue(admin[field] || '');
+          this.clinicForm.get(field)?.setValue(founder[field] || '');
         });
-        this.clinicLogo = admin.clinicLogo ?? this.clinicLogo;
+        this.clinicLogo = founder.clinicLogo ?? this.clinicLogo;
         this.clinicLogoFile = null;
         this.clinicLogoChanged = false;
         this.loadingClinicDetails = false;
@@ -388,7 +388,7 @@ export class ProfileComponent implements OnInit {
       },
       error: error => {
         this.loadingClinicDetails = false;
-        this.msg.add({ severity: 'error', summary: 'Could not load clinic details', detail: error?.error?.message || 'Unable to load the Admin profile.' });
+        this.msg.add({ severity: 'error', summary: 'Could not load clinic details', detail: error?.error?.message || 'Unable to load the Founder profile.' });
       }
     });
   }
@@ -470,15 +470,15 @@ export class ProfileComponent implements OnInit {
   }
 
   loadProfileDocuments(): void {
-    const role = clinicViewRole(this.profile) || String(this.profile?.role || '').toUpperCase().replace(/[\s-]+/g, '_');
-    if (['ADMIN', 'ADMIN_DOCTOR'].includes(role)) {
+    const role = clinicViewRole(this.profile);
+    if (['Owner', 'Owner and Doctor'].includes(role)) {
       this.profileDocuments = Array.isArray(this.profile?.documents) ? this.profile.documents : [];
       this.documentsLoading = false;
       this.documentsError = '';
       return;
     }
     const id = this.profile?._id || this.profile?.id || this.profile?.userId || this.profile?.staffId || this.profile?.doctorId;
-    if (!id || !['STAFF', 'DOCTOR', 'DR', 'ST'].includes(role)) {
+    if (!id || !['Staff', 'Doctor', 'DR', 'ST'].includes(role)) {
       this.profileDocuments = [];
       this.documentsError = '';
       this.documentsLoading = false;
@@ -486,7 +486,7 @@ export class ProfileComponent implements OnInit {
     }
     this.documentsLoading = true;
     this.documentsError = '';
-    const request = role === 'STAFF' || role === 'ST'
+    const request = role === 'Staff'
       ? this.api.getStaffAttachments(String(id))
       : this.api.getDoctorAttachments(String(id));
     request.subscribe({
@@ -519,12 +519,12 @@ export class ProfileComponent implements OnInit {
 
   downloadProfileDocument(file: any): void {
     const role = clinicViewRole(this.profile);
-    const adminDocumentUrl = typeof file === 'string' ? file : file?.url;
-    const isSafeUrl = typeof adminDocumentUrl === 'string'
-      && /^(https?:\/\/|\/(?!\/))/i.test(adminDocumentUrl.trim());
-    if (['ADMIN', 'ADMIN_DOCTOR'].includes(role) && isSafeUrl) {
+    const founderDocumentUrl = typeof file === 'string' ? file : file?.url;
+    const isSafeUrl = typeof founderDocumentUrl === 'string'
+      && /^(https?:\/\/|\/(?!\/))/i.test(founderDocumentUrl.trim());
+    if (['Owner', 'Owner and Doctor'].includes(role) && isSafeUrl) {
       const link = document.createElement('a');
-      link.href = adminDocumentUrl.trim();
+      link.href = founderDocumentUrl.trim();
       link.target = '_blank';
       link.rel = 'noopener';
       link.download = this.documentName(file);
@@ -534,7 +534,7 @@ export class ProfileComponent implements OnInit {
     const id = this.profile?._id || this.profile?.id || this.profile?.userId || this.profile?.staffId || this.profile?.doctorId;
     const attachmentId = file?._id || file?.id || file?.attachmentId;
     if (!id || !attachmentId) return;
-    const request = role === 'STAFF' || role === 'ST'
+    const request = role === 'Staff'
       ? this.api.downloadStaffAttachment(String(id), String(attachmentId))
       : this.api.downloadDoctorAttachment(String(id), String(attachmentId));
     request.subscribe({
@@ -558,13 +558,13 @@ export class ProfileComponent implements OnInit {
     return this.profile?.phone2 || '—';
   }
 
-  private currentAdminId(): string {
+  private currentFounderId(): string {
     const user = this.readStoredObject('user');
-    const id = this.profile?.adminId || user?.adminId || this.profile?._id || this.profile?.id || user?._id || user?.id;
+    const id = this.profile?.founderId || user?.founderId || this.profile?._id || this.profile?.id || user?._id || user?.id;
     return id ? String(id) : '';
   }
 
-  private toAdminFormData(values: Record<string, unknown>, mediaField: string, file: File | null, changed: boolean): FormData {
+  private toFounderFormData(values: Record<string, unknown>, mediaField: string, file: File | null, changed: boolean): FormData {
     const data = new FormData();
     Object.entries(values).forEach(([key, value]) => {
       if (value !== undefined && value !== null) data.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
@@ -613,18 +613,16 @@ export class ProfileComponent implements OnInit {
   }
 
   roleLabel(): string {
-    const role = clinicViewRole(this.profile) || String(this.profile?.role || 'User').toUpperCase();
-    return role === 'ADMIN' || role === 'ADMIN_DOCTOR' ? 'Admin Doctor' : role === 'DOCTOR' || role === 'DR' ? 'Doctor' : role === 'STAFF' || role === 'ST' ? 'Staff Member' : role;
+    return this.profile?.role || '';
   }
 
   roleBadgeLabel(): string {
-    const role = clinicViewRole(this.profile) || String(this.profile?.role || 'User').toUpperCase();
-    return role === 'ADMIN' || role === 'ADMIN_DOCTOR' ? 'Admin' : role === 'DOCTOR' || role === 'DR' ? 'Doctor' : role === 'STAFF' || role === 'ST' ? 'Staff' : role;
+    return this.profile?.role || '';
   }
 
-  isAdminDoctor(): boolean {
-    const role = clinicViewRole(this.profile) || String(this.profile?.role || '').toUpperCase().replace(/[\s-]+/g, '_');
-    return ['ADMIN', 'ADMIN_DOCTOR'].includes(role);
+  isFounderDoctor(): boolean {
+    const role = clinicViewRole(this.profile);
+    return ['Owner', 'Owner and Doctor'].includes(role);
   }
 
   displayValue(value: any): string {
@@ -840,8 +838,8 @@ export class ProfileComponent implements OnInit {
       storage.setItem('user', JSON.stringify({ ...user, ...this.profile }));
       const clinicStorage = localStorage.getItem('clinic') ? localStorage : sessionStorage;
       const clinic = JSON.parse(clinicStorage.getItem('clinic') || '{}');
-      const role = String(this.profile.role || '').toUpperCase().replace(/[\s-]+/g, '_');
-      const clinicDetails = ['ADMIN', 'ADMIN_DOCTOR'].includes(role) ? {
+      const role = clinicViewRole(this.profile);
+      const clinicDetails = ['Owner', 'Owner and Doctor'].includes(role) ? {
         clinicName: this.profile.clinicName,
         phone2: this.profile.phone2,
         address: this.profile.address,

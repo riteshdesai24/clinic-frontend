@@ -52,7 +52,7 @@ describe('AppointmentComponent', () => {
     });
 
     it('preserves selected appointment time when choosing or changing dates', async () => {
-        startSession({ token: 't', user: { profileRole: 'Owner' } });
+        startSession({ token: 't', user: { role: 'Owner' } });
         await createComponent();
         flushInit();
 
@@ -70,7 +70,7 @@ describe('AppointmentComponent', () => {
     });
 
     it('rejects past dates and outside-clinic-hours times, and applies category duration', async () => {
-        startSession({ token: 't', user: { profileRole: 'Owner' } });
+        startSession({ token: 't', user: { role: 'Owner' } });
         await createComponent();
         flushInit();
 
@@ -88,7 +88,7 @@ describe('AppointmentComponent', () => {
     });
 
     it('accepts PrimeNG AutoComplete string IDs for patient and doctor and submits their IDs', async () => {
-        startSession({ token: 't', user: { profileRole: 'Owner' } });
+        startSession({ token: 't', user: { role: 'Owner' } });
         await createComponent();
         flushInit();
 
@@ -116,7 +116,7 @@ describe('AppointmentComponent', () => {
     });
 
     it('loads appointment details including completed status and redirects doctors away from creation', async () => {
-        startSession({ token: 't', user: { profileRole: 'Owner' } });
+        startSession({ token: 't', user: { role: 'Owner' } });
         await createComponent({ id: 'appt-1' });
         flushInit();
 
@@ -139,7 +139,7 @@ describe('AppointmentComponent', () => {
         expect(component.appointmentForm.get('status')?.value).toBe('CO');
 
         TestBed.resetTestingModule();
-        startSession({ token: 't', user: { profileRole: 'Doctor' } });
+        startSession({ token: 't', user: { role: 'Doctor' } });
         const navSpy = vi.fn();
         await TestBed.configureTestingModule({
             imports: [AppointmentModule],

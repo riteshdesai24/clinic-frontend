@@ -30,7 +30,7 @@ export class AuthService {
     );
   }
 
-  registerAdmin(data: {
+  registerFounder(data: {
     firstName: string;
     lastName: string;
     email: string;
@@ -39,7 +39,7 @@ export class AuthService {
     password: string;
     confirmPassword: string;
   }): Observable<any> {
-    return this.http.post(`${environment.apiUrl}/api/admin/register`, data);
+    return this.http.post(`${environment.apiUrl}/api/founder/register`, data);
   }
 
   forgotPassword(email: string): Observable<any> {
@@ -64,16 +64,16 @@ export class AuthService {
     return this.http.get(`${environment.apiUrl}/api/profile`);
   }
 
-  getCurrentAdminProfile(): Observable<any> {
-    return this.http.get(`${environment.apiUrl}/api/admin/profile`);
+  getCurrentFounderProfile(): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/api/founder/profile`);
   }
 
-  getAdminProfile(adminId: string): Observable<any> {
-    return this.http.get(`${environment.apiUrl}/api/admin/${encodeURIComponent(adminId)}`);
+  getFounderProfile(founderId: string): Observable<any> {
+    return this.http.get(`${environment.apiUrl}/api/founder/${encodeURIComponent(founderId)}`);
   }
 
-  updateAdminProfile(adminId: string, data: Record<string, unknown> | FormData): Observable<any> {
-    return this.http.put(`${environment.apiUrl}/api/admin/${encodeURIComponent(adminId)}`, encodeProfileRequest(data));
+  updateFounderProfile(founderId: string, data: Record<string, unknown> | FormData): Observable<any> {
+    return this.http.put(`${environment.apiUrl}/api/founder/${encodeURIComponent(founderId)}`, encodeProfileRequest(data));
   }
 
   updateCurrentProfile(data: Record<string, string>): Observable<any> {
@@ -118,7 +118,7 @@ export class AuthService {
   }
 
   getStaffList(cursor?: string, limit?: number): Observable<any> {
-    let params = new HttpParams().set('role', 'STAFF');
+    let params = new HttpParams().set('role', 'Staff');
     if (cursor) params = params.set('cursor', cursor);
     if (limit) params = params.set('limit', String(limit));
     return this.http.get(
@@ -183,7 +183,7 @@ export class AuthService {
   }
 
   getTeamPage(resource: 'staff' | 'doctors', page: number, limit: number, search: string) {
-    const params = { page, limit, search, ...(resource === 'staff' && { role: 'STAFF' }) };
+    const params = { page, limit, search, ...(resource === 'staff' && { role: 'Staff' }) };
     return this.http.get<{ data: any[]; count: number; totalPages: number }>(
       `${environment.apiUrl}/api/${resource}`, { params }
     );

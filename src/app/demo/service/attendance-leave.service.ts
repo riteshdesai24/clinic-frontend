@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { BehaviorSubject, Observable, tap, map, switchMap, forkJoin, of, catchError, EMPTY, expand, reduce } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { attendanceCapabilities, currentUserId } from 'src/app/core/session';
 
@@ -34,6 +34,8 @@ export interface LeaveRequestItem {
   endDate: string;
   days: number;
   reason: string;
+  workingDates?: string[];
+  attachmentId?: string;
   attachmentName?: string;
   attachmentUrl?: string;
   status: LeaveStatus;
@@ -45,6 +47,7 @@ export interface LeaveRequestItem {
 }
 
 export interface HolidayItem {
+  _id?: string;
   date: string;
   name: string;
   isHalfDay?: boolean;
@@ -68,9 +71,9 @@ export interface AttendanceLeavePolicy {
   halfDayHours: number;
   fullDayHours: number;
   weekendDays: string[];
-  missedCheckoutCutoff: string;
+  missedCheckoutHours: number;
   allowOvernightShifts: boolean;
-  minDepartmentCoverage: number;
+  minCoveragePercent: number;
   doctorCanApproveStaff: boolean;
   holidays: HolidayItem[];
   leaveTypes: LeaveTypeConfig[];
@@ -95,9 +98,9 @@ export function defaultPolicy(): AttendanceLeavePolicy {
     halfDayHours: 4,
     fullDayHours: 8,
     weekendDays: ['Sun'],
-    missedCheckoutCutoff: '23:59',
+    missedCheckoutHours: 14,
     allowOvernightShifts: true,
-    minDepartmentCoverage: 1,
+    minCoveragePercent: 50,
     doctorCanApproveStaff: false,
     holidays: [],
     leaveTypes: [
@@ -192,7 +195,7 @@ export function canDecideLeaveRequest(
     : String(request.staffId || '');
   const actorId = currentUserId(actorUser);
   if (applicantId && actorId && applicantId === actorId) {
-    return { allowed: false, reason: 'Self-approval is not permitted. Another authorized Admin or Owner must review this request.' };
+    return { allowed: false, reason: 'Self-approval is not permitted. Another authorized Founder or Owner must review this request.' };
   }
   if (request.status && request.status !== 'PENDING') {
     return { allowed: false, reason: 'Only pending leave requests can be approved or rejected.' };
@@ -280,27 +283,54 @@ export class AttendanceLeaveService {
   // ================= LEAVES =================
 
   getMyLeaveBalances(year = new Date().getFullYear()): Observable<any> {
-    return this.http.get(`${environment.apiUrl}/api/leaves/balances/me`, { params: { year } });
+    return this.http.get<any>(`${environment.apiUrl}/api/leaves/balances/me`, { params: { year } }).pipe(
+      map(res => res.balances ? { ...res, data: Object.keys(res.balances).map(leaveType => {
+        const entry = res.balances[leaveType];
+        return { leaveType, allocated: entry.total, used: entry.used, pending: entry.pending, available: entry.remaining };
+      }) } : res)
+    );
+  }
+
+  // The calendar and overlap checks need all matching dates. Badge lookups request one page.
+  private leavePages(url: string, params: Record<string, string | number>): Observable<any> {
+    if (params['page'] || params['limit']) return this.http.get(url, { params });
+    const fetchPage = (page: number) => this.http.get<any>(url, { params: { ...params, page, limit: 100 } });
+    return fetchPage(1).pipe(
+      expand((response, index) => index + 1 < response.totalPages ? fetchPage(index + 2) : EMPTY),
+      reduce((all, response) => all ? { ...all, data: all.data.concat(response.data) } : response, null as any)
+    );
   }
 
   getMyLeaves(params: Record<string, string | number> = {}): Observable<any> {
-    return this.http.get(`${environment.apiUrl}/api/leaves/me`, { params });
+    return this.leavePages(`${environment.apiUrl}/api/leaves/me`, params);
   }
 
-  applyLeave(payload: Record<string, unknown> | FormData): Observable<any> {
-    return this.http.post(`${environment.apiUrl}/api/leaves`, payload);
+  saveLeave(id: string | null, payload: Record<string, unknown>, file: File | null): Observable<any> {
+    const endpoint = `${environment.apiUrl}/api/leaves`;
+    const save = id ? this.http.put<any>(endpoint + '/' + encodeURIComponent(id), payload)
+      : this.http.post<any>(endpoint, payload);
+    if (!file) return save;
+    return save.pipe(switchMap(result => {
+      const data = new FormData();
+      data.append('files', file);
+      return this.http.post(endpoint + '/' + encodeURIComponent(result.data._id) + '/attachments', data).pipe(
+        map(() => result),
+        catchError(() => of({ ...result, uploadFailed: true }))
+      );
+    }));
   }
 
-  updateLeave(id: string, payload: Record<string, unknown> | FormData): Observable<any> {
-    return this.http.put(`${environment.apiUrl}/api/leaves/${encodeURIComponent(id)}`, payload);
+  downloadProof(id: string, attachmentId: string): Observable<Blob> {
+    return this.http.get(`${environment.apiUrl}/api/leaves/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}`,
+      { responseType: 'blob' });
   }
 
   withdrawLeave(id: string): Observable<any> {
-    return this.http.post(`${environment.apiUrl}/api/leaves/${encodeURIComponent(id)}/withdraw`, {});
+    return this.http.delete(`${environment.apiUrl}/api/leaves/${encodeURIComponent(id)}`);
   }
 
   getLeaveRequests(params: Record<string, string | number> = {}): Observable<any> {
-    return this.http.get(`${environment.apiUrl}/api/leaves`, { params }).pipe(
+    return this.leavePages(`${environment.apiUrl}/api/leaves`, params).pipe(
       tap((res: any) => {
         const list = Array.isArray(res?.data) ? res.data : res?.data?.requests || [];
         const pending = typeof res?.pendingCount === 'number'
@@ -336,15 +366,51 @@ export class AttendanceLeaveService {
   // ================= POLICIES & NOTIFICATIONS =================
 
   getPolicies(): Observable<any> {
-    return this.http.get(`${environment.apiUrl}/api/policies/attendance-leave`);
+    return forkJoin({
+      policy: this.http.get<any>(`${environment.apiUrl}/api/leave-policies`),
+      holidays: this.http.get<any>(`${environment.apiUrl}/api/holidays`)
+    }).pipe(map(({ policy, holidays }) => {
+      const raw = policy.data ?? {};
+      const defaults = defaultPolicy();
+      const leaveTypes = defaults.leaveTypes.filter(t => !raw.enabledLeaveTypes || raw.enabledLeaveTypes.includes(t.code))
+        .map(t => ({ ...t, annualAllowance: raw.annualAllowances?.[t.code] ?? t.annualAllowance,
+          requiresDocumentAfterDays: raw.documentThresholds?.[t.code] ?? t.requiresDocumentAfterDays }));
+      return { ...policy, data: {
+        ...defaults, timezone: raw.timezone ?? defaults.timezone,
+        shiftStart: raw.defaultShiftStart ?? defaults.shiftStart,
+        graceMinutes: raw.lateGraceMinutes ?? defaults.graceMinutes,
+        halfDayHours: (raw.halfDayThresholdMinutes ?? 240) / 60,
+        missedCheckoutHours: raw.missedCheckoutHours ?? defaults.missedCheckoutHours,
+        minCoveragePercent: raw.minCoveragePercent ?? defaults.minCoveragePercent,
+        allowOvernightShifts: raw.allowOvernightShift ?? defaults.allowOvernightShifts,
+        doctorCanApproveStaff: raw.doctorCanApproveStaffLeave ?? false,
+        weekendDays: (raw.weekendDays ?? defaults.weekendDays).map((d: string) => d[0].toUpperCase() + d.slice(1)),
+        holidays: holidays.data ?? [], leaveTypes: raw.leaveTypes ?? leaveTypes
+      } };
+    }));
   }
 
-  updatePolicies(payload: AttendanceLeavePolicy): Observable<any> {
-    return this.http.put(`${environment.apiUrl}/api/policies/attendance-leave`, payload);
+  updatePolicies(p: AttendanceLeavePolicy, original: HolidayItem[]): Observable<any> {
+    const changes = {
+      defaultShiftStart: p.shiftStart, lateGraceMinutes: p.graceMinutes,
+      halfDayThresholdMinutes: Math.round(p.halfDayHours * 60),
+      missedCheckoutHours: p.missedCheckoutHours, minCoveragePercent: p.minCoveragePercent,
+      weekendDays: p.weekendDays.map(d => d.toLowerCase()),
+      annualAllowances: Object.fromEntries(p.leaveTypes.map(t => [t.code, t.annualAllowance])),
+      documentThresholds: Object.fromEntries(p.leaveTypes.map(t => [t.code, t.requiresDocumentAfterDays]))
+    };
+    const url = `${environment.apiUrl}/api/holidays`;
+    const removed = original.filter(h => h._id && !p.holidays.some(item => item._id === h._id));
+    const added = p.holidays.filter(h => !h._id);
+    return this.http.put(`${environment.apiUrl}/api/leave-policies`, changes).pipe(
+      switchMap(() => removed.length ? forkJoin(removed.map(h => this.http.delete(url + '/' + h._id))) : of([])),
+      switchMap(() => added.length ? forkJoin(added.map(h => this.http.post(url, { date: h.date, name: h.name }))) : of([]))
+    );
   }
 
   getNotifications(): Observable<any> {
     return this.http.get(`${environment.apiUrl}/api/notifications`).pipe(
+      map((res: any) => ({ ...res, data: (res.data || []).map((item: any) => ({ ...item, read: item.isRead ?? item.read })) })),
       tap((res: any) => {
         const list = Array.isArray(res?.data) ? res.data : [];
         const unread = typeof res?.unreadCount === 'number'
@@ -360,7 +426,7 @@ export class AttendanceLeaveService {
   }
 
   markAllNotificationsRead(): Observable<any> {
-    return this.http.post(`${environment.apiUrl}/api/notifications/read-all`, {}).pipe(
+    return this.http.patch(`${environment.apiUrl}/api/notifications/read-all`, {}).pipe(
       tap(() => this.setUnreadNotificationsCount(0))
     );
   }

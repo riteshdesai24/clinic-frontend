@@ -27,7 +27,7 @@ interface MembershipPlan {
 })
 export class MembershipComponent implements OnInit {
   private readonly sessionToken = sessionStorage.getItem('token');
-  readonly canBuy = clinicViewRole(this.readStoredObject('user')) === 'ADMIN';
+  readonly canBuy = clinicViewRole(this.readStoredObject('user')) === 'Owner';
   monthlyView = false;
   pending = false;
   get activating(): boolean {

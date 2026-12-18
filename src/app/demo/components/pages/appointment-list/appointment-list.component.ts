@@ -28,7 +28,7 @@ export class AppointmentListComponent implements OnInit, OnDestroy {
   selectedFilterStatuses: string[] = [];
   readonly appointmentStatuses = ['CF', 'PE', 'WL'];
   loading = false;
-  isAdmin = false;
+  isFounder = false;
   isDoctor = false;
   doctorOptions: { label: string; code: string; value: string }[] = [];
   selectedDoctorId = '';
@@ -63,18 +63,18 @@ export class AppointmentListComponent implements OnInit, OnDestroy {
       const user = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
       this.currentUser = user;
       const role = clinicViewRole(user);
-      this.isAdmin = role === 'ADMIN';
-      this.isDoctor = role === 'DOCTOR' || role === 'DR';
+      this.isFounder = role === 'Owner';
+      this.isDoctor = role === 'Doctor';
       [user.doctorId, user.staffId, user._id, user.id, user.userId].forEach(id => {
         const value = this.idOf(id);
         if (value) this.currentDoctorIds.add(value);
       });
     } catch {
-      this.isAdmin = false;
+      this.isFounder = false;
       this.isDoctor = false;
     }
     if (!this.isDoctor) this.loadDoctors();
-    this.loadPatientNames();
+    if(!this.isDoctor)this.loadPatientNames();
     this.loadAppointments();
   }
 
@@ -264,6 +264,19 @@ export class AppointmentListComponent implements OnInit, OnDestroy {
   changePage(page: number): void { this.loadAppointments(page); }
 
   private applyFilters(): void { this.loadAppointments(1); }
+
+  mayComplete(item:any):boolean {
+    return ['Doctor','Owner and Doctor'].includes(this.currentUser.role) &&
+      this.currentUser._id===item.doctorIdValue && ['CONFIRMED','PENDING'].includes(item.status);
+  }
+
+  complete(item:any):void {
+    if(!this.mayComplete(item))return;
+    this.api.updateAppointment(item._id,{status:'completed'}).subscribe({
+      next:()=>this.loadAppointments(),
+      error:()=>this.msg.add({severity:'error',summary:'Unable to complete appointment'})
+    });
+  }
 
   private appointmentFilterCode(item: any): string {
     const status = String(item?.status || '').toUpperCase();

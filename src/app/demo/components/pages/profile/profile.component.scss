@@ -101,12 +101,12 @@
 @media(max-width: 900px) { .profile-content-grid, .profile-page .profile-lower-grid { grid-template-columns: minmax(0, 1fr); } .quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media(max-width: 700px) { .profile-page { padding: .25rem 0 1rem; } .page-heading { margin-bottom: 1rem; } .page-heading h1 { font-size: 1.4rem; } .profile-card, .profile-side-card, .quick-actions-card, .documents-card { padding: 1rem; border-radius: 11px; } .profile-hero { min-height: 100px; gap: .85rem; margin-bottom: 1.6rem; } .profile-avatar, .profile-photo { width: 72px; height: 72px; flex-basis: 72px; font-size: 1.4rem; } .identity-line h2 { font-size: 1.25rem; } .profile-identity p { font-size: .95rem; } .information-row { align-items: flex-start; gap: .75rem; } .information-label { flex: 1; } .information-row strong { max-width: 58%; } .section-heading h3 { font-size: 1rem; } .section-heading-actions { justify-content: flex-start; } .clinic-card-heading { flex-direction: column; } .clinic-edit-form { grid-template-columns: minmax(0, 1fr); } .clinic-edit-form .edit-field { grid-column: 1; } .clinic-logo-section { align-items: flex-start; } .clinic-logo-buttons { flex-wrap: wrap; } .quick-actions { grid-template-columns: minmax(0, 1fr); } .clinic-details-list > div { grid-template-columns: 1.1rem 4rem minmax(0, 1fr); } .documents-card td, .documents-card th { padding: .6rem .45rem; } }
 
-.profile-content-grid.editing-admin-profile {
+.profile-content-grid.editing-founder-profile {
   grid-template-columns: minmax(0, 1fr);
   > .account-editor { min-width: 0; }
 }
 @container profile (min-width: 690px) {
-  .profile-content-grid.editing-admin-profile {
+  .profile-content-grid.editing-founder-profile {
     grid-template-columns: minmax(0, 1.55fr) minmax(275px, 1fr);
     .clinic-card-heading { flex-wrap: wrap; }
     .clinic-edit-form { grid-template-columns: minmax(0, 1fr); }
@@ -268,12 +268,12 @@
 }
 
 .clinic-column { display: contents; }
-.profile-content-grid:not(.editing-admin-profile) .profile-lower-grid {
+.profile-content-grid:not(.editing-founder-profile) .profile-lower-grid {
   grid-column: 1 / -1;
   margin-top: 0;
   order: 2;
 }
-.profile-page .editing-admin-profile .clinic-column {
+.profile-page .editing-founder-profile .clinic-column {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.15rem;

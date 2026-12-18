@@ -57,7 +57,7 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
   safePdfUrl: SafeResourceUrl | null = null;
   pdfInvoiceNumber = '';
   previewInvoice: any = null;
-  isAdmin = false;
+  isFounder = false;
   isDoctor = false;
   doctorOptions: { label: string; code: string; value: string }[] = [];
   selectedDoctorId = '';
@@ -71,15 +71,15 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
     try {
       this.currentUser = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
       const role = clinicViewRole(this.currentUser);
-      this.isAdmin = role === 'ADMIN';
-      this.isDoctor = role === 'DOCTOR' || role === 'DR';
+      this.isFounder = role === 'Owner';
+      this.isDoctor = role === 'Doctor';
       [this.currentUser.doctorId, this.currentUser.staffId, this.currentUser._id, this.currentUser.id, this.currentUser.userId]
         .forEach(id => { const value = this.idOf(id); if (value) this.currentDoctorIds.add(value); });
     } catch {
-      this.isAdmin = false;
+      this.isFounder = false;
       this.isDoctor = false;
     }
-    if (this.isAdmin || this.isDoctor) this.loadDoctors();
+    if (this.isFounder || this.isDoctor) this.loadDoctors();
     this.loadPatientNames();
     this.loadInvoices();
   }
@@ -304,7 +304,7 @@ export class InvoiceListComponent implements OnInit, OnDestroy {
       page, limit, sort: this.sortOrder, search: this.searchQuery
     };
     if (this.selectedStatus !== 'ALL') params['paymentState'] = this.selectedStatus;
-    if (this.isAdmin && this.selectedDoctorId) params['doctorId'] = this.selectedDoctorId;
+    if (this.isFounder && this.selectedDoctorId) params['doctorId'] = this.selectedDoctorId;
     return params;
   }
 

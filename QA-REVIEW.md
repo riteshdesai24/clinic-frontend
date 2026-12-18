@@ -12,7 +12,6 @@
 
 ## Changed behavior
 
-- Clinic login and privileged administration use separate role checks. The public administrator registration route now directs to sign-in. Login credentials are tab-scoped and old persistent session values are cleared. The API still needs to enforce identity, authorization and clinic isolation. Session storage is accessible to JavaScript.
 - Only clinic features are exposed in production routing. Template showcases, dummy CRUD pages and the theme configuration drawer are excluded. The demo sources remain for reference and are outside the shipped Angular program.
 - Optional phone and email fields can stay blank. Supplied phones must contain at least seven digits within a maximum of 15 characters, with supported punctuation. The maximum follows the local patient API. Confirm the same rule for all intended regions and staff records. Required text rejects whitespace. Monetary amounts are validated to two decimal places. Invoice rows require a selected treatment and positive price.
 - Failed patient document uploads retain the saved ID so retrying does not create a second patient. Old requests no longer replace invoice choices after the selected patient changes. Payment activation needs an explicit successful server response with the matching plan and valid dates.
@@ -30,7 +29,6 @@
 | Dashboard, attendance and appointments | 8/10 | Verify time zones, overlapping bookings, shift boundaries and role permissions. |
 | Invoices, treatments and insurance | 8/10 | Reconcile posted amounts, appointment links, imported records and downloaded PDFs. |
 | Membership and checkout | 8/10 | Test sandbox orders, failure reconciliation and callback retries. |
-| Superadmin | 7/10 | Verify administrative writes and imports against a disposable test tenant. |
 | Mobile UI and accessibility | 8/10 | Check keyboard flow, screen readers and physical devices across browsers. |
 | Architecture and typing | 7/10 | Split long components and the broad AuthService into typed domain services. Enable strict TypeScript incrementally. |
 | Test automation | 8/10 | Add integration coverage with a real staging API and enforce it in CI. |
@@ -38,7 +36,6 @@
 ## Release checks
 
 1. Build with a valid browser license and confirm that the warning is gone. Check the deployed security headers, API URL, rollback and monitoring without patient data.
-2. Use isolated staging clinics with synthetic patients. Confirm access controls for reads, writes, file downloads, reports, exports, billing and admin actions. Confirm that the API rejects invalid inputs independently of browser validation.
 3. Save, edit and reload a patient, retry an attachment, schedule and reschedule an appointment, record treatment and issue an invoice. Reconcile the totals and test a spreadsheet round trip.
 4. Use an email sandbox for account recovery and a payment test account for success, failure, cancellation and duplicate callbacks. Check stored membership dates and invoice availability after sign-in.
 5. Review every high-risk form with representative values and real devices. The local checks cover shared rules and selected flows, not every field permutation or third-party service.

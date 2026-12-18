@@ -1,0 +1,55 @@
+name: CI/CD - Clinic Frontend
+
+on:
+  push:
+    branches:
+      - Prod
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  # 🔹 STEP 1: LINT + TEST + BUILD
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+  # 🔹 STEP 2: DEPLOY (ONLY IF BUILD SUCCESS, ONLY FROM Prod)
+  # The frontend is served by the backend, so a release bundles this commit
+  # with clinic-backend main. The release workflow lives in clinic-backend.
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/Prod'
+    uses: riteshdesai24/clinic-backend/.github/workflows/release.yml@main
+    with:
+      backend-ref: main
+      frontend-ref: ${{ github.sha }}
+    secrets:
+      HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+      PRIMEUI_LICENSE_KEY: ${{ secrets.PRIMEUI_LICENSE_KEY }}

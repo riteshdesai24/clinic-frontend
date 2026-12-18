@@ -37,30 +37,30 @@ describe('AppMenuComponent', () => {
         TestBed.resetTestingModule();
     });
 
-    it('exposes Dashboard, Membership, Patients, Calendar, Appointment, and Attendance for Doctors', async () => {
+    it('exposes appointments only for Doctors', async () => {
         startSession({
             token: 'doc-token',
-            user: { _id: 'doc-1', profileRole: 'Doctor' },
+            user: { _id: 'doc-1', role: 'Doctor' },
             clinic: { _id: 'c-1', plan: 'PRO' }
         });
 
         await createComponent();
         const labels = (component.model[0]?.items || []).map((item: any) => item.label);
-        expect(labels).toContain('Attendance');
-        expect(labels).toContain('Appointment');
+        expect(labels).not.toContain('Attendance');
+        expect(labels).toContain('Appointments');
         expect(labels).not.toContain('Staff');
     });
 
-    it('exposes Attendance for Staff while keeping admin-only sections hidden', async () => {
+    it('hides Attendance for Staff while keeping founder-only sections hidden', async () => {
         startSession({
             token: 'staff-token',
-            user: { _id: 'st-1', profileRole: 'Staff' },
+            user: { _id: 'st-1', role: 'Staff' },
             clinic: { _id: 'c-1', plan: 'PRO' }
         });
 
         await createComponent();
         const labels = (component.model[0]?.items || []).map((item: any) => item.label);
-        expect(labels).toContain('Attendance');
+        expect(labels).not.toContain('Attendance');
         expect(labels).toContain('Patients');
         expect(labels).not.toContain('Clinic Details');
     });

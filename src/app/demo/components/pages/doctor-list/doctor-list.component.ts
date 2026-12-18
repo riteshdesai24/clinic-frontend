@@ -1,3 +1,4 @@
+import { sessionRole } from 'src/app/core/session';
 import { Subscription } from 'rxjs';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
@@ -12,6 +13,7 @@ import { AuthService } from 'src/app/demo/service/auth.service';
   styleUrls: ['./doctor-list.component.scss']
 })
 export class DoctorListComponent implements OnInit, OnDestroy {
+  readonly mayManage = ['Owner','Owner and Doctor'].includes(sessionRole() || '');
 
   doctorList: any[] = [];
   filteredDoctorList: any[] = [];

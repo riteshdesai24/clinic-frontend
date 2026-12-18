@@ -44,3 +44,4 @@ src/assets/demo/styles/badges.css
 
 # Generated browser license for npm start
 /src/index.local.html
+.hostinger/

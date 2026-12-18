@@ -1,6 +1,5 @@
 # Clinic frontend
 
-Angular 22 clinic management frontend with PrimeNG, FullCalendar and reactive forms. The application uses hash routing. Start at `/#/landing`, `/#/auth/login` or `/#/superadmin/login`.
 
 ## Local setup
 

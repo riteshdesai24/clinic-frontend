@@ -1,3 +1,4 @@
+import { PasswordFieldComponent } from 'src/app/shared/password-field.component';
 import { FieldFeedbackDirective } from 'src/app/shared/field-feedback.directive';
 import { AccessMatrixComponent } from '../../shared/access-matrix/access-matrix.component';
 import { NgModule } from '@angular/core';
@@ -13,6 +14,6 @@ import { ProfileComponent } from './profile.component';
 
 @NgModule({
   declarations: [ProfileComponent],
-  imports: [FieldFeedbackDirective,AccessMatrixComponent, CommonModule, ReactiveFormsModule, ButtonModule, DatePickerModule, InputTextModule, AutoCompleteModule, ProgressSpinnerModule, ProfileRoutingModule]
+  imports: [FieldFeedbackDirective, PasswordFieldComponent, AccessMatrixComponent, CommonModule, ReactiveFormsModule, ButtonModule, DatePickerModule, InputTextModule, AutoCompleteModule, ProgressSpinnerModule, ProfileRoutingModule]
 })
 export class ProfileModule {}

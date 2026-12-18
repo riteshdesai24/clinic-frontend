@@ -24,7 +24,7 @@ export class StaffComponent implements OnInit, OnDestroy {
   success: string | null = null;
 
   clinicname = '';
-  clinicId = '';
+  owner_id = '';
 
   isUser: string | null = null;
   isEdit = false;
@@ -57,8 +57,8 @@ export class StaffComponent implements OnInit, OnDestroy {
   private afterSaveTimer?: ReturnType<typeof setTimeout>;
   documentsLoading = false;
   documentsListError = '';
-  credentialsDialogVisible = false;
-  createdCredentials: { email: string; username: string; temporaryPassword: string; emailSent: boolean; message: string } | null = null;
+  createdEmail = '';
+  setupDialogVisible = false;
   sendingResetEmail = false;
   activeDoctorTab: 'details' | 'documents' = 'details';
   activeFormTab: 'personal' | 'professional' | 'employment' | 'access' = 'personal';
@@ -92,7 +92,7 @@ export class StaffComponent implements OnInit, OnDestroy {
     { label: 'Pending', code: 'PE' },
     { label: 'Inactive', code: 'IN' }
   ];
-  readonly profileRoleOptions = ['Owner', 'Owner and Doctor', 'Doctor', 'Staff'];
+  readonly profileRoleOptions = ['Doctor','Staff'];
   clinic: any = {};
 
   constructor(
@@ -137,7 +137,7 @@ export class StaffComponent implements OnInit, OnDestroy {
       this.clinic = {};
     }
     this.clinicname = this.clinic.clinicName || '';
-    this.clinicId   = this.clinic._id || '';
+    this.owner_id   = this.clinic._id || '';
 
     this.staffForm = this.fb.group({
       clinicName:     [{ value: this.clinicname, disabled: true }],
@@ -174,11 +174,9 @@ export class StaffComponent implements OnInit, OnDestroy {
       employeeId: [''],
       employmentStatus: ['AC'],
       username: [''],
-      password: ['', Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/)],
       accessMatrix: [null],
       profileRole: [this.isUser === 'Doctor' ? 'Doctor' : 'Staff', Validators.required],
-      accountStatus: ['AC'],
-      sendInvite: [true]
+      accountStatus: ['AC']
     });
 
     if (this.isUser === 'Doctor') {
@@ -206,9 +204,15 @@ export class StaffComponent implements OnInit, OnDestroy {
   }
 
   onSubmit(): void {
-    if (this.loading || this.isview) return;
+    if (this.loading || this.isview || this.createdEmail) return;
+    this.error = null;
+    for (const name of ['firstName', 'lastName', 'email', 'phone']) {
+      const control = this.staffForm.controls[name];
+      control.setValue(String(control.value ?? '').trim());
+    }
     if (this.staffForm.invalid) {
       this.staffForm.markAllAsTouched();
+      this.error = 'Check the highlighted fields before saving.';
       const personalInvalid = ['firstName', 'lastName', 'email', 'phone', 'emergencyContactPhone', 'dateOfBirth'].some(name => this.staffForm.get(name)?.invalid);
       this.activeFormTab = personalInvalid ? 'personal'
         : ['specialization', 'registrationNumber', 'yearsExperience', 'consultationFee'].some(name => this.staffForm.get(name)?.invalid) ? 'professional'
@@ -221,7 +225,7 @@ export class StaffComponent implements OnInit, OnDestroy {
   get canManageAccess(): boolean {
     try {
       const user = JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}');
-      return ['ADMIN', 'ADMIN_DOCTOR'].includes(String(user?.role).toUpperCase());
+      return ['Owner', 'Owner and Doctor'].includes(user?.role);
     } catch {
       return false;
     }
@@ -234,40 +238,35 @@ export class StaffComponent implements OnInit, OnDestroy {
     const data: any = {
       ...formData,
       staffname: fullName || formData.staffname,
-      email:     formData.email,
+      email:     formData.email.trim().toLowerCase(),
       phone:     formData.phone,
     };
 
     if (!this.staffForm.get('accessMatrix')?.dirty) delete data.accessMatrix;
-    const suppliedPassword = String(formData.password || '').trim();
-    if (!suppliedPassword) delete data.password;
-    else data.password = suppliedPassword;
-
-    // Server auto-generates password if omitted
+    // The server creates a one-time setup link for this account.
+    data.profileRole = this.isUser === 'Doctor' ? 'Doctor' : 'Staff';
+    if (!this.canManageAccess) for (const field of ['profileRole','loginEnabled','isActive','accessMatrix','role','rights']) delete data[field];
     const api$ = this.isUser === 'Doctor'
       ? this.authService.createDoctor(data)
       : this.authService.createStaff(data);
 
     api$.subscribe({
       next: (res: any) => {
-        const doctorId = res?.data?.doctor?._id || res?.data?._id || res?.doctor?._id || res?._id;
-        const creds = this.extractCreatedCredentials(res, data.email, data.username, suppliedPassword);
-        if (this.selectedDocuments.length && doctorId) {
-          this.userId = doctorId;
+        const id = this.unwrapRecord(res)?._id;
+        if (this.selectedDocuments.length && id) {
+          this.userId = id;
           this.isEdit = true;
-          this.isUser === 'Doctor'
-            ? this.uploadDoctorDocuments(doctorId, () => this.showCreated(creds))
-            : this.uploadStaffDocuments(doctorId, () => this.showCreated(creds));
+          const done = () => this.showCreated(data.email);
+          if (this.isUser === 'Doctor') this.uploadDoctorDocuments(id, done);
+          else this.uploadStaffDocuments(id, done);
           return;
         }
-        if (this.selectedDocuments.length && !doctorId) {
-          this.loading = false;
-          this.error = 'Profile saved, but the server did not return an ID for document upload.';
-          return;
-        }
-        this.showCreated(creds);
+        this.showCreated(data.email);
       },
-      error: err => this.handleError(err)
+      error: err => {
+        if (err.status === 409) this.activeFormTab = 'personal';
+        this.handleError(err);
+      }
     });
   }
 
@@ -276,7 +275,6 @@ export class StaffComponent implements OnInit, OnDestroy {
     this.loading = true;
     const data = this.staffForm.getRawValue();
     data.staffname = [data.firstName, data.lastName].filter(Boolean).join(' ').trim() || data.staffname;
-    if (!data.password) delete data.password;
     if (!this.staffForm.get('accessMatrix')?.dirty) delete data.accessMatrix;
 
     const api$ = this.isUser === 'Doctor'
@@ -586,60 +584,20 @@ export class StaffComponent implements OnInit, OnDestroy {
     return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  private extractCreatedCredentials(res: any, email: string, username: string, suppliedPassword: string): {
-    email: string; username: string; temporaryPassword: string; emailSent: boolean; message: string;
-  } {
-    const tempPass = String(
-      res?.temporaryPassword || res?.tempPassword || res?.generatedPassword || res?.password ||
-      res?.data?.temporaryPassword || res?.data?.tempPassword || res?.data?.generatedPassword || res?.data?.password ||
-      res?.credentials?.password || res?.data?.credentials?.password || suppliedPassword || ''
-    );
-    const emailFlag = res?.emailSent ?? res?.data?.emailSent;
-    const emailSent = emailFlag !== false;
-    const message = String(res?.message || res?.mailError || res?.data?.mailError || '');
-    return { email: email || '', username: username || email || '', temporaryPassword: tempPass, emailSent, message };
-  }
-
-  private showCreated(creds?: { email: string; username: string; temporaryPassword: string; emailSent: boolean; message: string }): void {
+  private showCreated(email: string): void {
     this.loading = false;
-    if (creds && (creds.temporaryPassword || !creds.emailSent)) {
-      this.createdCredentials = creds;
-      this.credentialsDialogVisible = true;
-      this.messageService.add({
-        key: 'tst',
-        severity: creds.emailSent ? 'success' : 'warn',
-        summary: creds.emailSent ? 'Account Created' : 'Account Created (Email Not Sent)',
-        detail: creds.temporaryPassword
-          ? 'Login credentials are ready to copy below.'
-          : (creds.message || 'Account created, but password email delivery failed. Use Forgot Password or set an initial password.')
-      });
-      return;
-    }
-    this.messageService.add({ key: 'tst', severity: 'success', summary: 'Success', detail: 'Created successfully. Login credentials sent via email and SMS.' });
-    this.afterSave();
-  }
-
-  copyCredentials(): void {
-    if (!this.createdCredentials || typeof navigator === 'undefined' || !navigator.clipboard) return;
-    const text = `Login Email: ${this.createdCredentials.email}\nPassword: ${this.createdCredentials.temporaryPassword}`;
-    navigator.clipboard.writeText(text).then(() => {
-      this.messageService.add({ key: 'tst', severity: 'success', summary: 'Copied', detail: 'Credentials copied to clipboard.' });
-    }).catch(() => {});
-  }
-
-  closeCredentialsDialog(): void {
-    this.credentialsDialogVisible = false;
-    this.navigateBack();
+    this.createdEmail = email;
+    this.setupDialogVisible = true;
   }
 
   sendPasswordResetLink(): void {
     const email = String(this.staffForm.get('email')?.value || '').trim();
-    if (!email || this.sendingResetEmail) return;
+    if (!email || this.f['email'].invalid || this.f['email'].dirty || this.sendingResetEmail) return;
     this.sendingResetEmail = true;
     this.authService.forgotPassword(email).subscribe({
       next: (res: any) => {
         this.sendingResetEmail = false;
-        this.messageService.add({ key: 'tst', severity: 'success', summary: 'Reset Email Sent', detail: res?.message || `Password reset instructions sent to ${email}.` });
+        this.messageService.add({ key: 'tst', severity: 'success', summary: 'Reset requested', detail: res?.message || 'Check the registered inbox for instructions.' });
       },
       error: (err: any) => {
         this.sendingResetEmail = false;
@@ -680,7 +638,9 @@ export class StaffComponent implements OnInit, OnDestroy {
 
   handleError(err: any): void {
     this.loading = false;
-    this.error = err?.error?.message || err?.message || 'Operation failed';
+    this.error = err?.status === 0
+      ? 'Connection interrupted. Check the member list before trying again.'
+      : err?.error?.message || 'Unable to complete the request. Please try again.';
     this.messageService.add({
       key: 'tst', severity: 'error',
       summary: 'Error',

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { catchError, forkJoin, of } from 'rxjs';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -25,6 +26,7 @@ type LeavesTab = 'my-leaves' | 'approvals' | 'calendar' | 'policies';
 interface CalendarDayCell {
   iso: string;
   dayNumber: number;
+  weekday: string;
   inMonth: boolean;
   isWeekend: boolean;
   holiday?: HolidayItem;
@@ -46,6 +48,12 @@ export class LeavesComponent implements OnInit {
 
   loading = true;
   loadError = '';
+  policyReady = false;
+  historyReady = false;
+  private unconfirmed?: {
+    id: string | null; leaveType: LeaveTypeCode; durationMode: string; halfDaySession: HalfDaySlot | null;
+    startDate: string; endDate: string; reason: string; hadFile: boolean;
+  };
   submitError = '';
   saving = false;
   deciding = false;
@@ -75,14 +83,23 @@ export class LeavesComponent implements OnInit {
 
   calendarMonth = new Date();
   calendarCells: CalendarDayCell[] = [];
+  readonly calendarWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  readonly todayIso = toIsoDate(new Date());
+  selectedDate = '';
+  agenda: CalendarDayCell[] = [];
 
-  readonly leaveTypeOptions: { label: string; code: LeaveTypeCode }[] = [
-    { label: 'Casual Leave', code: 'CASUAL' },
-    { label: 'Sick Leave', code: 'SICK' },
-    { label: 'Paid Leave', code: 'PAID' },
-    { label: 'Unpaid Leave', code: 'UNPAID' },
-    { label: 'Others', code: 'OTHERS' }
-  ];
+  selectDay(iso: string): void {
+    this.selectedDate = this.selectedDate === iso ? '' : iso;
+    this.updateAgenda();
+  }
+
+  private updateAgenda(): void {
+    this.agenda = this.calendarCells.filter(day => day.inMonth &&
+      (this.selectedDate ? day.iso === this.selectedDate : day.holiday || day.leaves.length));
+  }
+
+  private savedHolidays: AttendanceLeavePolicy['holidays'] = [];
+  get leaveTypeOptions() { return this.policy.leaveTypes; }
 
   readonly durationModes: { label: string; code: LeaveDurationMode }[] = [
     { label: 'Full Day', code: 'FULL' },
@@ -157,46 +174,60 @@ export class LeavesComponent implements OnInit {
   loadAll(): void {
     this.loading = true;
     this.loadError = '';
-    this.leaveApi.getPolicies().subscribe({
-      next: (res: any) => {
-        const data = res?.data;
-        if (data && typeof data === 'object') {
-          this.policy = { ...defaultPolicy(), ...data };
+    this.balances = [];
+    this.policyReady = false;
+    this.historyReady = false;
+    forkJoin({
+      policy: this.leaveApi.getPolicies(),
+      balances: this.leaveApi.getMyLeaveBalances().pipe(catchError(() => of(null)))
+    }).subscribe({
+      next: ({ policy, balances }) => {
+        this.policy = { ...defaultPolicy(), ...policy?.data };
+        this.savedHolidays = [...this.policy.holidays];
+        if (!this.policy.leaveTypes.some(t => t.code === this.leaveForm.value.leaveType)) {
+          this.leaveForm.patchValue({ leaveType: this.policy.leaveTypes[0]?.code });
+        }
+        if (policy.capabilities?.canApproveLeave && !this.caps.canApproveLeave) {
+          this.caps.canApproveLeave = true;
+          if (!this.caps.canViewTeamAttendance) this.loadTeamLeaves();
+        }
+        this.policyReady = true;
+        if (Array.isArray(balances?.data)) {
+          this.balances = this.normalizeBalances(balances.data);
+        } else {
+          this.loadError = 'Could not load your leave balances. Retry before applying.';
         }
         this.rebuildCalendar();
       },
       error: () => {
-        this.policy = defaultPolicy();
-        this.rebuildCalendar();
-      }
-    });
-
-    this.leaveApi.getMyLeaveBalances().subscribe({
-      next: (res: any) => {
-        this.balances = this.normalizeBalances(res?.data);
-      },
-      error: () => {
-        this.balances = this.normalizeBalances(null);
+        if (!this.unconfirmed) this.loadError = 'Could not load the clinic policy or your leave balances. Retry before making changes.';
       }
     });
 
     this.leaveApi.getMyLeaves().subscribe({
       next: (res: any) => {
+        this.historyReady = true;
         this.myLeaves = this.normalizeRequests(res?.data);
+        this.checkUnconfirmedSave();
+        if (!this.caps.canApproveLeave && !this.caps.canViewTeamAttendance) {
+          this.calendarLeaves = this.myLeaves.filter(r => ['APPROVED', 'PENDING'].includes(r.status));
+          this.rebuildCalendar();
+        }
         this.loading = false;
       },
       error: (err: any) => {
         this.myLeaves = [];
         this.loading = false;
-        this.loadError = (err?.status === 404 || err?.status === 0)
-          ? 'Leave Management API (/api/leaves) is unavailable on the backend server (HTTP ' + (err?.status || 0) + '). Ensure the backend Leave endpoints are running.'
-          : (err?.error?.message || 'Unable to load leave records right now.');
+        if (this.unconfirmed) this.submitError = 'Your draft is still here. Reconnect to check whether it was saved.';
+        this.loadError = this.unconfirmed
+          ? 'Could not verify your request. Reconnect and select Retry to check your history without submitting again.'
+          : 'Could not load your leave history. Check your connection and retry.';
       }
     });
 
     if (this.caps.canApproveLeave || this.caps.canViewTeamAttendance) {
       this.loadTeamLeaves();
-      this.loadReports();
+      if (this.caps.canExportReports) this.loadReports();
     }
   }
 
@@ -205,15 +236,15 @@ export class LeavesComponent implements OnInit {
       next: (res: any) => {
         this.approvalQueue = this.normalizeRequests(res?.data);
         this.calendarLeaves = this.approvalQueue.filter(r => ['APPROVED', 'PENDING'].includes(r.status));
-        if (!this.selectedRequest && this.visibleQueue.length) {
-          this.selectedRequest = this.visibleQueue[0];
-        } else if (this.selectedRequest) {
-          this.selectedRequest = this.approvalQueue.find(r => r._id === this.selectedRequest?._id) || this.visibleQueue[0] || null;
-        }
+        this.setQueueFilter(this.queueFilter);
         this.rebuildCalendar();
       },
       error: () => {
         this.approvalQueue = [];
+        this.calendarLeaves = [];
+        this.setQueueFilter(this.queueFilter);
+        this.rebuildCalendar();
+        if (!this.unconfirmed) this.loadError = 'Could not load team leave requests. Retry to refresh the queue.';
       }
     });
   }
@@ -260,22 +291,24 @@ export class LeavesComponent implements OnInit {
         _id: String(item?._id || item?.id || ''),
         staffId: String(staffObj?._id || staffObj?.id || item?.staffId || ''),
         employeeName: item?.employeeName || staffObj?.staffname || staffObj?.name || 'Clinic Member',
-        employeeRole: String(item?.employeeRole || staffObj?.role || staffObj?.profileRole || 'STAFF').toUpperCase(),
+        employeeRole: String(item?.employeeRole || staffObj?.role || staffObj?.profileRole || 'Staff').toUpperCase(),
         department: item?.department || staffObj?.department || 'General',
         leaveType: String(item?.leaveType || 'CASUAL').toUpperCase() as LeaveTypeCode,
-        durationMode: String(item?.durationMode || 'FULL').toUpperCase() as LeaveDurationMode,
-        halfDaySlot: item?.halfDaySlot || null,
+        durationMode: String(item?.durationMode || 'FULL').toUpperCase().replace(/_DAY$/, '') as LeaveDurationMode,
+        halfDaySlot: item?.halfDaySession || item?.halfDaySlot || null,
         startDate: toIsoDate(item?.startDate),
         endDate: toIsoDate(item?.endDate || item?.startDate),
-        days: Number(item?.days ?? 1),
+        days: Number(item?.billableDays ?? item?.days ?? 1),
         reason: String(item?.reason || ''),
+        workingDates: item?.workingDates,
+        attachmentId: item?.attachmentId,
         attachmentName: item?.attachmentName || item?.attachments?.[0]?.fileName || '',
         attachmentUrl: item?.attachmentUrl || item?.attachments?.[0]?.url || '',
         status: String(item?.status || 'PENDING').toUpperCase() as LeaveStatus,
-        reviewerComment: item?.reviewerComment || '',
+        reviewerComment: item?.reviewComment || item?.reviewerComment || '',
         reviewedByName: item?.reviewedByName || item?.reviewedBy?.staffname || item?.reviewedBy?.name || '',
         reviewedAt: item?.reviewedAt || '',
-        conflictWarning: item?.conflictWarning || '',
+        conflictWarning: item?.conflictWarning || (item?.conflictSummary?.shortageWarning ? 'Coverage below clinic minimum' : ''),
         createdAt: item?.createdAt || ''
       };
     });
@@ -314,7 +347,10 @@ export class LeavesComponent implements OnInit {
 
   get hasInsufficientBalance(): boolean {
     const code = this.leaveForm.getRawValue().leaveType as LeaveTypeCode;
-    if (code === 'UNPAID') return false;
+    // A different year's allowance is checked by the API for each affected year.
+    const { startDate, endDate } = this.leaveForm.getRawValue();
+    const year = String(new Date().getFullYear());
+    if ([startDate, endDate].some(d => d && !toIsoDate(d).startsWith(year))) return false;
     const bal = this.selectedBalance;
     if (!bal) return false;
     const editingExistingDays = this.editingId
@@ -365,10 +401,45 @@ export class LeavesComponent implements OnInit {
     this.selectedAttachment = file;
   }
 
+  private checkUnconfirmedSave(): void {
+    const pending = this.unconfirmed;
+    if (!pending) return;
+    this.unconfirmed = undefined;
+    const match = this.myLeaves.find(item =>
+      (!pending.id || item._id === pending.id) && ['PENDING', 'APPROVED'].includes(item.status) &&
+      item.leaveType === pending.leaveType && item.durationMode + '_DAY' === pending.durationMode &&
+      item.halfDaySlot === pending.halfDaySession && item.startDate === pending.startDate &&
+      item.endDate === pending.endDate && item.reason === pending.reason);
+    if (!match) {
+      this.submitError = 'Your changes are not in request history yet. Review the dates and try again.';
+      return;
+    }
+    this.submitError = '';
+    this.myStatusFilter = 'ALL';
+    this.messages.add({
+      severity: pending.hadFile ? 'warn' : 'success', summary: 'Request found in history',
+      detail: pending.hadFile ? 'Check the supporting document. Edit the pending request to attach it if needed.'
+        : 'Your leave request is already recorded. No need to submit again.'
+    });
+    this.resetForm();
+  }
+
   submitLeave(): void {
     this.submitError = '';
     this.leaveForm.markAllAsTouched();
-    if (this.saving) return;
+    if (this.saving || !this.historyReady || !this.balances.length) return;
+    const values = this.leaveForm.getRawValue();
+    const type = this.policy.leaveTypes.find(t => t.code === values.leaveType);
+    if (!type || (values.durationMode === 'HALF' && type.allowHalfDay === false)) {
+      this.submitError = 'Select a leave type that supports this duration.';
+      return;
+    }
+    const existing = this.myLeaves.find(item => item._id === this.editingId);
+    if (this.calculatedDays > type.requiresDocumentAfterDays && !this.selectedAttachment &&
+        !existing?.attachmentUrl && !existing?.attachmentName) {
+      this.submitError = 'Attach a supporting document for leave longer than ' + type.requiresDocumentAfterDays + ' days.';
+      return;
+    }
     if (this.leaveForm.invalid) {
       this.submitError = 'Please complete all required leave fields (enter a reason of at least 3 characters).';
       this.messages.add({ severity: 'warn', summary: 'Check leave form', detail: this.submitError });
@@ -393,41 +464,21 @@ export class LeavesComponent implements OnInit {
     const v = this.leaveForm.getRawValue();
     const startIso = toIsoDate(v.startDate);
     const endIso = v.durationMode === 'MULTI' ? toIsoDate(v.endDate) : startIso;
-    let payload: Record<string, unknown> | FormData;
-
-    if (this.selectedAttachment) {
-      const formData = new FormData();
-      formData.append('leaveType', v.leaveType);
-      formData.append('durationMode', v.durationMode);
-      if (v.durationMode === 'HALF') formData.append('halfDaySlot', v.halfDaySlot);
-      formData.append('startDate', startIso);
-      formData.append('endDate', endIso);
-      formData.append('days', String(this.calculatedDays));
-      formData.append('reason', String(v.reason || '').trim());
-      formData.append('attachment', this.selectedAttachment);
-      payload = formData;
-    } else {
-      payload = {
-        leaveType: v.leaveType,
-        durationMode: v.durationMode,
-        halfDaySlot: v.durationMode === 'HALF' ? v.halfDaySlot : null,
-        startDate: startIso,
-        endDate: endIso,
-        days: this.calculatedDays,
-        reason: String(v.reason || '').trim()
-      };
-    }
-
+    const payload = {
+      leaveType: v.leaveType, durationMode: v.durationMode + '_DAY',
+      halfDaySession: v.durationMode === 'HALF' ? v.halfDaySlot : null,
+      startDate: startIso, endDate: endIso, reason: String(v.reason || '').trim()
+    };
     this.saving = true;
-    const request$ = this.editingId
-      ? this.leaveApi.updateLeave(this.editingId, payload)
-      : this.leaveApi.applyLeave(payload);
-
-    request$.subscribe({
-      next: () => {
+    const attempt = { ...payload, id: this.editingId, hadFile: !!this.selectedAttachment };
+    this.leaveApi.saveLeave(this.editingId, payload, this.selectedAttachment).subscribe({
+      next: result => {
         this.saving = false;
         this.submitError = '';
-        this.messages.add({
+        if (result.uploadFailed) {
+          this.messages.add({ severity: 'warn', summary: 'Leave saved without document',
+            detail: 'Edit your pending request to retry the attachment upload.' });
+        } else this.messages.add({
           severity: 'success',
           summary: this.editingId ? 'Leave updated' : 'Leave submitted',
           detail: this.editingId ? 'Pending leave request updated.' : 'Your leave request has been submitted for review.'
@@ -437,9 +488,16 @@ export class LeavesComponent implements OnInit {
       },
       error: (err: any) => {
         this.saving = false;
-        this.submitError = (err?.status === 404 || err?.status === 0)
-          ? 'Could not submit leave: Backend endpoint POST /api/leaves returned HTTP ' + (err?.status || 0) + '. Add/start the backend Leave APIs to save live requests.'
-          : (err?.error?.message || 'Unable to submit leave request. Please try again.');
+        if (err?.status === 0) {
+          // A lost response can follow a committed write. Refresh reads only.
+          this.unconfirmed = attempt;
+          this.submitError = 'Connection interrupted. Checking your request history…';
+          this.loadAll();
+          return;
+        }
+        this.submitError = err?.status === 404
+          ? 'Leave request unavailable (HTTP 404). Refresh your history and try again.'
+          : (err?.error?.message || 'Unable to save your leave request. Please try again.');
         this.messages.add({ severity: 'error', summary: 'Could not save leave', detail: this.submitError });
       }
     });
@@ -450,6 +508,7 @@ export class LeavesComponent implements OnInit {
     this.editingId = item._id;
     this.submitError = '';
     this.selectedAttachment = null;
+    this.attachmentError = '';
     this.onDurationModeChange(item.durationMode);
     this.leaveForm.patchValue({
       leaveType: item.leaveType,
@@ -475,6 +534,8 @@ export class LeavesComponent implements OnInit {
       message: `Withdraw your pending ${item.leaveType.toLowerCase()} leave (${item.startDate}${item.endDate !== item.startDate ? ' to ' + item.endDate : ''})?`,
       header: 'Withdraw Leave Request',
       icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Withdraw',
+      rejectLabel: 'Keep request',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
         this.leaveApi.withdrawLeave(item._id).subscribe({
@@ -491,7 +552,15 @@ export class LeavesComponent implements OnInit {
     });
   }
 
-  selectRequest(item: LeaveRequestItem): void {
+  setQueueFilter(filter: 'PENDING' | 'ALL'): void {
+    this.queueFilter = filter;
+    const rows = this.visibleQueue;
+    const current = rows.find(row => row._id === this.selectedRequest?._id);
+    if (current) this.selectedRequest = current;
+    else this.selectRequest(rows.find(row => this.canDecide(row).allowed) ?? rows[0] ?? null);
+  }
+
+  selectRequest(item: LeaveRequestItem | null): void {
     this.selectedRequest = item;
     this.decisionComment = '';
     this.decisionError = '';
@@ -499,7 +568,7 @@ export class LeavesComponent implements OnInit {
 
   canDecide(item: LeaveRequestItem | null): { allowed: boolean; reason?: string } {
     if (!item) return { allowed: false };
-    return canDecideLeaveRequest(item, this.currentUser);
+    return canDecideLeaveRequest(item, { ...this.currentUser, canApproveLeave: this.caps.canApproveLeave });
   }
 
   decideSelected(decision: 'APPROVED' | 'REJECTED'): void {
@@ -524,6 +593,8 @@ export class LeavesComponent implements OnInit {
     call$.subscribe({
       next: () => {
         this.deciding = false;
+        this.selectedRequest = null;
+        this.approvalQueue = [];
         this.decisionComment = '';
         this.messages.add({
           severity: 'success',
@@ -539,6 +610,12 @@ export class LeavesComponent implements OnInit {
         this.decisionError = err?.error?.message || 'Unable to process this decision.';
       }
     });
+  }
+
+  resetCalendar(): void {
+    this.selectedDate = '';
+    this.calendarMonth = new Date();
+    this.rebuildCalendar();
   }
 
   shiftCalendarMonth(delta: number): void {
@@ -559,14 +636,17 @@ export class LeavesComponent implements OnInit {
     const gridStart = new Date(year, month, 1 - startOffset);
     const cells: CalendarDayCell[] = [];
 
-    for (let i = 0; i < 35; i++) {
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    const cellCount = Math.ceil((startOffset + lastDay) / 7) * 7;
+    for (let i = 0; i < cellCount; i++) {
       const cur = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
       const iso = toIsoDate(cur);
       const weekday = cur.toLocaleDateString('en-US', { weekday: 'short' });
-      const leaves = this.calendarLeaves.filter(l => l.startDate <= iso && l.endDate >= iso);
+      const leaves = this.calendarLeaves.filter(l => l.workingDates ? l.workingDates.includes(iso) : l.startDate <= iso && l.endDate >= iso);
       const approvedCount = leaves.filter(l => l.status === 'APPROVED').length;
       cells.push({
         iso,
+        weekday,
         dayNumber: cur.getDate(),
         inMonth: cur.getMonth() === month,
         isWeekend: this.policy.weekendDays.includes(weekday),
@@ -576,22 +656,33 @@ export class LeavesComponent implements OnInit {
       });
     }
     this.calendarCells = cells;
+    if (!cells.some(day => day.inMonth && day.iso === this.selectedDate)) this.selectedDate = '';
+    this.updateAgenda();
+  }
+
+  private download(blob: Blob, name: string): void {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  downloadProof(item: LeaveRequestItem): void {
+    if (!item.attachmentId) return;
+    this.leaveApi.downloadProof(item._id, item.attachmentId).subscribe({
+      next: blob => this.download(blob, item.attachmentName || 'document'),
+      error: () => this.messages.add({ severity: 'error', summary: 'Could not download document' })
+    });
   }
 
   exportLeavesCsv(): void {
-    const source = this.approvalQueue.length ? this.approvalQueue : this.myLeaves;
-    const headers = ['Employee', 'Department', 'Type', 'Mode', 'Start Date', 'End Date', 'Days', 'Status', 'Reason', 'Reviewer Note'];
-    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = source.map(r => [r.employeeName, r.department || '', r.leaveType, r.durationMode, r.startDate, r.endDate, r.days, r.status, r.reason, r.reviewerComment || '']);
-    const csv = [headers.map(esc).join(','), ...rows.map(row => row.map(esc).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `leave-report-${toIsoDate(new Date())}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-    this.messages.add({ severity: 'success', summary: 'Report exported', detail: 'Downloaded leave report CSV.' });
+    if (!this.caps.canExportReports) return;
+    this.leaveApi.exportLeaveReport({ format: 'csv' }).subscribe({
+      next: blob => this.download(blob, `leave-report-${toIsoDate(new Date())}.csv`),
+      error: err => this.messages.add({ severity: 'error', summary: 'Export failed',
+        detail: err.status === 413 ? 'The report exceeds 5,000 leave records.' : 'Could not download the report.' })
+    });
   }
 
   toggleWeekend(day: string): void {
@@ -621,14 +712,27 @@ export class LeavesComponent implements OnInit {
 
   savePolicies(): void {
     if (this.savingPolicy || !this.caps.canConfigurePolicies) return;
+    if (!this.policyReady) return;
+    const inRange = (value: number, min: number, max: number) =>
+      Number.isFinite(value) && value >= min && value <= max;
+    const p = this.policy;
+    if (!p.shiftStart || !inRange(p.missedCheckoutHours, 4, 48) ||
+        !inRange(p.graceMinutes, 0, 240) || !inRange(p.halfDayHours, 0.5, 12) ||
+        !inRange(p.minCoveragePercent, 0, 100) ||
+        p.leaveTypes.some(t => !inRange(t.annualAllowance, 0, 365) ||
+          !inRange(t.carryForwardMax, 0, 30) || !inRange(t.requiresDocumentAfterDays, 1, 30))) {
+      this.messages.add({ severity: 'warn', summary: 'Check policy settings', detail: 'Complete shift times and check the allowed ranges for all numeric fields.' });
+      return;
+    }
     this.savingPolicy = true;
-    this.leaveApi.updatePolicies(this.policy).subscribe({
+    this.leaveApi.updatePolicies(this.policy, this.savedHolidays).subscribe({
       next: () => {
         this.savingPolicy = false;
         this.messages.add({ severity: 'success', summary: 'Policies saved', detail: 'Attendance schedule and leave allowances updated.' });
-        this.rebuildCalendar();
+        this.loadAll();
       },
       error: (err: any) => {
+        this.loadAll();
         this.savingPolicy = false;
         this.messages.add({ severity: 'error', summary: 'Policy update failed', detail: err?.error?.message || 'Unable to save policy changes.' });
       }

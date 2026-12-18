@@ -23,7 +23,7 @@
     <section class="invoice-filter-popover" *ngIf="showFilters" aria-label="Invoice filters">
       <header><strong>Filter invoices</strong><button type="button" aria-label="Close filters" (click)="showFilters = false"><i class="pi pi-times"></i></button></header>
       <label>Status<select [value]="selectedStatus" (change)="selectStatus($any($event.target).value)"><option *ngFor="let tab of invoiceTabs" [value]="tab.code">{{ tab.label }}</option></select></label>
-      <label *ngIf="isAdmin">Doctor<select [value]="selectedDoctorId" (change)="onDoctorFilterChange($event)"><option value="">All doctors</option><option *ngFor="let doctor of doctorOptions" [value]="doctor.value">{{ doctor.label }}</option></select></label>
+      <label *ngIf="isFounder">Doctor<select [value]="selectedDoctorId" (change)="onDoctorFilterChange($event)"><option value="">All doctors</option><option *ngFor="let doctor of doctorOptions" [value]="doctor.value">{{ doctor.label }}</option></select></label>
       <button class="reset-invoice-filters" type="button" (click)="resetInvoiceFilters()">Reset filters</button>
     </section>
   </div>
